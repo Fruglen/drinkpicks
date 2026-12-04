@@ -39,10 +39,10 @@ export default function SignIn() {
     try {
       const creds = { email: email.trim().toLowerCase(), password };
       if (mode === 'signup') {
-        const { data, error } = await sb.auth.signUp(creds);
+        const { data, error } = await sb.auth.signUp({ ...creds, options: { emailRedirectTo: 'drinkpicks://sign-in' } });
         if (error) throw error;
         if (!data.session) {
-          setNote('Check your email and tap the link to finish. Then sign in here.');
+          setNote('Check your email and tap the link to confirm. Then come back here and sign in.');
           setMode('signin');
           return;
         }
