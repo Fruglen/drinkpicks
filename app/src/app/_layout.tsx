@@ -120,6 +120,7 @@ export default function RootLayout() {
           <Stack.Screen name="party/[id]/share" />
           <Stack.Screen name="lists" />
           <Stack.Screen name="trending" />
+          <Stack.Screen name="admin-reports" />
           <Stack.Screen name="party/past/[id]" />
           <Stack.Screen name="friend/[id]" />
           <Stack.Screen name="wishlist" />

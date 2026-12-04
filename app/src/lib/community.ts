@@ -171,3 +171,42 @@ export async function unblockUser(userId: string): Promise<void> {
   const { error } = await sb.from('user_block').delete().eq('blocker', me).eq('blocked', userId);
   if (error) throw error;
 }
+
+// ---------------------------------------------------------------- report review (app owner only)
+// The server checks the admin list on every call. Hiding the Settings row is only for looks.
+
+export type OpenReport = {
+  target_kind: 'list' | 'user';
+  target_id: string;
+  reports: number;
+  reasons: ReportReason[];
+  notes: string[];
+  first_at: string;
+  title: string;
+  host_name: string;
+  preview: string;
+  hidden: boolean;
+};
+
+export async function amIAdmin(): Promise<boolean> {
+  try {
+    const { sb } = await client();
+    const { data, error } = await sb.rpc('am_i_admin');
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openReports(): Promise<OpenReport[]> {
+  const { sb } = await client();
+  const { data, error } = await sb.rpc('admin_open_reports');
+  if (error) throw error;
+  return (data ?? []) as OpenReport[];
+}
+
+export async function resolveReport(r: Pick<OpenReport, 'target_kind' | 'target_id'>, action: 'hide' | 'dismiss'): Promise<void> {
+  const { sb } = await client();
+  const { error } = await sb.rpc('admin_resolve_report', { p_kind: r.target_kind, p_target: r.target_id, p_action: action });
+  if (error) throw error;
+}
