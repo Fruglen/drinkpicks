@@ -1,12 +1,14 @@
 // Sets the password of the App Review demo account. Glen runs this himself:
-//   node tools/set-demo-password.mjs
+//   node tools/set-demo-password.mjs <demo email>
+// The demo email is in app-store/REVIEW-NOTES.local.md (git-ignored).
 // The password is typed at a hidden prompt and sent straight to Supabase over HTTPS.
 // It is never printed, logged or saved to a file.
 import { execSync } from 'node:child_process';
 import readline from 'node:readline';
 
 const REF = 'wtwsgpeluvzedixeaarl';
-const EMAIL = process.argv[2] ?? 'appreview@drinkpicks.invalid';
+const EMAIL = process.argv[2];
+if (!EMAIL) throw new Error('Give the demo email: node tools/set-demo-password.mjs <email> (see app-store/REVIEW-NOTES.local.md)');
 
 function hidden(question) {
   return new Promise((resolve) => {

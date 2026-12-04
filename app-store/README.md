@@ -116,7 +116,7 @@ This matches `ios.privacyManifests` in `app/app.config.ts`.
 >
 > Demo account: email and password are in App Store Connect, App Review Information, Sign-in required.
 
-The demo email is in `app-store/REVIEW-NOTES.local.md` (git-ignored). Glen sets the password himself with `node tools/set-demo-password.mjs` and types it only into App Store Connect.
+The demo email is in `app-store/REVIEW-NOTES.local.md` (git-ignored). Glen sets the password himself with `node tools/set-demo-password.mjs <email>` and types it only into App Store Connect.
 
 Sign-in required for review: **Yes** in App Store Connect (so the demo account fields appear), because sharing and crowd lists need it. Core features work without one.
 

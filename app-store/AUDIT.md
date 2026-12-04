@@ -21,7 +21,7 @@ Legend: FIXED = changed in this pass. OK = already met. GLEN = needs Glen (accou
 | Guideline | Status | Notes |
 | --- | --- | --- |
 | 2.1 Complete app, no placeholders | FIXED | Scan tab was a placeholder: now a real screen. Paywall said "Coming soon": purchases are off and the route sends people to Settings. Removed "coming with accounts", "snap your shelf" and demo-AI labels. |
-| 2.1 Demo account | FIXED | Demo account made in Supabase with a public list, plus sample crowd lists by a second sample account so Report, Hide and Block can be tried. GLEN: set its password with `node tools/set-demo-password.mjs` and type it into App Store Connect. |
+| 2.1 Demo account | FIXED | Demo account made in Supabase with a public list, plus sample crowd lists by a second sample account so Report, Hide and Block can be tried. GLEN: set its password with `node tools/set-demo-password.mjs <email>` and type it into App Store Connect. |
 | 2.3 Accurate metadata | FIXED | Friends tab offered Public/Friends/Private bar sharing that did nothing. Now says the bar stays on the phone and "Share my bar" sends a text list. Welcome screen now lists only features that work. Removed a party "Only guests can see this list" toggle that did nothing. Restock history no longer says "Sent to" a store. Settings no longer says sign-in backs up the bar. |
 | 2.1 No dead buttons | FIXED | Barcode scanner close button was invisible and did nothing (style bug in `Press`). Fixed, plus a "Type the name instead" path. |
 | 2.3.1 Hidden features | OK | Photo AI is off for launch (`isDemoAI`), with no UI pointing to it. |
