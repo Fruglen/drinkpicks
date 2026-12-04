@@ -7,7 +7,7 @@ Date: December 4, 2026. Debug build (dev client) on iOS 27.0 Simulator.
 | Device | Screen | Status |
 | --- | --- | --- |
 | iPhone 16e | 6.1", 390 x 844 pt | Tested, every tab and the screens below |
-| iPhone SE (3rd gen) | 4.7", 375 x 667 pt, smallest | NOT TESTED YET: Glen must allow the Simulator panel for this device |
+| iPhone SE (3rd gen) | 4.7", 375 x 667 pt, smallest | Tested: welcome, 21+ check, name, start, all five tabs, Settings, Help. Everything fits and scrolls. |
 | iPhone 18 Pro Max | 6.9", 440 x 956 pt, largest | NOT TESTED YET: Glen must allow the Simulator panel for this device |
 
 iPad is off (`supportsTablet: false`), so no iPad layout ships.
@@ -38,11 +38,18 @@ Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this 
 | Restock tab | FIXED | History said "Sent to Total Wine" though nothing is sent. Now "Opened Total Wine". Store links open Safari. |
 | Settings | FIXED | Account text claimed sign-in backs up and shares the bar. Now says what sign-in really does. Send feedback sheet works. Help links open. |
 
+## Fixed on the iPhone SE
+
+- Birth year box was too narrow, so "1990" showed as "990". The date boxes now share the row width (all phones).
+- The name box showed "Glen" as a sample name. Now "Alex".
+- Settings, Help now has "Email support, info@futuremk.com". With no Mail app it shows the address instead.
+
 ## Not tapped in the Simulator
 
 1. Signed-in flows: make a party link, publish a crowd list, copy a list, report, hide, block, trending data. Making a test account needs Glen's OK. The server side of these was tested with direct calls (load, vote, unvote, rate, report, bad token, anon table read is refused) and the live party web page was tested in a browser.
 2. Real camera scan. The Simulator has no camera.
-3. iPhone SE and iPhone 18 Pro Max layouts (panel access).
+3. iPhone 18 Pro Max layout (panel access not answered yet).
+4. Review reports screen. It needs an admin account signed in. The server side was tested: a non-admin gets nothing and is refused, the admin sees grouped reports, Hide hides the list and closes its reports.
 
 ## Small-screen check by code review
 
