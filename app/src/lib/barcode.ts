@@ -1,7 +1,17 @@
-// Barcode lookup: local catalog first (caller), then Open Food Facts, then manual entry.
+// Barcode lookup, in order:
+// 1. The local catalog on the phone (the caller does this).
+// 2. Our own copy of Open Food Facts drinks in Supabase (public.barcode_product), refreshed daily.
+// 3. The barcode-lookup Edge Function, which asks the Open Food Facts API once and saves the answer.
+// 4. Without Supabase (dev builds), the Open Food Facts API directly.
 // Only the barcode number is sent. No personal data.
+// Drink data from Open Food Facts (openfoodfacts.org), under the Open Database License (ODbL).
+import { supabase } from './supabase';
 
-export type BarcodeHit = { name: string; brand: string | null; category: string; sizeMl: number | null };
+export const OFF_ATTRIBUTION = 'Barcode data from Open Food Facts, under the Open Database License (ODbL).';
+
+export type BarcodeHit = { name: string; brand: string | null; category: string; sizeMl: number | null; imageUrl?: string | null; from?: 'table' | 'api' | 'device' };
+
+const validCode = (code: string) => /^\d{6,14}$/.test(code);
 
 const CATEGORY_WORDS: [RegExp, string][] = [
   [/cognac|brandy|armagnac/, 'Cognac'],
@@ -56,4 +66,32 @@ export async function lookupOpenFoodFacts(code: string, timeoutMs = 6000): Promi
   } finally {
     clearTimeout(t);
   }
+}
+
+type Row = { barcode: string; name: string; brand: string | null; category: string; size_ml: number | null; image_url: string | null };
+const fromRow = (r: Row, from: BarcodeHit['from']): BarcodeHit => ({ name: r.name, brand: r.brand, category: r.category, sizeMl: r.size_ml, imageUrl: r.image_url, from });
+
+/** EAN-13 with a leading 0 is the same product as the 12-digit UPC-A. Try both. */
+export function codeVariants(code: string): string[] {
+  const c = code.trim();
+  const out = [c];
+  if (c.length === 12) out.push('0' + c);
+  if (c.length === 13 && c.startsWith('0')) out.push(c.slice(1));
+  return out;
+}
+
+export async function lookupBarcode(code: string): Promise<BarcodeHit | null> {
+  if (!validCode(code)) return null;
+  const sb = supabase();
+  if (!sb) return lookupOpenFoodFacts(code).then((h) => (h ? { ...h, from: 'device' as const } : null));
+  try {
+    const { data } = await sb.from('barcode_product').select('barcode,name,brand,category,size_ml,image_url').in('barcode', codeVariants(code)).limit(1);
+    if (data?.[0]) return fromRow(data[0] as Row, 'table');
+    const res = await sb.functions.invoke<{ product: Row | null }>('barcode-lookup', { body: { barcode: code } });
+    if (res.data?.product) return fromRow(res.data.product, 'api');
+    if (!res.error) return null;
+  } catch {
+    // fall through to the direct lookup
+  }
+  return lookupOpenFoodFacts(code).then((h) => (h ? { ...h, from: 'device' as const } : null));
 }

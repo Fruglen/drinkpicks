@@ -17,7 +17,7 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { BarcodeScanner } from '@/features/scan/BarcodeScanner';
-import { lookupOpenFoodFacts } from '@/lib/barcode';
+import { lookupBarcode, OFF_ATTRIBUTION } from '@/lib/barcode';
 import { bottleAddedFeel, warnHaptic } from '@/lib/feel';
 import { BUCKET_LEVEL, type Bucket } from '@/lib/levels';
 import { useStore } from '@/state/store';
@@ -55,7 +55,7 @@ export default function AddBottle() {
     setScanNote(null);
     const db = useStore.getState().db!;
     const local = await repo.catalogByBarcode(db, code);
-    const hit = local ? { name: local.name, category: local.category, sizeMl: local.defaultSizeMl, catalogId: local.id, image: local.image } : await lookupOpenFoodFacts(code).then((h) => (h ? { ...h, catalogId: null, image: null } : null));
+    const hit = local ? { name: local.name, category: local.category, sizeMl: local.defaultSizeMl, catalogId: local.id, image: local.image } : await lookupBarcode(code).then((h) => (h ? { ...h, catalogId: null, image: null } : null));
     setLooking(false);
     if (!hit) {
       warnHaptic();
@@ -103,6 +103,7 @@ export default function AddBottle() {
         <Text style={styles.scanSub}>Point the camera at the barcode on the bottle</Text>
       </Press>
       {scanNote ? <Text variant="bodySm" style={{ color: colors.champagne }} accessibilityLiveRegion="polite">{scanNote}</Text> : null}
+      {scanNote ? <Text variant="caption">{OFF_ATTRIBUTION}</Text> : null}
 
       <Field
         label="Or search"
