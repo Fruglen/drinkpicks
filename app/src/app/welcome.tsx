@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sceneImages } from '@/data/images';
 import * as repo from '@/data/repos';
@@ -23,6 +23,9 @@ type Start = 'empty' | 'sample' | 'scan';
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
+  const { height: screenH } = useWindowDimensions();
+  // 330pt on tall phones, smaller on a 4.7" iPhone SE so the features show above the buttons.
+  const heroH = Math.min(330, Math.round(screenH * 0.36));
   const { profile, mutate } = useStore();
   const [step, setStep] = useState<Step>(profile?.ageConfirmedAt ? 'name' : 'hello');
   const [name, setName] = useState(profile?.name ?? '');
@@ -94,7 +97,7 @@ export default function Welcome() {
               <Text variant="captionSm" style={{ textAlign: 'center' }}>Please drink responsibly.</Text>
             </>
           }>
-          <View style={[styles.hero, { height: 330 + insets.top }]}>
+          <View style={[styles.hero, { height: heroH + insets.top }]}>
             <Image source={sceneImages.shelfHero} contentFit="cover" contentPosition={{ left: '45%', top: '25%' }} style={StyleSheet.absoluteFill} accessible accessibilityLabel="A home bar with lit walnut shelves full of bottles" />
             <LinearGradient colors={['rgba(20,13,15,0)', colors.ink]} locations={[0.45, 1]} style={StyleSheet.absoluteFill} />
           </View>

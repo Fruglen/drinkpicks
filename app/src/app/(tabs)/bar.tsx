@@ -31,7 +31,8 @@ import { track } from '@/lib/analytics';
 
 export default function MyBar() {
   useFocusEffect(useCallback(() => track('bar_opened'), []));
-  const { width } = useWindowDimensions();
+  const { width, height: screenH } = useWindowDimensions();
+  const heroH = Math.min(300, Math.round(screenH * 0.33));
   const insets = useSafeAreaInsets();
   const { bar, profile, readings, parties, mutate } = useStore();
   const [filter, setFilter] = useState<string>('All');
@@ -69,7 +70,7 @@ export default function MyBar() {
   return (
     <Screen inTabs bleedTop>
       {/* Hero: the home bar photo with greeting and counts */}
-      <View style={[styles.hero, { height: 300 + insets.top }]}>
+      <View style={[styles.hero, { height: heroH + insets.top }]}>
         <Image source={sceneImages.shelfHero} contentFit="cover" contentPosition={{ left: '50%', top: '30%' }} style={StyleSheet.absoluteFill} accessible accessibilityLabel="Your home bar: lit walnut shelves full of bottles" />
         <LinearGradient
           colors={['rgba(20,13,15,0.55)', 'rgba(20,13,15,0)', 'rgba(20,13,15,0)', colors.ink]}
