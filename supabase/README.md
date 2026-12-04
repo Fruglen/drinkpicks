@@ -63,3 +63,43 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
 Server secrets (Gemini, Instacart) are set by Glen with `supabase secrets set`, never in git.
+
+## Barcode products (Open Food Facts)
+
+- `barcode_product`: our copy of drink products (barcode, name, brand, category, size). Anyone can read it.
+- `barcode_miss`: barcodes nobody has. Not asked again for one day.
+- Edge function `barcode-lookup`: our table first, then the Open Food Facts product API. Saves what it finds.
+- Edge function `barcode-sync`: pulls new drink products from Open Food Facts. Needs the `x-cron-secret` header.
+- Cron job `barcode-sync-daily` runs at 09:17 UTC. The secret and project URL live in Supabase Vault.
+- Data license: Open Database License (ODbL). The app shows the credit after a scan.
+
+## Community (share links, crowd lists, trending)
+
+- `shared_party` and `shared_party_item`: parties a host chose to share. Read only through `get_shared_party(token)`.
+- `drink_vote`, `drink_rating`: keyed by a random device key, not a person.
+- `drink_signal`: anonymous counts (drink, event, party type, crowd, city, guest range). Feeds `trending_drinks` and later a prediction model.
+- `content_report`, `user_block`: safety. Three reports from different people hide an item right away.
+- Signed-in only: `browse_public_lists`, `copy_public_list`, `record_drink_signals`, `trending_drinks`, `top_hosts`.
+- Open to the web page (anon): `get_shared_party`, `vote_shared_item`, `rate_shared_item`, `report_shared_party`.
+
+## Usage analytics
+
+- `app_event`: screen views and key actions under a random install id. No names, emails or drink lists.
+- `log_events(events)`: the only way in (max 50 per call). The app skips it when the user turns stats off.
+- Cron job `app-event-cleanup` deletes events older than 13 months.
+- Dashboard: `node tools/analytics-dashboard.mjs 28` writes `tools/out/analytics.html` (bar use vs party use).
+  It uses your Supabase CLI sign-in, so run `supabase login` first if it asks.
+
+## Moderation (until a review screen exists)
+
+Open reports, newest first (run in the SQL editor or with the CLI):
+
+```sql
+select r.created_at, r.target_kind, r.reason, r.note, p.title, p.hidden
+from public.content_report r
+left join public.shared_party p on p.id::text = r.target_id
+order by r.created_at desc;
+```
+
+Hide a party or list: `update public.shared_party set hidden = true, hidden_reason = 'review' where id = '...';`
+Apple expects reports to be acted on within 24 hours.

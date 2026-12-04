@@ -1,0 +1,61 @@
+# Drinkpicks 1.0: Simulator test report
+
+Date: December 4, 2026. Debug build (dev client) on iOS 27.0 Simulator.
+
+## Devices
+
+| Device | Screen | Status |
+| --- | --- | --- |
+| iPhone 16e | 6.1", 390 x 844 pt | Tested, every tab and the screens below |
+| iPhone SE (3rd gen) | 4.7", 375 x 667 pt, smallest | NOT TESTED YET: Glen must allow the Simulator panel for this device |
+| iPhone 18 Pro Max | 6.9", 440 x 956 pt, largest | NOT TESTED YET: Glen must allow the Simulator panel for this device |
+
+iPad is off (`supportsTablet: false`), so no iPad layout ships.
+
+## Screens checked on iPhone 16e
+
+Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this pass.
+
+| Screen | Result | Notes |
+| --- | --- | --- |
+| Welcome and 21+ birth-date gate | OK | Checked earlier in this pass |
+| My Bar tab | OK | "Only you" badge, filters, bottle grid |
+| Bottle detail | OK | "Include in Share my bar" toggle |
+| Scan tab | FIXED | Was a placeholder. Now three real actions and the Open Food Facts credit. Icon is now a barcode. |
+| Barcode scanner, camera not allowed | FIXED | Close button was invisible and dead. Now shows and works. Added "Type the name instead". |
+| Add a bottle form | OK | |
+| Parties tab | OK | Plan the drinks, Crowd lists, Trending, my parties, invited, friends' past parties |
+| Party detail (host) | FIXED | "Only guests can see this list" toggle did nothing. Removed. |
+| Party: Share a link (signed out) | OK | Shows sign-in prompt |
+| Party: Chip in for extras | OK | Food, ice, mixers, cups, venue only |
+| Party: Plan the drinks | OK | Builds a list, adds to the party |
+| Past party recap | OK | Star rating, recap card, "Use this list for my party" opens a new party |
+| New party | OK | Opened from a copied list |
+| Crowd lists (signed out) | OK | Sign-in gate |
+| Trending (signed out) | OK | Sign-in gate |
+| Sign in | OK | Native Sign in with Apple button and email |
+| Friends tab | OK | Share my bar, wishlist, groups, sample friends marked, Send an invite opens the share sheet |
+| Restock tab | FIXED | History said "Sent to Total Wine" though nothing is sent. Now "Opened Total Wine". Store links open Safari. |
+| Settings | FIXED | Account text claimed sign-in backs up and shares the bar. Now says what sign-in really does. Send feedback sheet works. Help links open. |
+
+## Not tapped in the Simulator
+
+1. Signed-in flows: make a party link, publish a crowd list, copy a list, report, hide, block, trending data. Making a test account needs Glen's OK. The server side of these was tested with direct calls (load, vote, unvote, rate, report, bad token, anon table read is refused) and the live party web page was tested in a browser.
+2. Real camera scan. The Simulator has no camera.
+3. iPhone SE and iPhone 18 Pro Max layouts (panel access).
+
+## Small-screen check by code review
+
+- Every screen scrolls (`Screen` uses a ScrollView), so nothing is cut off on a 667 pt tall phone.
+- Hero images on Welcome and My Bar now shrink with screen height (`app/src/app/welcome.tsx`, `app/src/app/(tabs)/bar.tsx`).
+- Widest fixed element is the recap card at 270 pt and the scanner frame at 280 pt. Both fit in 375 pt.
+
+## Screenshots for App Store Connect
+
+Not made yet. Apple needs 6.9" screenshots (1320 x 2868). They need the iPhone 18 Pro Max Simulator, which needs Glen's panel access first.
+
+## Checks
+
+- TypeScript: no errors.
+- Lint: clean.
+- Jest: 99 of 99 pass.
