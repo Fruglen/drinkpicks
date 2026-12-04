@@ -1,11 +1,65 @@
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import { Card } from '@/design/components/Card';
+import { Icon, type IconName } from '@/design/components/Icon';
+import { Press } from '@/design/components/Press';
 import { Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
+import { colors } from '@/design/tokens';
+import { fonts } from '@/design/typography';
+import { OFF_ATTRIBUTION } from '@/lib/barcode';
+import { useStore } from '@/state/store';
 
+function Action({ icon, title, body, onPress, hint }: { icon: IconName; title: string; body: string; onPress: () => void; hint: string }) {
+  return (
+    <Press onPress={onPress} accessibilityLabel={title} accessibilityHint={hint} style={styles.action}>
+      <View style={styles.iconTile}>
+        <Icon name={icon} size={28} color={colors.brass} strokeWidth={1.8} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.title}>{title}</Text>
+        <Text variant="secondary">{body}</Text>
+      </View>
+      <Icon name="chevronRight" size={18} color={colors.dust} />
+    </Press>
+  );
+}
+
+/** Scan tab: add a bottle by barcode or by name, or update how full your bottles are. */
 export default function ScanTab() {
+  const barCount = useStore((s) => s.bar.length);
   return (
     <Screen inTabs>
       <Text variant="title" accessibilityRole="header">Scan</Text>
-      <Text variant="secondary">Coming in the next build step.</Text>
+      <Text variant="secondary">Add bottles to your bar in a few seconds.</Text>
+
+      <View style={styles.list}>
+        <Action
+          icon="barcode"
+          title="Scan a barcode"
+          body="Point the camera at the barcode on the bottle."
+          hint="Opens the camera"
+          onPress={() => router.push({ pathname: '/add-bottle', params: { scan: '1' } })}
+        />
+        <Action icon="search" title="Type a bottle name" body="Search the catalog or add your own." hint="Opens Add a bottle" onPress={() => router.push('/add-bottle')} />
+        {barCount ? (
+          <Action icon="glass" title="Update how full they are" body={`Check the ${barCount === 1 ? 'bottle' : `${barCount} bottles`} on your bar.`} hint="Opens the bar check" onPress={() => router.push('/weekend-check')} />
+        ) : null}
+      </View>
+
+      <Card tinted>
+        <Text variant="h3">Tip</Text>
+        <Text variant="secondary">Most US bottles have a UPC barcode on the back label. If a scan finds nothing, type the name instead.</Text>
+      </Card>
+      <Text variant="caption" style={styles.center}>{OFF_ATTRIBUTION}</Text>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  list: { gap: 12, marginTop: 8 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: '#1B1214', minHeight: 88 },
+  iconTile: { width: 52, height: 52, borderRadius: 14, backgroundColor: colors.iconTile, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: fonts.bold, fontSize: 17, color: colors.cream },
+  center: { textAlign: 'center' },
+});

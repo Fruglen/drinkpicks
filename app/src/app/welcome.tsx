@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sceneImages } from '@/data/images';
@@ -14,11 +14,12 @@ import { Press } from '@/design/components/Press';
 import { BackLink, Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
-import { successHaptic } from '@/lib/feel';
+import { AGE_BLOCK_KEY, blockedUntil, checkAge, MIN_AGE } from '@/lib/age';
+import { successHaptic, warnHaptic } from '@/lib/feel';
 import { useStore } from '@/state/store';
 
-type Step = 'hello' | 'name' | 'start';
-type Start = 'empty' | 'sample' | 'snap';
+type Step = 'hello' | 'age' | 'under' | 'name' | 'start';
+type Start = 'empty' | 'sample' | 'scan';
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
@@ -27,10 +28,42 @@ export default function Welcome() {
   const [name, setName] = useState(profile?.name ?? '');
   const [start, setStart] = useState<Start>('empty');
   const [busy, setBusy] = useState(false);
+  const [then, setThen] = useState<'setup' | 'sign-in'>('setup');
+  const [month, setMonth] = useState('');
+  const [day, setDay] = useState('');
+  const [year, setYear] = useState('');
+  const [ageNote, setAgeNote] = useState<string | null>(null);
+  const db = useStore((s) => s.db);
 
-  const confirm21 = async () => {
+  // Someone who said they are under 21 sees the "sorry" screen for a day.
+  useEffect(() => {
+    if (!db || profile?.ageConfirmedAt) return;
+    repo.kvGet(db, AGE_BLOCK_KEY).then((v) => {
+      if (v && Date.parse(v) > Date.now()) setStep('under');
+    });
+  }, [db, profile?.ageConfirmedAt]);
+
+  const startAge = (next: 'setup' | 'sign-in') => {
+    setThen(next);
+    setStep('age');
+  };
+
+  const confirmAge = async () => {
+    const r = checkAge(year, month, day);
+    if (r === 'invalid') {
+      warnHaptic();
+      setAgeNote('Check the date. Use numbers, like 7, 14, 1990.');
+      return;
+    }
+    if (r === 'under') {
+      await mutate((db) => repo.kvSet(db, AGE_BLOCK_KEY, blockedUntil()));
+      setStep('under');
+      return;
+    }
+    // Only the confirmation time is saved, never the birth date.
     await mutate((db) => repo.updateProfile(db, { ageConfirmedAt: new Date().toISOString() }));
-    setStep('name');
+    if (then === 'sign-in') router.push('/sign-in');
+    else setStep('name');
   };
 
   const finish = async () => {
@@ -40,7 +73,7 @@ export default function Welcome() {
       await repo.updateProfile(db, { name: name.trim(), onboarded: true });
     });
     successHaptic();
-    router.replace(start === 'snap' ? '/scan' : '/bar');
+    router.replace(start === 'scan' ? { pathname: '/add-bottle', params: { scan: '1' } } : '/bar');
   };
 
   if (step === 'hello') {
@@ -50,16 +83,13 @@ export default function Welcome() {
           bleedTop
           footer={
             <>
-              <Button label="I'm 21 or older. Let's go" onPress={confirm21} accessibilityHint="Confirms you are 21 or older" />
+              <Button label="Get started" onPress={() => startAge('setup')} accessibilityHint="Asks for your date of birth" />
               <Button
                 label="I already have an account"
                 kind="ghost"
-                onPress={async () => {
-                  await confirm21();
-                  router.push('/sign-in');
-                }}
+                onPress={() => startAge('sign-in')}
                 style={{ minHeight: 44 }}
-                accessibilityHint="Confirms you are 21 or older, then opens sign-in"
+                accessibilityHint="Asks for your date of birth, then opens sign-in"
               />
               <Text variant="captionSm" style={{ textAlign: 'center' }}>Please drink responsibly.</Text>
             </>
@@ -70,15 +100,44 @@ export default function Welcome() {
           </View>
           <View style={styles.titleBlock}>
             <Text variant="hero" style={{ textAlign: 'center' }} accessibilityRole="header">Drinkpicks</Text>
-            <Text variant="body" style={{ fontSize: 18, lineHeight: 24, color: colors.heroSub, textAlign: 'center' }}>The AI bar that keeps track for you.</Text>
+            <Text variant="body" style={{ fontSize: 18, lineHeight: 24, color: colors.heroSub, textAlign: 'center' }}>Your home bar, tracked. Parties, planned.</Text>
           </View>
           <View style={{ gap: 16, paddingHorizontal: 4, paddingTop: 8 }}>
-            <Feature icon="sparkles" title="Snap your shelf" body="AI adds every bottle and how full it is." />
-            <Feature icon="truck" title="Never run dry" body="AI warns you early. Restock in one tap." />
-            <Feature icon="glass" title="Plan parties together" body="AI builds the list. Friends bring or gift drinks." />
+            <Feature icon="barcode" title="Scan your bottles" body="Scan a barcode to add a bottle and track how full it is." />
+            <Feature icon="truck" title="Never run dry" body="Get a heads-up before a bottle runs out. Restock from a store you pick." />
+            <Feature icon="glass" title="Plan parties together" body="Picks builds the drink list. Friends bring or gift a bottle." />
           </View>
         </Screen>
       </View>
+    );
+  }
+
+  if (step === 'age') {
+    return (
+      <Screen footer={<Button label="Continue" onPress={confirmAge} disabled={!month || !day || year.length !== 4} />}>
+        <BackLink label="Back" onPress={() => setStep('hello')} />
+        <Text variant="title" accessibilityRole="header">When were you born?</Text>
+        <Text variant="secondary">Drinkpicks is for adults {MIN_AGE} and older. We only save that you confirmed, not your birth date.</Text>
+        <View style={styles.dateRow}>
+          <Field label="Month" value={month} onChangeText={(t) => { setMonth(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="MM" keyboardType="number-pad" maxLength={2} style={{ flex: 1 }} accessibilityLabel="Birth month, number" />
+          <Field label="Day" value={day} onChangeText={(t) => { setDay(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="DD" keyboardType="number-pad" maxLength={2} style={{ flex: 1 }} accessibilityLabel="Birth day" />
+          <Field label="Year" value={year} onChangeText={(t) => { setYear(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="YYYY" keyboardType="number-pad" maxLength={4} style={{ flex: 1.4 }} accessibilityLabel="Birth year, four digits" />
+        </View>
+        {ageNote ? <Text variant="bodySm" style={{ color: colors.champagne }} accessibilityLiveRegion="polite">{ageNote}</Text> : null}
+        <Text variant="caption">Please drink responsibly.</Text>
+      </Screen>
+    );
+  }
+
+  if (step === 'under') {
+    return (
+      <Screen>
+        <View style={styles.under}>
+          <Icon name="lock" size={40} color={colors.brass} />
+          <Text variant="title" accessibilityRole="header" style={{ textAlign: 'center' }}>Sorry, not yet</Text>
+          <Text variant="secondary" style={{ textAlign: 'center' }}>Drinkpicks is only for adults {MIN_AGE} and older.</Text>
+        </View>
+      </Screen>
     );
   }
 
@@ -105,14 +164,14 @@ export default function Welcome() {
   }
 
   return (
-    <Screen footer={<Button label={start === 'snap' ? 'Open the camera' : 'Done'} onPress={finish} loading={busy} />}>
+    <Screen footer={<Button label={start === 'scan' ? 'Open the camera' : 'Done'} onPress={finish} loading={busy} />}>
       <BackLink label="Back" onPress={() => setStep('name')} />
       <StepDots at={2} />
       <Text variant="title" accessibilityRole="header">How do you want to start?</Text>
       <View style={{ gap: 10 }} accessibilityRole="radiogroup">
         <Choice on={start === 'empty'} onPress={() => setStart('empty')} icon="bottle" title="Start empty" body="Add bottles one at a time." />
         <Choice on={start === 'sample'} onPress={() => setStart('sample')} icon="glass" title="Load sample bar" body="8 bottles, friends and parties to look around. Clear it any time in Settings." />
-        <Choice on={start === 'snap'} onPress={() => setStart('snap')} icon="sparkles" title="Snap my shelf" body="Picks AI reads your bottles from one photo." />
+        <Choice on={start === 'scan'} onPress={() => setStart('scan')} icon="barcode" title="Scan my first bottle" body="Opens the camera to scan a barcode." />
       </View>
     </Screen>
   );
@@ -166,5 +225,7 @@ const styles = StyleSheet.create({
   choice: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.raised },
   choiceOn: { borderColor: colors.brass },
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  dateRow: { flexDirection: 'row', gap: 10 },
+  under: { alignItems: 'center', gap: 14, paddingTop: 120 },
   radioOn: { backgroundColor: colors.brass, borderColor: colors.brass },
 });

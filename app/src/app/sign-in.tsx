@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
@@ -11,7 +12,7 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { successHaptic, warnHaptic } from '@/lib/feel';
-import { authErrorText, EMAIL_RE, isSupabaseOn, MIN_PASSWORD, supabase } from '@/lib/supabase';
+import { authErrorText, EMAIL_RE, isSupabaseOn, MIN_PASSWORD, signInWithApple, supabase } from '@/lib/supabase';
 import { useStore } from '@/state/store';
 
 type Mode = 'signin' | 'signup';
@@ -26,6 +27,24 @@ export default function SignIn() {
   const [note, setNote] = useState<string | null>(null);
 
   const valid = EMAIL_RE.test(email.trim()) && password.length >= MIN_PASSWORD;
+  const [appleOk, setAppleOk] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => setAppleOk(false));
+  }, []);
+
+  async function apple() {
+    setNote(null);
+    try {
+      const r = await signInWithApple();
+      if (!r) return;
+      successHaptic();
+      toast('Signed in');
+      await enterApp(r.name ?? 'Friend');
+    } catch (e) {
+      warnHaptic();
+      setNote(authErrorText(e instanceof Error ? e.message : String(e)));
+    }
+  }
 
   async function enterApp(name: string) {
     // Keep the name the user already set (signing in from Settings).
@@ -68,11 +87,11 @@ export default function SignIn() {
       <Screen footer={<Button label="Use Drinkpicks without an account" onPress={() => router.back()} />}>
         <BackLink label="Back" />
         <Text variant="title" accessibilityRole="header">
-          Accounts are coming
+          Use Drinkpicks on this phone
         </Text>
         <Card>
-          <Text variant="body">Sign-in is not switched on in this build yet.</Text>
-          <Text variant="secondary">Your bar is saved on this phone. It will move to your account when sign-in arrives.</Text>
+          <Text variant="body">Accounts are not available in this build.</Text>
+          <Text variant="secondary">Your bar is saved on this phone.</Text>
         </Card>
       </Screen>
     );
@@ -85,8 +104,20 @@ export default function SignIn() {
         <Text variant="title" accessibilityRole="header">
           {mode === 'signin' ? 'Sign in' : 'Create your account'}
         </Text>
-        <Text variant="secondary">Use your email. Your bar stays private unless you share it.</Text>
+        <Text variant="secondary">Your bar stays private unless you share it. An account lets you share party links and lists.</Text>
       </View>
+      {appleOk ? (
+        <>
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+            cornerRadius={14}
+            style={styles.apple}
+            onPress={apple}
+          />
+          <Text variant="caption" style={styles.center}>or use your email</Text>
+        </>
+      ) : null}
       <Segmented options={['signin', 'signup'] as const} value={mode} onChange={setMode} labels={{ signin: 'Sign in', signup: 'New account' }} />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <Field
@@ -104,9 +135,9 @@ export default function SignIn() {
           {note}
         </Text>
       ) : null}
-      <Text variant="caption">Sign in with Apple and Google come later.</Text>
+      <Text variant="caption">By continuing you agree to the Terms, which ban abuse, hate and harassment. See Settings for the Terms and Privacy Policy.</Text>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ head: { gap: 6 } });
+const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, center: { textAlign: 'center' } });

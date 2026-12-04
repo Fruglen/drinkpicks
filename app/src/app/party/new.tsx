@@ -74,7 +74,7 @@ export default function NewParty() {
       });
       track('party_created', { kind, from: source ? 'copy' : plan ? 'ai_plan' : 'blank' });
       successHaptic();
-      toast(source ? `Party made with ${source.title}'s list` : plan ? 'Party made with your Picks AI list' : 'Party made');
+      toast(source ? `Party made with ${source.title}'s list` : plan ? 'Party made with your Picks list' : 'Party made');
       router.replace(`/party/${id}`);
     } catch {
       toast('Could not save. Try again.', 'warn');
@@ -90,7 +90,7 @@ export default function NewParty() {
           Plan a party
         </Text>
         {source ? <Text variant="secondary">Starting from the list for {source.title}.</Text> : null}
-        {plan ? <Text variant="secondary">Your Picks AI list ({plan.lines.length} items) comes with it.</Text> : null}
+        {plan ? <Text variant="secondary">Your Picks list ({plan.lines.length} items) comes with it.</Text> : null}
       </View>
 
       <SectionTitle title="What kind of party?" />

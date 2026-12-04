@@ -28,7 +28,7 @@ type Picked = { name: string; category: string; catalogId: string | null; image:
 const sizeLabel = (ml: number) => (ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`);
 
 export default function AddBottle() {
-  const params = useLocalSearchParams<{ name?: string; category?: string }>();
+  const params = useLocalSearchParams<{ name?: string; category?: string; scan?: string }>();
   const { mutate } = useStore();
   const [query, setQuery] = useState(params.name ?? '');
   const [picked, setPickedRaw] = useState<Picked | null>(params.name ? { name: params.name, category: params.category ?? 'Other', catalogId: null, image: null } : null);
@@ -38,7 +38,8 @@ export default function AddBottle() {
   const [store, setStore] = useState<string | null>(null);
   const [price, setPrice] = useState('');
   const [bucket, setBucket] = useState<Bucket>('full');
-  const [scanning, setScanning] = useState(false);
+  // ?scan=1 (from the Scan tab) opens the camera straight away.
+  const [scanning, setScanning] = useState(params.scan === '1');
   const [looking, setLooking] = useState(false);
   const [scanNote, setScanNote] = useState<string | null>(null);
 

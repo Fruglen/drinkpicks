@@ -101,9 +101,9 @@ export default function PlanWithAI() {
       <View style={styles.head}>
         <PicksAILabel />
         <Text variant="title" accessibilityRole="header">
-          Plan with AI
+          Plan the drinks
         </Text>
-        <Text variant="secondary">{"Tell me about the party. I'll start with what your guests drink, then your bar."}</Text>
+        <Text variant="secondary">{"Tell Picks about the party. It starts with what your guests drink, then your bar."}</Text>
       </View>
 
       <SectionTitle title="Guests" />

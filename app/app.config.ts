@@ -4,6 +4,9 @@ import buildNumber from './build-number.json';
 // Drinkpicks app config. Bundle ID must be confirmed by Glen before the first
 // TestFlight build (Linear GLE-244): it cannot change once the app exists in
 // App Store Connect.
+// Shown by iOS when the app first asks for the camera. Says what it is for, in plain words.
+const CAMERA_TEXT = 'Drinkpicks uses the camera to scan the barcode on a bottle so it can add the bottle to your bar. Photos are not saved.';
+
 const config: ExpoConfig = {
   name: 'Drinkpicks',
   slug: 'drinkpicks',
@@ -18,11 +21,12 @@ const config: ExpoConfig = {
     // Local builds only (no cloud build service). npm run ios:archive bumps build-number.json.
     buildNumber: String(buildNumber.ios),
     appleTeamId: process.env.APPLE_TEAM_ID || undefined,
+    // iPhone only for launch: iPad layouts are not tested, and Apple reviews them when enabled.
     supportsTablet: false,
+    usesAppleSignIn: true,
     config: { usesNonExemptEncryption: false },
     infoPlist: {
-      NSCameraUsageDescription: 'Drinkpicks uses the camera to scan your bottles and shelf.',
-      NSPhotoLibraryUsageDescription: 'Choose a photo of your shelf so Picks AI can add your bottles.',
+      NSCameraUsageDescription: CAMERA_TEXT,
       UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'],
     },
   },
@@ -37,17 +41,11 @@ const config: ExpoConfig = {
     [
       'expo-camera',
       {
-        cameraPermission: 'Drinkpicks uses the camera to scan your bottles and shelf.',
+        cameraPermission: CAMERA_TEXT,
         recordAudioAndroid: false,
       },
     ],
-    [
-      'expo-image-picker',
-      {
-        photosPermission: 'Choose a photo of your shelf so Picks AI can add your bottles.',
-        cameraPermission: 'Drinkpicks uses the camera to scan your bottles and shelf.',
-      },
-    ],
+    'expo-apple-authentication',
     ['expo-notifications', { sounds: [] }],
     [
       'expo-splash-screen',

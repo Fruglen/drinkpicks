@@ -62,7 +62,7 @@ export default function WhatCanIMake() {
 
       <View style={styles.askRow}>
         <View style={{ flex: 1 }}>
-          <Field placeholder="Ask Picks AI, like “something with tequila”" value={question} onChangeText={setQuestion} onSubmitEditing={ask} returnKeyType="send" accessibilityLabel="Ask Picks AI about your bar" />
+          <Field placeholder="Ask your bar, like “something with tequila”" value={question} onChangeText={setQuestion} onSubmitEditing={ask} returnKeyType="send" accessibilityLabel="Ask what you can make with your bar" />
         </View>
         <Button small kind="secondary" icon="sparkle" label="Ask" onPress={ask} disabled={!question.trim()} loading={asking} />
       </View>

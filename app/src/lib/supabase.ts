@@ -73,3 +73,31 @@ export async function deleteMyAccount(): Promise<void> {
   if (error) throw error;
   await sb.auth.signOut({ scope: 'local' });
 }
+
+/**
+ * Sign in with Apple (native sheet), then hand Apple's id token to Supabase.
+ * A random nonce is hashed for Apple and sent raw to Supabase, which checks they match.
+ * Returns the display name Apple gave (first sign-in only), or null if the user cancelled.
+ */
+export async function signInWithApple(): Promise<{ name: string | null } | null> {
+  const sb = supabase();
+  if (!sb) throw new Error('Sign-in is off');
+  const Apple = await import('expo-apple-authentication');
+  const Crypto = await import('expo-crypto');
+  const raw = Crypto.randomUUID() + Crypto.randomUUID();
+  const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
+  let cred;
+  try {
+    cred = await Apple.signInAsync({
+      requestedScopes: [Apple.AppleAuthenticationScope.FULL_NAME, Apple.AppleAuthenticationScope.EMAIL],
+      nonce: hashed,
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return null;
+    throw e;
+  }
+  if (!cred.identityToken) throw new Error('Apple did not return a sign-in token');
+  const { error } = await sb.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken, nonce: raw });
+  if (error) throw error;
+  return { name: cred.fullName?.givenName ?? null };
+}

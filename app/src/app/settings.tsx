@@ -22,6 +22,8 @@ import { askReminderPermission } from '@/lib/notifications';
 import { deleteMyAccount, isSupabaseOn, signOut, useSession } from '@/lib/supabase';
 import { useStore } from '@/state/store';
 import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
+import { isDemoAI } from '@/lib/ai-client';
+import { PURCHASES_ON } from '@/lib/flags';
 
 const TIMES = ['09:00', '12:00', '17:00', '18:00', '19:00', '20:00'] as const;
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -197,14 +199,18 @@ export default function Settings() {
         {hasSamples ? <InfoRow label="Remove sample data" valueColor={colors.wineRose} onPress={() => mutate((db) => repo.clearSamples(db)).then(() => toast('Sample data removed'))} last /> : null}
       </Group>
 
-      <SectionTitle title="Drinkpicks Pro" />
-      <Group>
-        <InfoRow label="See Pro and Party Pass" value="Coming soon" onPress={() => router.push('/paywall')} last />
-      </Group>
+      {PURCHASES_ON ? (
+        <>
+          <SectionTitle title="Drinkpicks Pro" />
+          <Group>
+            <InfoRow label="See Pro and Party Pass" onPress={() => router.push('/paywall')} last />
+          </Group>
+        </>
+      ) : null}
 
       <SectionTitle title="Your data" />
       <Group>
-        <InfoRow label="How Picks AI uses your photos" onPress={() => setInfo('photos')} />
+        {isDemoAI() ? null : <InfoRow label="How Picks AI uses your photos" onPress={() => setInfo('photos')} />}
         <InfoRow label="Privacy" onPress={() => setInfo('privacy')} />
         <ToggleRow label="Share usage stats" value={stats} onChange={toggleStats} hint="Which screens and features get used, with no name, email or drink names. Helps us plan updates." />
         <InfoRow label={busy ? 'Exporting…' : 'Export my data (JSON)'} onPress={busy ? undefined : exportData} />
@@ -228,7 +234,6 @@ export default function Settings() {
         <View style={styles.sheet}>
           <Text variant="body">When you snap your shelf or a label, the photo is sent to Google&apos;s Gemini AI to read the bottle names and fill levels.</Text>
           <Text variant="body">We shrink the photo and remove location data first. Nothing else about you is sent.</Text>
-          <Text variant="body">Right now Picks AI runs in demo mode, so photos stay on your phone.</Text>
         </View>
       </Sheet>
       <Sheet visible={info === 'privacy'} onClose={() => setInfo(null)} title="Privacy">

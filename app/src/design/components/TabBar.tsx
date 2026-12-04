@@ -11,7 +11,7 @@ import { Text } from './Text';
 const TABS: Record<string, { label: string; icon: IconName; a11y?: string }> = {
   bar: { label: 'My Bar', icon: 'bottle' },
   parties: { label: 'Parties', icon: 'glass' },
-  scan: { label: 'Scan', icon: 'sparkles', a11y: 'Scan with Picks AI' },
+  scan: { label: 'Scan', icon: 'barcode', a11y: 'Scan a bottle' },
   friends: { label: 'Friends', icon: 'friends' },
   restock: { label: 'Restock', icon: 'bag' },
 };

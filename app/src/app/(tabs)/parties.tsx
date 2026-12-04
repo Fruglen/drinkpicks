@@ -45,14 +45,14 @@ export default function PartiesTab() {
         <Button small kind="secondary" icon="plus" label="New party" onPress={() => router.push('/party/new')} />
       </View>
 
-      <Card tinted onPress={() => router.push('/party/plan-ai')} accessibilityLabel="Plan with AI. Picks AI builds a drink list for your party.">
+      <Card tinted onPress={() => router.push('/party/plan-ai')} accessibilityLabel="Plan the drinks. Picks builds a drink list for your party.">
         <View style={styles.aiRow}>
           <View style={styles.aiIcon}>
             <Icon name="sparkles" size={22} color={colors.brass} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text variant="h3">Plan with AI</Text>
-            <Text variant="caption">Tell Picks AI the guests and the vibe. Get a drink list.</Text>
+            <Text variant="h3">Plan the drinks</Text>
+            <Text variant="caption">Tell Picks who is coming and the kind of party. Get a drink list.</Text>
           </View>
           <Icon name="chevronRight" size={18} color={colors.brass} />
         </View>
