@@ -1,0 +1,10 @@
+{
+  "name": "drinkpicks-root",
+  "private": true,
+  "description": "Shortcuts so the app commands also work from the project folder. The app itself is in app/.",
+  "scripts": {
+    "ios:archive": "npm --prefix app run ios:archive",
+    "ios:upload": "npm --prefix app run ios:upload",
+    "test": "npm --prefix app test"
+  }
+}
