@@ -51,7 +51,16 @@ export default function Welcome() {
           footer={
             <>
               <Button label="I'm 21 or older. Let's go" onPress={confirm21} accessibilityHint="Confirms you are 21 or older" />
-              <Button label="I already have an account" kind="ghost" onPress={confirm21} style={{ minHeight: 44 }} accessibilityHint="Confirms you are 21 or older. Sign-in comes with cloud sync." />
+              <Button
+                label="I already have an account"
+                kind="ghost"
+                onPress={async () => {
+                  await confirm21();
+                  router.push('/sign-in');
+                }}
+                style={{ minHeight: 44 }}
+                accessibilityHint="Confirms you are 21 or older, then opens sign-in"
+              />
               <Text variant="captionSm" style={{ textAlign: 'center' }}>Please drink responsibly.</Text>
             </>
           }>

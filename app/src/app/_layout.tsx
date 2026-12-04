@@ -72,11 +72,17 @@ export default function RootLayout() {
         <Stack.Protected guard={!allowed}>
           <Stack.Screen name="welcome" />
         </Stack.Protected>
+        <Stack.Protected guard={!!profile?.ageConfirmedAt}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
         <Stack.Protected guard={allowed}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="bottle/[id]" />
           <Stack.Screen name="add-bottle" />
           <Stack.Screen name="weekend-check" />
+          <Stack.Screen name="cocktails" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="party/new" />
         </Stack.Protected>
       </Stack>
       <ToastHost />

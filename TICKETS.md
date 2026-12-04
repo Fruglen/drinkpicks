@@ -15,7 +15,7 @@ Legend: **[Claude]** = Claude can do. **[Glen]** = Needs Glen.
 ## M1: First TestFlight build (changes)
 
 - [x] **L1 [Claude] Switch builds to local.** Local-only `eas.json` (no cloud, local version source), `build-number.json` counter, `tools/ios-archive.sh`, `tools/ios-upload.sh`, README steps. Replaces the `npx testflight` / `eas build --auto-submit` plan in GLE-246.
-- [ ] **L2 [Glen] Install CocoaPods.** Needed by `expo prebuild` and Xcode. Command: `brew install cocoapods`.
+- [x] **L2 Install CocoaPods.** Installed with Homebrew (1.17.0), Glen's go-ahead.
 - [ ] **L3 [Glen] Sign in to Xcode.** Xcode > Settings > Accounts > + > Apple ID.
 - [ ] **L4 [Glen] Team ID.** Put `APPLE_TEAM_ID=...` in `app/.env.local`.
 - [ ] **L5 [Glen] Create the app record** in App Store Connect (bundle ID `com.futuremk.drinkpicks`, SKU `drinkpicks`).
@@ -26,15 +26,15 @@ Milestone "F1: Categories, packs and party scan (first update)" in Linear. Linea
 
 ### F1-0 GitHub: repo, secrets check, push, README
 Get the repo link from Glen, check for secrets, push all code, write a README for any developer, and push after every ticket (brief 0.1).
-- [ ] Glen pastes the link to the empty repo he made (never create one for him)
+- [x] Glen pasted the link: https://github.com/Fruglen/drinkpicks
 - [x] GitHub sign-in checked (`gh auth status`: signed in)
 - [x] `.gitignore` covers `.env*`, `*.p8`, `*.p12`, `*.mobileprovision`, `credentials.json`, `google-services*`, `GoogleService-Info.plist`, `node_modules`, `ios/`, `android/`, `.expo/`
 - [x] Git history scanned for keys: nothing real found
-- [ ] `git remote add origin <link>`, push `main`, confirm with `git ls-remote origin`
+- [x] `git remote add origin <link>`, pushed `main`, confirmed with `git ls-remote origin` (b1feee1)
 - [x] README for any developer; `.env.example` with empty values
 - [ ] Push after every finished ticket; never force-push `main`
 
-Labels: Release, Needs Glen · Priority: Urgent · Status: Needs Glen (waiting for the repo link)
+Labels: Release, Claude can do · Priority: Urgent · Status: Done (keep pushing after every ticket)
 
 ### F1-1 Categories: list, migration, barcode map, catalog
 - [ ] `src/data/categories.ts`: every category from brief section 1 (id, label, group, styles, trackBy, isAlcoholic, cocktailFamily, defaultSizes, matchTerms)
@@ -168,8 +168,8 @@ Labels: Needs Glen · Priority: Medium · Status: Todo
 
 ## M3: Accounts, cloud sync and live AI (Supabase)
 
-- [ ] **[Claude] Supabase schema and migrations with RLS** (section 10 tables; users read their own rows plus what friends may see).
-- [ ] **[Claude] Supabase email sign-in.** Email + password and magic link, sign out, delete account. This is the only sign-in in TestFlight builds.
+- [x] **[Claude] Supabase schema and migrations with RLS** (section 10 tables; users read their own rows plus what friends may see). `supabase/migrations/20261204120000_core_schema.sql`, tested on local Postgres with owner / friend / stranger. **Not applied to a live project yet: Glen picks the project.**
+- [ ] **[Claude] Supabase email sign-in.** Email + password and magic link, sign out, delete account. This is the only sign-in in TestFlight builds. *Started:* `src/lib/supabase.ts` and `/sign-in` (email + password, new account, plain-words errors). Still to do: magic link, sign out and delete account in Settings, email confirm link back into the app.
 - [ ] **[Claude] Sync engine.** Local-first SQLite, push/pull to Supabase.
 - [ ] **[Claude] Supabase Storage** for bottle photos (private bucket, owner-only RLS; EXIF stripped on device).
 - [ ] **[Claude] Real friends and groups.**
@@ -216,7 +216,7 @@ Labels: Needs Glen · Priority: Medium · Status: Todo
 
 ## Needs Glen (keys, accounts, decisions)
 
-- [ ] Supabase project URL + anon key (free project)
+- [ ] Pick the Supabase project for Drinkpicks (new free project, $0/month, or one of the two paused ones). Then Claude applies the migration and fills `app/.env.local`.
 - [ ] Gemini API key, set as a Supabase secret by Glen
 - [ ] Instacart Developer Platform key
 - [ ] Affiliate programs (Total Wine, Instacart, Uber)
@@ -224,5 +224,5 @@ Labels: Needs Glen · Priority: Medium · Status: Todo
 - [ ] Ask a Texas lawyer or TABC the two questions (partner-store fee; chip-in rules)
 - [ ] Talk to 10 DFW home bar owners
 - [ ] Upgrade Linear or archive old issues, so these tickets can move into Linear
-- [ ] F1-0: paste the link to the empty GitHub repo for Drinkpicks
+- [ ] Free disk space on the Mac (96% full, swap nearly full): the Simulator stalls until then
 - [ ] Move the F1 milestone right after M1 in Linear (the Linear tool can't reorder milestones)

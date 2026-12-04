@@ -8,6 +8,7 @@
     "@expo/ui": "~58.1.0",
     "@react-native-community/slider": "5.2.1",
     "@react-native-masked-view/masked-view": "0.3.2",
+    "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.1",
     "expo-audio": "~58.0.12",
     "expo-blur": "~58.0.6",
@@ -63,7 +64,7 @@
   "scripts": {
     "start": "expo start",
     "ios": "expo run:ios",
-    "android": "expo start --android",
+    "android": "expo run:android",
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
