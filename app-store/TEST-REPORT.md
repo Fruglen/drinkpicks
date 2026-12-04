@@ -54,6 +54,10 @@ Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this 
 
 Not made yet. Apple needs 6.9" screenshots (1320 x 2868). They need the iPhone 18 Pro Max Simulator, which needs Glen's panel access first.
 
+## Server test data
+
+The test account, test party, test report, test votes and test web events made during this pass were deleted from Supabase. All counts are now 0.
+
 ## Checks
 
 - TypeScript: no errors.
