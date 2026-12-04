@@ -31,12 +31,13 @@ export function BarcodeScanner({ visible, onClose, onCode }: { visible: boolean;
           <View style={styles.ask}>
             <Icon name="barcode" size={48} color={colors.brass} />
             <Text variant="h2" style={{ textAlign: 'center' }}>Scan the barcode on the bottle</Text>
-            <Text variant="secondary" style={{ textAlign: 'center' }}>Drinkpicks uses the camera to scan your bottles and shelf.</Text>
+            <Text variant="secondary" style={{ textAlign: 'center' }}>Drinkpicks uses the camera only to read the barcode. Photos are not saved.</Text>
             {permission && !permission.canAskAgain ? (
               <Button label="Open Settings" onPress={() => Linking.openSettings()} />
             ) : (
               <Button label="Allow camera" onPress={request} />
             )}
+            <Button kind="ghost" label="Type the name instead" onPress={onClose} />
           </View>
         )}
         {permission?.granted ? (

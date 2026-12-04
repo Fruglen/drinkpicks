@@ -37,7 +37,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           return (
             <Press key={route.key} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={meta.a11y} style={styles.tab}>
               <View style={styles.scanCircle}>
-                <Icon name="sparkles" size={26} color={colors.cream} strokeWidth={2} />
+                <Icon name="barcode" size={26} color={colors.cream} strokeWidth={2} />
               </View>
               <Text style={[styles.label, { color: colors.brass }]}>{meta.label}</Text>
             </Press>

@@ -14,10 +14,10 @@ export function Press({ style, children, scaleTo = 0.97, onPressIn, onPressOut, 
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  // Flex and self-alignment size the touch target in its parent, so they go on the Pressable.
-  // Everything else styles the scaled inner view.
-  const { flex, flexGrow, flexShrink, flexBasis, alignSelf, ...inner } = StyleSheet.flatten(style) ?? {};
-  const outer = { flex, flexGrow, flexShrink, flexBasis, alignSelf };
+  // Flex, self-alignment and absolute placement size and place the touch target in its parent,
+  // so they go on the Pressable. Everything else styles the scaled inner view.
+  const { flex, flexGrow, flexShrink, flexBasis, alignSelf, position, top, left, right, bottom, zIndex, ...inner } = StyleSheet.flatten(style) ?? {};
+  const outer = { flex, flexGrow, flexShrink, flexBasis, alignSelf, position, top, left, right, bottom, zIndex };
   return (
     <Pressable
       style={outer}
