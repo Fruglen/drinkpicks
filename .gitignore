@@ -19,3 +19,4 @@ GoogleService-Info.plist
 ios/
 android/
 .expo/
+supabase/.temp/
