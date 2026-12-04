@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0809}
+a{color:#C5A26B;text-decoration:none}a:hover{color:#E2CDA4}
+button{font-family:Inter,system-ui,sans-serif}
+a,button{transition:background-color .2s,color .2s,transform .12s}
+a:active,button:active{transform:scale(.97)}
+@keyframes dpscan{0%{top:8%}100%{top:88%}}
+@keyframes dppulse{0%,100%{opacity:.45}50%{opacity:1}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#140D0F;color:#F3EADF;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<main style="flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px">
+
+<div style="position:relative;margin:-16px -20px 0;height:300px;flex-shrink:0;overflow:hidden">
+<img src="../images/shelf-hero.jpg" alt="Glen's home bar: cognac, scotch, Irish whiskey, tequila, vodka, cream liqueur and champagne on lit walnut shelves" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%">
+<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,13,15,.55) 0%,rgba(20,13,15,0) 30%,rgba(20,13,15,0) 52%,#140D0F 100%)"></div>
+<header style="position:absolute;top:16px;left:20px;right:20px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+<div><p style="margin:0;font-size:15px;color:#EADDD0;text-shadow:0 1px 8px rgba(0,0,0,.6)">Good evening, Glen</p>
+<h1 style="margin:2px 0 0;font-family:'DM Serif Display',serif;font-weight:400;font-size:40px;line-height:1.1;text-shadow:0 2px 14px rgba(0,0,0,.6)">My Bar</h1></div>
+<a href="AddBottle.dc.html" style="display:flex;align-items:center;gap:6px;height:44px;padding:0 18px;border-radius:22px;background:#8C2A36;color:#F3EADF;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</a>
+</header>
+<div style="position:absolute;left:20px;right:20px;bottom:14px;display:flex;gap:8px">
+<span style="padding:8px 12px;border-radius:14px;background:rgba(15,9,10,.72);backdrop-filter:blur(8px);font-size:14px"><strong>8</strong> bottles</span>
+<span style="padding:8px 12px;border-radius:14px;background:rgba(15,9,10,.72);backdrop-filter:blur(8px);font-size:14px;color:#D98F97"><strong>1</strong> low</span>
+<span style="padding:8px 12px;border-radius:14px;background:rgba(15,9,10,.72);backdrop-filter:blur(8px);font-size:14px;color:#D98F97"><strong>1</strong> empty</span>
+</div>
+</div>
+<section style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h2 style="margin:0;font-size:18px;font-weight:700">My shelf</h2>
+<a href="Friends.dc.html" style="display:flex;align-items:center;gap:6px;min-height:44px;font-size:13px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/></svg>Friends can see</a>
+</div>
+<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+<button type="button" onClick="{{c.pick}}" style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #3A282C;background:{{c.bg}};color:{{c.fg}};font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer">{{c.label}}</button>
+</sc-for>
+</div>
+<div style="margin:0 -20px;padding:18px 12px 14px;background:radial-gradient(120% 80% at 50% 100%,rgba(150,44,58,.26),transparent 60%),#0F090A;border-top:1px solid #25191B;border-bottom:1px solid #25191B">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:0;row-gap:22px">
+<sc-for list="{{shown}}" as="b" hint-placeholder-count="8">
+<a href="Bottle.dc.html" aria-label="{{b.name}}, {{b.status}}" style="display:flex;flex-direction:column;color:#F3EADF">
+<span style="height:138px;display:flex;align-items:flex-end;justify-content:center;padding:0 4px;position:relative">
+<img src="{{b.img}}" alt="" style="max-height:132px;max-width:100%;width:auto;object-fit:contain;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);{{b.imgStyle}}">
+</span>
+<span style="height:10px;background:linear-gradient(180deg,#55202A,#2A1216);box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(243,234,223,.12)"></span>
+<span style="display:flex;flex-direction:column;gap:4px;padding:8px 6px 0">
+<strong style="font-size:12px;line-height:1.25;min-height:30px">{{b.name}}</strong>
+<span style="height:4px;border-radius:2px;background:#3A282C;overflow:hidden"><span style="display:block;height:100%;width:{{b.fill}};background:{{b.fillColor}};border-radius:2px"></span></span>
+<span style="font-size:12px;font-weight:600;color:{{b.statusColor}}">{{b.status}}</span>
+</span>
+</a>
+</sc-for>
+</div>
+</div>
+</section>
+<a href="WeekendCheck.dc.html" style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:#26181B;border:1px solid #4A1A22;color:#F3EADF">
+<span style="width:44px;height:44px;border-radius:12px;background:#8C2A36;color:#F3EADF;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px"><strong style="font-size:16px">Weekend bar check</strong><span style="font-size:14px;color:#CDBDB1">Update your 8 bottles</span></span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C5A26B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+<div style="display:flex;gap:14px;padding:16px;border-radius:18px;background:#1E1517;border:1px solid #3A262B">
+<span style="width:64px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center;border-radius:12px;background:radial-gradient(120% 80% at 50% 100%,rgba(150,44,58,.26),transparent 60%),#0F090A;padding-top:6px"><img src="../images/b-cognac-xo.jpg" alt="" style="height:88px;width:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)"></span>
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+<span style="display:flex;align-items:center;gap:6px;color:#E2CDA4;font-size:13px;font-weight:700;letter-spacing:.02em"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Picks AI</span>
+<p style="margin:0;font-size:16px;line-height:1.4">Your Rémy Martin 1738 runs out in <strong>about 5 days</strong>. Reorder before Game Night on Dec 12?</p>
+<div style="display:flex;gap:8px"><a href="Reorder.dc.html" style="height:44px;padding:0 18px;display:flex;align-items:center;border-radius:22px;background:#8C2A36;color:#F3EADF;font-weight:700;font-size:14px">Reorder</a><a href="Main.dc.html" style="height:44px;padding:0 14px;display:flex;align-items:center;font-weight:600;font-size:14px;color:#CDBDB1">Not now</a></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<a href="AIScan.dc.html" style="display:flex;flex-direction:column;gap:8px;padding:14px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px;color:#F3EADF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C5A26B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg><strong style="font-size:15px">Snap my shelf</strong><span style="font-size:13px;color:#BCADA3">AI adds every bottle</span></a>
+<a href="Cocktails.dc.html" style="display:flex;flex-direction:column;gap:8px;padding:14px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px;color:#F3EADF"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C5A26B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14l-7 8z"/><path d="M12 12v7"/><path d="M8 20h8"/></svg><strong style="font-size:15px">What can I make?</strong><span style="font-size:13px;color:#BCADA3">Drinks from your bar</span></a>
+</div>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:18px;font-weight:700">Refill soon</h2>
+<sc-for list="{{low}}" as="b" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px">
+<span style="width:48px;height:64px;flex-shrink:0;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(120% 80% at 50% 100%,rgba(150,44,58,.26),transparent 60%),#0F090A"><img src="{{b.img}}" alt="" style="height:58px;width:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);{{b.imgStyle}}"></span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px"><strong style="font-size:15px">{{b.name}}</strong><span style="font-size:13px;color:#D98F97">{{b.status}}</span></span>
+<a href="Reorder.dc.html" style="height:44px;padding:0 16px;display:flex;align-items:center;border-radius:22px;border:1.5px solid #C5A26B;font-weight:600;font-size:14px">Reorder</a>
+</div>
+</sc-for>
+</section>
+
+</main>
+
+<nav aria-label="Main" style="display:flex;justify-content:space-around;align-items:flex-end;border-top:1px solid #2A1D20;background:#100A0B;padding:6px 6px 18px">
+<a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;color:#C5A26B;font-size:12px;font-weight:600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z"/></svg>My Bar</a>
+<a href="Parties.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;color:#8E7E77;font-size:12px;font-weight:600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14l-7 8z"/><path d="M12 12v7"/><path d="M8 20h8"/></svg>Parties</a>
+<a href="AIScan.dc.html" aria-label="Scan with Picks AI" style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;color:#C5A26B;font-size:12px;font-weight:600"><span style="width:52px;height:52px;margin-top:-22px;border-radius:26px;background:#8C2A36;color:#F3EADF;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.35)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>Scan</a>
+<a href="Friends.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;color:#8E7E77;font-size:12px;font-weight:600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Friends</a>
+<a href="Tracking.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;color:#8E7E77;font-size:12px;font-weight:600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Orders</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+
+  bottles() {
+    return [
+      { name: 'Rémy Martin 1738', kind: 'Cognac', level: 0.15, img: '../images/b-cognac-xo.jpg', color: '#B8692A' },
+      { name: 'Hennessy VS', kind: 'Cognac', level: 0.6, img: '../images/b-cognac-vs.jpg', color: '#A8571F' },
+      { name: 'Don Julio Blanco', kind: 'Tequila', level: 0.8, img: '../images/b-tequila.jpg', color: '#D8C6B4' },
+      { name: 'Johnnie Walker Black', kind: 'Whiskey', level: 0.45, img: '../images/b-scotch.jpg', color: '#C07A2C' },
+      { name: 'Jameson', kind: 'Whiskey', level: 0.9, img: '../images/b-irish.jpg', color: '#B08A52' },
+      { name: 'Grey Goose', kind: 'Vodka', level: 0, img: '../images/b-vodka.jpg', color: '#D8C6B4' },
+      { name: 'Baileys', kind: 'Liqueur', level: 0.5, img: '../images/b-cream.jpg', color: '#D8C6B4' },
+      { name: 'Moët Impérial', kind: 'Champagne', level: 1, img: '../images/b-champagne.jpg', color: '#E2CDA4' }
+    ].map((b) => {
+      const h = Math.round(58 * b.level);
+      const pct = Math.round(b.level * 100);
+      const low = b.level < 0.25;
+      return Object.assign({}, b, {
+        h: h, y: 86 - h,
+        status: b.level === 0 ? 'Empty' : (low ? 'Low · ' + pct + '%' : (b.level === 1 ? 'Full' : pct + '% left')),
+        statusColor: low ? '#D98F97' : '#BCADA3',
+        fill: Math.round(b.level * 100) + '%',
+        fillColor: low ? '#D98F97' : '#C5A26B',
+        imgStyle: b.level === 0 ? 'opacity:.38;filter:grayscale(.7)' : '',
+        low: low
+      });
+    });
+  }
+
+  renderVals() {
+    const all = this.bottles();
+    const f = (this.state && this.state.filter) || 'All';
+    const kinds = ['All', 'Cognac', 'Whiskey', 'Tequila', 'Vodka', 'Champagne', 'Liqueur'];
+    return {
+      low: all.filter((b) => b.low),
+      shown: f === 'All' ? all : all.filter((b) => b.kind === f),
+      chips: kinds.map((k) => ({
+        label: k,
+        bg: k === f ? '#C5A26B' : '#1E1416',
+        fg: k === f ? '#1C1012' : '#E6D9CC',
+        pick: () => this.setState({ filter: k })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display/400Regular';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { useFonts } from 'expo-font';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { openExpoDb } from '@/data/expo-db';
+import { migrate } from '@/data/migrations';
+import { ErrorNote } from '@/design/components/Empty';
+import { ToastHost } from '@/design/components/Toast';
+import { colors } from '@/design/tokens';
+import { useStore } from '@/state/store';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const theme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: colors.ink, card: colors.ink, text: colors.cream, primary: colors.brass, border: colors.line },
+};
+
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({ DMSerifDisplay_400Regular, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const ready = useStore((s) => s.ready);
+  const profile = useStore((s) => s.profile);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const db = await openExpoDb();
+        await migrate(db);
+        await useStore.getState().init(db);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if ((fontsLoaded && ready) || error) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsLoaded, ready, error]);
+
+  if (error) {
+    return (
+      <View style={styles.error}>
+        <ErrorNote message={`Drinkpicks could not open its data. ${error}`} />
+      </View>
+    );
+  }
+  if (!fontsLoaded || !ready) return null;
+
+  // 21+ gate: nothing but Welcome until the user confirms age and finishes setup.
+  const allowed = !!profile?.ageConfirmedAt && !!profile?.onboarded;
+
+  return (
+    <ThemeProvider value={theme}>
+      <StatusBar style="light" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ink } }}>
+        <Stack.Protected guard={!allowed}>
+          <Stack.Screen name="welcome" />
+        </Stack.Protected>
+        <Stack.Protected guard={allowed}>
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+      </Stack>
+      <ToastHost />
+    </ThemeProvider>
+  );
+}
+
+const styles = StyleSheet.create({ error: { flex: 1, backgroundColor: colors.ink, justifyContent: 'center', padding: 20 } });

@@ -1,0 +1,219 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T15:00:04Z"
+ },
+ "title": "Drinkpicks prototype",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "My Bar",
+   "is_interactive": true
+  },
+  "AddBottle.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Add a bottle",
+   "is_interactive": true
+  },
+  "Bottle.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Bottle detail",
+   "is_interactive": true
+  },
+  "WeekendCheck.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Weekend bar check",
+   "is_interactive": true
+  },
+  "Reorder.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Reorder",
+   "is_interactive": true
+  },
+  "Tracking.dc.html": {
+   "x": 470,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Order tracking",
+   "is_interactive": true
+  },
+  "Friends.dc.html": {
+   "x": 1080,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Friends and privacy",
+   "is_interactive": true
+  },
+  "FriendBar.dc.html": {
+   "x": 1550,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "A friend's bar",
+   "is_interactive": true
+  },
+  "Parties.dc.html": {
+   "x": 0,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "Parties",
+   "is_interactive": true
+  },
+  "PastParty.dc.html": {
+   "x": 470,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "A friend's past party",
+   "is_interactive": true
+  },
+  "PartyPlan.dc.html": {
+   "x": 940,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "My party list",
+   "is_interactive": true
+  },
+  "Chipin.dc.html": {
+   "x": 1410,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "Chip in",
+   "is_interactive": true
+  },
+  "Welcome.dc.html": {
+   "x": -470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Welcome",
+   "is_interactive": true
+  },
+  "AIScan.dc.html": {
+   "x": 0,
+   "y": 3900,
+   "w": 390,
+   "h": 844,
+   "title": "AI shelf scan",
+   "is_interactive": true
+  },
+  "Cocktails.dc.html": {
+   "x": 470,
+   "y": 3900,
+   "w": 390,
+   "h": 844,
+   "title": "AI drink ideas",
+   "is_interactive": true
+  },
+  "PartyAI.dc.html": {
+   "x": 940,
+   "y": 3900,
+   "w": 390,
+   "h": 844,
+   "title": "AI party planner",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Welcome.dc.html",
+  "Main.dc.html",
+  "AddBottle.dc.html",
+  "Bottle.dc.html",
+  "WeekendCheck.dc.html",
+  "Reorder.dc.html",
+  "Tracking.dc.html",
+  "Friends.dc.html",
+  "FriendBar.dc.html",
+  "Parties.dc.html",
+  "PastParty.dc.html",
+  "PartyPlan.dc.html",
+  "Chipin.dc.html",
+  "AIScan.dc.html",
+  "Cocktails.dc.html",
+  "PartyAI.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": -470,
+   "y": -300,
+   "text": "1. Welcome and My Bar",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "demo": {
+   "x": -470,
+   "y": 900,
+   "w": 390,
+   "text": "Drinkpicks: the AI bar app. Design prototype, sized for iPhone.\n\nPress Play on Welcome and tap around.\n\nAll bottles, prices, stores and friends are sample data. Payments are fake.",
+   "size": "m"
+  },
+  "t2": {
+   "x": 0,
+   "y": 1000,
+   "text": "2. Reorder and delivery",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "t3": {
+   "x": 1080,
+   "y": 1000,
+   "text": "3. Friends and sharing",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "t4": {
+   "x": 0,
+   "y": 2300,
+   "text": "4. Parties and chip in",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t5": {
+   "x": 0,
+   "y": 3600,
+   "text": "5. Picks AI",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "photos": {
+   "x": -470,
+   "y": 1230,
+   "w": 390,
+   "size": "m",
+   "text": "Bottle and bar photos: made with AI image tools for this prototype (Dec 4). Labels are plain stand-ins, not real brands.\n\nIn the real app, each bottle shows the store's product photo.\n\nFull list: IMAGE-SOURCES.md"
+  },
+  "colors": {
+   "x": -470,
+   "y": 1560,
+   "w": 390,
+   "size": "m",
+   "text": "Colors (Dec 4): oxblood and brass.\n\nBurgundy #8C2A36 for main buttons. Oxblood #6B1A26 for brand surfaces. Brass #C5A26B for icons and small accents. Cream #F3EADF text on warm ink #140D0F.\n\nOne brand color, one metal, no neon or glows. Picks AI uses champagne #E2CDA4, not purple.\n\nFull list: COLORS.md"
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A friend's past party</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0809}
+a{color:#C5A26B;text-decoration:none}a:hover{color:#E2CDA4}
+button{font-family:Inter,system-ui,sans-serif}
+a,button{transition:background-color .2s,color .2s,transform .12s}
+a:active,button:active{transform:scale(.97)}
+@keyframes dpscan{0%{top:8%}100%{top:88%}}
+@keyframes dppulse{0%,100%{opacity:.45}50%{opacity:1}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#140D0F;color:#F3EADF;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<main style="flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px">
+<a href="Parties.dc.html" style="display:flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:600;align-self:flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Parties</a>
+<div style="margin:0 -20px;height:190px;flex-shrink:0;position:relative;overflow:hidden"><img src="../images/party.jpg" alt="Friends at Mike's party around a bar with cognac, tequila and champagne" style="width:100%;height:100%;object-fit:cover;object-position:50% 55%;display:block"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,13,15,0) 50%,#140D0F 100%)"></div></div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-family:'DM Serif Display',serif;font-weight:400;font-size:34px;line-height:1.1">Mike's 30th</h1>
+<p style="margin:0;font-size:15px;line-height:1.4;color:#BCADA3">Nov 21 · 40 guests · Hosted by Mike</p>
+</div>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:18px;font-weight:700">What they served</h2>
+<sc-for list="{{drinks}}" as="d" hint-placeholder-count="9">
+<div style="display:flex;align-items:center;gap:12px;min-height:76px;padding:8px 14px 8px 8px;box-sizing:border-box;background:#1E1416;border:1px solid #2C1E21;border-radius:16px">
+<sc-if value="{{d.img}}" hint-placeholder-val="{{ true }}"><span style="width:44px;height:60px;flex-shrink:0;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(120% 80% at 50% 100%,rgba(150,44,58,.26),transparent 60%),#0F090A"><img src="{{d.img}}" alt="" style="height:54px;width:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)"></span></sc-if>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px;padding-left:6px"><strong style="font-size:15px">{{d.name}}</strong><span style="font-size:13px;color:#BCADA3">{{d.qty}}</span></span>
+<sc-if value="{{d.hit}}" hint-placeholder-val="{{ false }}"><span style="padding:4px 10px;border-radius:12px;background:#34161B;color:#E2CDA4;font-size:12px;font-weight:700">Went fast</span></sc-if>
+</div>
+</sc-for>
+</section>
+
+</main>
+<div style="padding:12px 20px 20px;border-top:1px solid #2A1D20;background:#140D0F"><a href="PartyPlan.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:26px;background:#8C2A36;color:#F3EADF;font:700 16px Inter,sans-serif;border:0;cursor:pointer;box-sizing:border-box">Use this list for my party</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      drinks: [
+        { name: 'Rémy Martin 1738', qty: '3 bottles', hit: true, img: '../images/b-cognac-xo.jpg' },
+        { name: 'Casamigos Blanco', qty: '4 bottles', hit: true, img: '../images/b-tequila.jpg' },
+        { name: 'Hennessy VS', qty: '3 bottles', hit: false, img: '../images/b-cognac-vs.jpg' },
+        { name: 'Moët Impérial', qty: '6 bottles', hit: false, img: '../images/b-champagne.jpg' },
+        { name: 'Crown Royal', qty: '2 bottles', hit: false, img: '../images/b-bourbon.jpg' },
+        { name: "Tito's", qty: '2 bottles', hit: false, img: '../images/b-vodka.jpg' },
+        { name: 'Red wine', qty: '6 bottles', hit: false, img: '../images/b-redwine.jpg' },
+        { name: 'Ginger beer', qty: '24 cans', hit: true },
+        { name: 'Limes and ice', qty: '4 bags ice', hit: false }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

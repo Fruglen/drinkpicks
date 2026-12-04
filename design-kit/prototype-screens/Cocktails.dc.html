@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What can I make</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0809}
+a{color:#C5A26B;text-decoration:none}a:hover{color:#E2CDA4}
+button{font-family:Inter,system-ui,sans-serif}
+a,button{transition:background-color .2s,color .2s,transform .12s}
+a:active,button:active{transform:scale(.97)}
+@keyframes dpscan{0%{top:8%}100%{top:88%}}
+@keyframes dppulse{0%,100%{opacity:.45}50%{opacity:1}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#140D0F;color:#F3EADF;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<main style="flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px">
+<a href="Main.dc.html" style="display:flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:600;align-self:flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>My Bar</a>
+<div style="display:flex;flex-direction:column;gap:6px">
+<span style="display:flex;align-items:center;gap:6px;color:#E2CDA4;font-size:13px;font-weight:700;letter-spacing:.02em"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Picks AI</span>
+<h1 style="margin:0;font-family:'DM Serif Display',serif;font-weight:400;font-size:34px;line-height:1.1">What can I make?</h1>
+<p style="margin:0;font-size:15px;line-height:1.4;color:#BCADA3">Picked from the 8 bottles in your bar.</p>
+</div>
+<form onSubmit="{{ask}}" style="display:flex;gap:8px;align-items:center;padding:6px 6px 6px 16px;border-radius:26px;background:#1E1517;border:1px solid #3A262B">
+<label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Ask Picks AI</label>
+<input id="q" type="text" placeholder="Ask: something sweet for 4 people" style="flex:1;min-width:0;height:44px;border:0;background:transparent;color:#F3EADF;font-size:15px;outline:none">
+<button type="submit" aria-label="Ask" style="width:44px;height:44px;border-radius:22px;border:0;background:#E2CDA4;color:#1C1012;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</form>
+<sc-if value="{{asked}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:18px;background:#1E1517;border:1px solid #3A262B">
+<span style="display:flex;align-items:center;gap:6px;color:#E2CDA4;font-size:13px;font-weight:700;letter-spacing:.02em"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Picks AI</span>
+<p style="margin:0;font-size:15px;line-height:1.45">Try a <strong>Baileys Hot Chocolate</strong>. You have the Baileys. You need milk and cocoa. Makes 4 in 10 minutes.</p>
+</div>
+</sc-if>
+<div style="display:flex;gap:8px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+<button type="button" onClick="{{c.pick}}" style="height:44px;padding:0 16px;border-radius:22px;border:1px solid #3A282C;background:{{c.bg}};color:{{c.fg}};font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer">{{c.label}}</button>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{drinks}}" as="d" hint-placeholder-count="5">
+<div style="display:flex;flex-direction:column;gap:6px;padding:14px 16px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><strong style="font-size:17px">{{d.name}}</strong><span style="font-size:13px;color:#BCADA3;white-space:nowrap">{{d.time}}</span></div>
+<span style="font-size:14px;color:#CDBDB1">{{d.uses}}</span>
+<span style="font-size:14px;font-weight:600;color:{{d.color}}">{{d.status}}</span>
+<sc-if value="{{d.reorder}}" hint-placeholder-val="{{ false }}"><a href="Reorder.dc.html" style="align-self:flex-start;height:44px;padding:0 16px;display:flex;align-items:center;border-radius:22px;border:1.5px solid #C5A26B;font-weight:600;font-size:14px">{{d.cta}}</a></sc-if>
+</div>
+</sc-for>
+</div>
+
+</main>
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const f = s.f || 'All';
+    const list = [
+      { name: 'Cognac and Ginger', uses: 'Hennessy VS · ginger beer · lime', time: '2 min', ready: true },
+      { name: 'Irish Coffee', uses: 'Jameson · hot coffee · cream', time: '5 min', ready: true },
+      { name: 'Mimosa', uses: 'Moët Impérial · orange juice', time: '1 min', ready: true },
+      { name: 'Paloma', uses: 'Don Julio Blanco · grapefruit soda · lime', time: '3 min', ready: false, miss: 'Need grapefruit soda', cta: 'Add soda to cart' },
+      { name: 'Espresso Martini', uses: 'Grey Goose · coffee liqueur · espresso', time: '4 min', ready: false, miss: 'Your Grey Goose is empty', cta: 'Reorder Grey Goose' }
+    ];
+    const shown = f === 'All' ? list : list.filter((d) => (f === 'Ready now') === d.ready);
+    return {
+      chips: ['All', 'Ready now', 'Need 1 thing'].map((l) => ({
+        label: l, bg: l === f ? '#C5A26B' : '#1E1416', fg: l === f ? '#1C1012' : '#E6D9CC',
+        pick: () => this.setState({ f: l })
+      })),
+      drinks: shown.map((d) => Object.assign({}, d, {
+        status: d.ready ? 'You have everything' : d.miss,
+        color: d.ready ? '#A9BBA5' : '#D98F97',
+        reorder: !d.ready, cta: d.cta || ''
+      })),
+      asked: !!s.asked,
+      ask: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ asked: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

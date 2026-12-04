@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reorder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0809}
+a{color:#C5A26B;text-decoration:none}a:hover{color:#E2CDA4}
+button{font-family:Inter,system-ui,sans-serif}
+a,button{transition:background-color .2s,color .2s,transform .12s}
+a:active,button:active{transform:scale(.97)}
+@keyframes dpscan{0%{top:8%}100%{top:88%}}
+@keyframes dppulse{0%,100%{opacity:.45}50%{opacity:1}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#140D0F;color:#F3EADF;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<main style="flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px">
+<a href="Main.dc.html" style="display:flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:600;align-self:flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>My Bar</a>
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-family:'DM Serif Display',serif;font-weight:400;font-size:34px;line-height:1.1">Reorder</h1>
+<p style="margin:0;font-size:15px;line-height:1.4;color:#BCADA3">Delivery to Home · Texas stores</p>
+</div>
+<p style="margin:0;padding:10px 14px;border-radius:12px;background:#281B1E;color:#EADCC4;font-size:13px;font-weight:600">Demo only. No real money moves.</p>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:18px;font-weight:700">Your cart</h2>
+<sc-for list="{{cart}}" as="c" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px">
+<span style="width:48px;height:64px;flex-shrink:0;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(120% 80% at 50% 100%,rgba(150,44,58,.26),transparent 60%),#0F090A"><img src="{{c.img}}" alt="" style="height:58px;width:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)"></span>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><strong style="font-size:15px">{{c.name}}</strong><span style="font-size:13px;color:#BCADA3">750 ml</span></span>
+<button type="button" aria-label="One less" onClick="{{c.minus}}" style="width:44px;height:44px;border-radius:22px;border:1px solid #463538;background:transparent;color:#F3EADF;font-size:22px;cursor:pointer">−</button>
+<strong style="width:20px;text-align:center;font-size:16px">{{c.qty}}</strong>
+<button type="button" aria-label="One more" onClick="{{c.plus}}" style="width:44px;height:44px;border-radius:22px;border:1px solid #463538;background:transparent;color:#F3EADF;font-size:22px;cursor:pointer">+</button>
+</div>
+</sc-for>
+</section>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:18px;font-weight:700">Pick a store</h2>
+<sc-for list="{{stores}}" as="st" hint-placeholder-count="3">
+<button type="button" onClick="{{st.pick}}" style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:1.5px solid {{st.border}};background:#1E1416;color:#F3EADF;text-align:left;cursor:pointer">
+<span style="width:44px;height:44px;border-radius:12px;background:#3A282C;color:#E6D9CC;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">{{st.mono}}</span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px"><strong style="font-size:15px">{{st.name}}</strong><span style="font-size:13px;color:#BCADA3">{{st.when}}</span></span>
+<strong style="font-size:16px">{{st.total}}</strong>
+</button>
+</sc-for>
+<p style="margin:0;font-size:12px;color:#8E7E77">Store logos go here. Prices and times are samples.</p>
+</section>
+<div style="background:#1E1416;border:1px solid #2C1E21;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:15px">
+<div style="display:flex;justify-content:space-between"><span style="color:#BCADA3">Drinks</span><span>{{sub}}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#BCADA3">Delivery</span><span>{{fee}}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#BCADA3">Tax (est.)</span><span>{{tax}}</span></div>
+<div style="display:flex;justify-content:space-between;font-weight:700;font-size:17px;padding-top:6px;border-top:1px solid #2C1E21"><span>Total</span><span>{{total}}</span></div>
+</div>
+<p style="margin:0;font-size:13px;color:#BCADA3">Someone 21+ must show ID at the door.</p>
+
+</main>
+<div style="padding:12px 20px 20px;border-top:1px solid #2A1D20;background:#140D0F"><a href="Tracking.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:26px;background:#8C2A36;color:#F3EADF;font:700 16px Inter,sans-serif;border:0;cursor:pointer;box-sizing:border-box">Place order · {{total}} (demo)</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const q = s.q || [1, 1];
+    const pickId = s.store || 'tw';
+    const items = [{ name: 'Rémy Martin 1738', price: 64.99, img: '../images/b-cognac-xo.jpg' }, { name: 'Grey Goose', price: 29.99, img: '../images/b-vodka.jpg' }];
+    const stores = [
+      { id: 'tw', name: 'Total Wine & More', mono: 'TW', when: 'Today, 6–8 PM', fee: 5.99, adj: 0 },
+      { id: 'sp', name: "Spec's", mono: 'S', when: 'Tomorrow, 12–2 PM', fee: 0, adj: 2 },
+      { id: 'gg', name: 'Goody Goody', mono: 'GG', when: 'Today, 7–9 PM', fee: 7.99, adj: -1 }
+    ];
+    const money = (n) => '$' + n.toFixed(2);
+    const subFor = (st) => items.reduce((a, it, i) => a + q[i] * (it.price + st.adj), 0);
+    const totFor = (st) => { const sub = subFor(st); return sub + st.fee + sub * 0.0825; };
+    const cur = stores.find((st) => st.id === pickId);
+    const sub = subFor(cur);
+    const setQ = (i, d) => { const n = q.slice(); n[i] = Math.max(0, n[i] + d); this.setState({ q: n }); };
+    return {
+      cart: items.map((it, i) => ({ name: it.name, img: it.img, qty: q[i], minus: () => setQ(i, -1), plus: () => setQ(i, 1) })),
+      stores: stores.map((st) => ({
+        name: st.name, mono: st.mono, when: st.when, total: money(totFor(st)),
+        border: st.id === pickId ? '#C5A26B' : '#2C1E21',
+        pick: () => this.setState({ store: st.id })
+      })),
+      sub: money(sub), fee: cur.fee === 0 ? 'Free' : money(cur.fee), tax: money(sub * 0.0825), total: money(totFor(cur))
+    };
+  }
+}
+</script>
+</body>
+</html>

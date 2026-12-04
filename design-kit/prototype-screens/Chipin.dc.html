@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chip in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0809}
+a{color:#C5A26B;text-decoration:none}a:hover{color:#E2CDA4}
+button{font-family:Inter,system-ui,sans-serif}
+a,button{transition:background-color .2s,color .2s,transform .12s}
+a:active,button:active{transform:scale(.97)}
+@keyframes dpscan{0%{top:8%}100%{top:88%}}
+@keyframes dppulse{0%,100%{opacity:.45}50%{opacity:1}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#140D0F;color:#F3EADF;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<main style="flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px">
+<a href="PartyPlan.dc.html" style="display:flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:600;align-self:flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Game Night</a>
+<div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center">
+<h1 style="margin:0;font-family:'DM Serif Display',serif;font-weight:400;font-size:34px;line-height:1.1">Rémy Martin 1738</h1>
+<p style="margin:0;font-size:15px;line-height:1.4;color:#BCADA3">For Glen's Game Night</p>
+</div>
+<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:0 -20px;padding:14px 16px 0;background:radial-gradient(120% 80% at 50% 100%,rgba(150,44,58,.26),transparent 60%),#0F090A;border-bottom:1px solid #25191B">
+<div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0"><img src="../images/b-cognac-xo.jpg" alt="Rémy Martin 1738 bottle" style="height:190px;width:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)"><span style="width:130px;height:10px;background:linear-gradient(180deg,#55202A,#2A1216);box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(243,234,223,.12)"></span></div>
+<div style="position:relative;width:180px;height:180px;margin-bottom:18px">
+<svg width="180" height="180" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="84" fill="none" stroke="#3A282C" stroke-width="14"/><circle cx="100" cy="100" r="84" fill="none" stroke="#C5A26B" stroke-width="14" stroke-linecap="round" stroke-dasharray="{{dash}}" transform="rotate(-90 100 100)"/></svg>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><strong style="font-size:36px;font-weight:700">{{raisedText}}</strong><span style="font-size:15px;color:#BCADA3">of $65 goal</span></div>
+</div>
+</div>
+<p style="margin:0;text-align:center;font-size:15px;color:#C5A26B;font-weight:600">Chip in by Fri, Dec 11</p>
+<p style="margin:0;padding:10px 14px;border-radius:12px;background:#281B1E;color:#EADCC4;font-size:13px;font-weight:600">Demo only. No real money moves.</p>
+<section style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:18px;font-weight:700">Who chipped in</h2>
+<sc-for list="{{people}}" as="p" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px">
+<span style="width:40px;height:40px;border-radius:20px;background:{{p.color}};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0">{{p.ini}}</span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px"><strong style="font-size:15px">{{p.name}}</strong><span style="font-size:13px;color:#BCADA3">{{p.note}}</span></span>
+<strong style="font-size:16px;color:#A9BBA5">+{{p.amt}}</strong>
+</div>
+</sc-for>
+</section>
+<sc-if value="{{notPaid}}" hint-placeholder-val="{{ true }}">
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:18px;font-weight:700">How much?</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<sc-for list="{{amts}}" as="a" hint-placeholder-count="4">
+<button type="button" onClick="{{a.pick}}" style="min-height:52px;border-radius:14px;border:1px solid #3A282C;background:{{a.bg}};color:{{a.fg}};font-weight:700;font-size:15px;cursor:pointer">{{a.label}}</button>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px;font-size:15px"><span style="color:#BCADA3">Pay with</span><strong>Demo wallet</strong></div>
+</section>
+</sc-if>
+<sc-if value="{{paid}}" hint-placeholder-val="{{ false }}">
+<p style="margin:0;padding:14px 16px;border-radius:14px;background:#1C2620;color:#A9BBA5;font-weight:600;font-size:15px">Thanks! You're in for {{amtText}}.</p>
+</sc-if>
+
+</main>
+<sc-if value="{{notPaid}}" hint-placeholder-val="{{ true }}"><div style="padding:12px 20px 20px;border-top:1px solid #2A1D20;background:#140D0F"><button type="button" onClick="{{pay}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:26px;background:#8C2A36;color:#F3EADF;font:700 16px Inter,sans-serif;border:0;cursor:pointer;box-sizing:border-box;width:100%">Chip in {{amtText}} (demo)</button></div></sc-if>
+<sc-if value="{{paid}}" hint-placeholder-val="{{ false }}"><div style="padding:12px 20px 20px;border-top:1px solid #2A1D20;background:#140D0F"><a href="PartyPlan.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:26px;background:transparent;color:#C5A26B;font:600 16px Inter,sans-serif;border:1.5px solid #C5A26B;cursor:pointer;box-sizing:border-box">Back to the party</a></div></sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const goal = 65, base = 40;
+    const rest = goal - base;
+    const opts = [['Even share', 65 / 18], ['$10', 10], ['$20', 20], ['Pay the rest', rest]];
+    const pick = s.pick == null ? 1 : s.pick;
+    const amt = opts[pick][1];
+    const paid = !!s.paid;
+    const raised = Math.min(goal, base + (paid ? amt : 0));
+    const money = (n) => '$' + (Math.round(n * 100) % 100 === 0 ? n.toFixed(0) : n.toFixed(2));
+    const people = [
+      { name: 'Ada', ini: 'AN', color: '#3D3A2E', note: '"Can\'t wait!"', amt: '$20' },
+      { name: 'Chris', ini: 'CT', color: '#4A2A33', note: 'Yesterday', amt: '$20' }
+    ];
+    if (paid) people.unshift({ name: 'You', ini: 'G', color: '#6B1A26', note: 'Just now', amt: money(amt) });
+    const len = Math.round(2 * Math.PI * 84 * raised / goal);
+    return {
+      raisedText: money(raised),
+      dash: len + ' 600',
+      people: people,
+      amts: opts.map(([l, v], i) => ({
+        label: l === 'Even share' ? 'Even share ' + money(v) : (l === 'Pay the rest' ? 'The rest ' + money(v) : l),
+        bg: i === pick ? '#C5A26B' : '#1E1416', fg: i === pick ? '#1C1012' : '#E6D9CC',
+        pick: () => this.setState({ pick: i })
+      })),
+      amtText: money(amt),
+      paid: paid, notPaid: !paid,
+      pay: () => this.setState({ paid: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

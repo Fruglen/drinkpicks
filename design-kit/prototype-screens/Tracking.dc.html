@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order tracking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0809}
+a{color:#C5A26B;text-decoration:none}a:hover{color:#E2CDA4}
+button{font-family:Inter,system-ui,sans-serif}
+a,button{transition:background-color .2s,color .2s,transform .12s}
+a:active,button:active{transform:scale(.97)}
+@keyframes dpscan{0%{top:8%}100%{top:88%}}
+@keyframes dppulse{0%,100%{opacity:.45}50%{opacity:1}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#140D0F;color:#F3EADF;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<main style="flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-family:'DM Serif Display',serif;font-weight:400;font-size:34px;line-height:1.1">Orders</h1>
+<p style="margin:0;font-size:15px;line-height:1.4;color:#BCADA3">Total Wine &amp; More · Demo order</p>
+</div>
+<div style="background:#1E1416;border:1px solid #2C1E21;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><strong style="font-size:20px">On the way</strong><span style="color:#C5A26B;font-weight:700;font-size:15px">Arrives 6:40 PM</span></div>
+<div style="display:flex;flex-direction:column;gap:0">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="4">
+<div style="display:flex;gap:12px;align-items:flex-start">
+<div style="display:flex;flex-direction:column;align-items:center">
+<span style="width:28px;height:28px;border-radius:14px;background:{{st.dot}};color:#1C1012;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+<span style="width:2px;height:22px;background:{{st.line}}"></span>
+</div>
+<span style="padding-top:4px;font-size:15px;font-weight:600;color:{{st.fg}}">{{st.label}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;font-size:15px;color:#E6D9CC">
+<span>1 × Rémy Martin 1738</span>
+<span>1 × Grey Goose</span>
+</div>
+</div>
+<sc-if value="{{received}}" hint-placeholder-val="{{ false }}">
+<p style="margin:0;padding:14px 16px;border-radius:14px;background:#1C2620;color:#A9BBA5;font-weight:600;font-size:15px">Added to My Bar. Both bottles are full again.</p>
+</sc-if>
+<sc-if value="{{notReceived}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{receive}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:26px;background:#8C2A36;color:#F3EADF;font:700 16px Inter,sans-serif;border:0;cursor:pointer;box-sizing:border-box">I got it. Add to My Bar</button>
+</sc-if>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:18px;font-weight:700">Past orders</h2>
+<div style="display:flex;justify-content:space-between;padding:14px 16px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px;font-size:15px"><span style="display:flex;flex-direction:column;gap:2px"><strong>Spec's</strong><span style="color:#BCADA3;font-size:13px">Nov 2 · 3 bottles</span></span><span style="color:#A9BBA5;font-weight:600">Delivered</span></div>
+<div style="display:flex;justify-content:space-between;padding:14px 16px;background:#1E1416;border:1px solid #2C1E21;border-radius:16px;font-size:15px"><span style="display:flex;flex-direction:column;gap:2px"><strong>Total Wine &amp; More</strong><span style="color:#BCADA3;font-size:13px">Oct 18 · 2 bottles</span></span><span style="color:#A9BBA5;font-weight:600">Delivered</span></div>
+</section>
+
+</main>
+
+<nav aria-label="Main" style="display:flex;justify-content:space-around;align-items:flex-end;border-top:1px solid #2A1D20;background:#100A0B;padding:6px 6px 18px">
+<a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;color:#8E7E77;font-size:12px;font-weight:600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z"/></svg>My Bar</a>
+<a href="Parties.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;color:#8E7E77;font-size:12px;font-weight:600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14l-7 8z"/><path d="M12 12v7"/><path d="M8 20h8"/></svg>Parties</a>
+<a href="AIScan.dc.html" aria-label="Scan with Picks AI" style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;color:#C5A26B;font-size:12px;font-weight:600"><span style="width:52px;height:52px;margin-top:-22px;border-radius:26px;background:#8C2A36;color:#F3EADF;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.35)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>Scan</a>
+<a href="Friends.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;color:#8E7E77;font-size:12px;font-weight:600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Friends</a>
+<a href="Tracking.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;min-height:48px;color:#C5A26B;font-size:12px;font-weight:600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Orders</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const got = !!(this.state && this.state.got);
+    const n = got ? 4 : 3;
+    const labels = ['Order placed', 'Store is packing it', 'Driver is on the way', 'Delivered'];
+    return {
+      received: got, notReceived: !got,
+      receive: () => this.setState({ got: true }),
+      steps: labels.map((l, i) => ({
+        label: l,
+        dot: i < n ? '#C5A26B' : '#3A282C',
+        line: i === labels.length - 1 ? 'transparent' : (i < n - 1 ? '#C5A26B' : '#3A282C'),
+        fg: i < n ? '#F3EADF' : '#8E7E77'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

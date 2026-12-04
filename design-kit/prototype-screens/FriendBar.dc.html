@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A friend's bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0809}
+a{color:#C5A26B;text-decoration:none}a:hover{color:#E2CDA4}
+button{font-family:Inter,system-ui,sans-serif}
+a,button{transition:background-color .2s,color .2s,transform .12s}
+a:active,button:active{transform:scale(.97)}
+@keyframes dpscan{0%{top:8%}100%{top:88%}}
+@keyframes dppulse{0%,100%{opacity:.45}50%{opacity:1}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#140D0F;color:#F3EADF;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<main style="flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px">
+<a href="Friends.dc.html" style="display:flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:600;align-self:flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Friends</a>
+<div style="display:flex;align-items:center;gap:14px">
+<span style="width:56px;height:56px;border-radius:28px;background:#6B1A26;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0">MO</span>
+<div style="display:flex;flex-direction:column;gap:4px">
+<h1 style="margin:0;font-family:'DM Serif Display',serif;font-weight:400;font-size:34px;line-height:1.1">Mike's Bar</h1>
+<p style="margin:0;font-size:15px;line-height:1.4;color:#BCADA3">32 bottles · Friends only</p>
+</div>
+</div>
+<p style="margin:0;font-size:15px;line-height:1.4;color:#BCADA3">Tap the heart to save a bottle to your wishlist.</p>
+<div style="margin:0 -20px;padding:18px 12px 14px;background:radial-gradient(120% 80% at 50% 100%,rgba(150,44,58,.26),transparent 60%),#0F090A;border-top:1px solid #25191B;border-bottom:1px solid #25191B">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0;row-gap:22px">
+<sc-for list="{{bottles}}" as="b" hint-placeholder-count="6">
+<div style="display:flex;flex-direction:column;position:relative">
+<span style="height:150px;display:flex;align-items:flex-end;justify-content:center"><img src="{{b.img}}" alt="" style="max-height:144px;max-width:100%;width:auto;display:block;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)"></span>
+<span style="height:10px;background:linear-gradient(180deg,#55202A,#2A1216);box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(243,234,223,.12)"></span>
+<button type="button" aria-label="Save {{b.name}} to wishlist" onClick="{{b.pick}}" style="position:absolute;top:0;right:2px;width:44px;height:44px;border-radius:22px;border:0;background:rgba(15,9,10,.55);color:{{b.heart}};cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="{{b.fill}}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+<span style="display:flex;flex-direction:column;gap:2px;padding:8px 6px 0"><strong style="font-size:13px;line-height:1.25">{{b.name}}</strong><span style="font-size:12px;color:#BCADA3">{{b.kind}}</span></span>
+</div>
+</sc-for>
+</div>
+</div>
+<a href="PastParty.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:26px;background:transparent;color:#C5A26B;font:600 16px Inter,sans-serif;border:1.5px solid #C5A26B;cursor:pointer;box-sizing:border-box">See Mike's past parties</a>
+
+</main>
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const w = (this.state && this.state.w) || {};
+    const list = [
+      { name: 'Macallan 12', kind: 'Scotch', level: 0.7, img: '../images/b-japanese.jpg', color: '#C07A2C' },
+      { name: 'Casamigos Reposado', kind: 'Tequila', level: 0.4, img: '../images/b-mezcal.jpg', color: '#C5A26B' },
+      { name: 'Hennessy XO', kind: 'Cognac', level: 0.9, img: '../images/b-cognac-vs.jpg', color: '#A8571F' },
+      { name: 'Bumbu', kind: 'Rum', level: 0.55, img: '../images/b-rum.jpg', color: '#8A4A1E' },
+      { name: 'Bombay Sapphire', kind: 'Gin', level: 0.3, img: '../images/b-gin.jpg', color: '#D8C6B4' },
+      { name: 'Veuve Clicquot', kind: 'Champagne', level: 1, img: '../images/b-prosecco.jpg', color: '#E2CDA4' }
+    ];
+    return {
+      bottles: list.map((b, i) => {
+        const h = Math.round(58 * b.level);
+        const on = !!w[i];
+        return Object.assign({}, b, {
+          h: h, y: 86 - h,
+          heart: on ? '#D98F97' : '#8E7E77', fill: on ? '#D98F97' : 'none',
+          pick: () => this.setState({ w: Object.assign({}, w, { [i]: !on }) })
+        });
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
