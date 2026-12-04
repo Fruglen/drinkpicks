@@ -10,3 +10,12 @@ app/web-build/
 screens/*.png
 *.log
 app/build/
+*.p8
+*.p12
+*.mobileprovision
+credentials.json
+google-services*
+GoogleService-Info.plist
+ios/
+android/
+.expo/

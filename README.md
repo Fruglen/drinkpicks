@@ -2,10 +2,21 @@
 
 The AI bar that keeps track for you. iPhone app built with Expo (React Native, TypeScript, Expo Router).
 
-- App code: `app/`
-- Design kit (the spec): `design-kit/`
+- App code: `app/` (screens in `app/src/app/`, data in `app/src/data/`, design system in `app/src/design/`, logic in `app/src/lib/`)
+- Briefs and design (the spec): `design-kit/`
+  - `CLAUDE-CODE-PROMPT.md`: the main build brief (rules, screens, milestones M1 to M5)
+  - `FOLLOW-UP-1-CATEGORIES-AND-PARTY-SCAN.md`: the first update (F1)
+  - `prototype-screens/*.dc.html`: the screen prototypes; `COLORS.md`, `images/`
 - Server (Supabase, milestone 3): `supabase/`
-- Work not tracked in Linear: `TICKETS.md`
+- Tickets: Linear project "Drinkpicks iOS app". Linear's free plan is full, so newer tickets live in `TICKETS.md` and are mirrored as Linear documents ("Tickets over Linear's free limit", "F1 tickets (first update)"). Keep `TICKETS.md` current in every push.
+
+## Rules every developer keeps
+
+1. **Texas / TABC rules** (main brief section 9). The app never sells, prices or checks out alcohol. No pooled cash for alcohol: guests claim a bottle or gift it through a store. Chip-in is only for food, ice, mixers, cups and venue, through Venmo or Cash App links; Drinkpicks never holds money. No coupons, deals or paid placement. Everyone confirms 21+. No "drink more" or "drink now" wording. Keep "Please drink responsibly."
+2. **No secrets in git.** Keys go in `app/.env.local` (ignored) or Supabase secrets. Copy `app/.env.example` to start. Never commit `.env` files, `.p8`, `.p12` or provisioning profiles.
+3. **Privacy.** Say plainly that shelf photos go to Google (Gemini). Users can export and delete their data.
+4. **Builds are local** (below). Only Glen submits to the App Store.
+5. Commit messages name the ticket (for example `F1-2: beer packs with Had 1/2/3 and undo`). Never force-push `main`.
 
 ## Builds are local, on this Mac
 
@@ -64,7 +75,8 @@ Notes:
 ```bash
 cd app
 npm install
-npm run ios        # builds a dev app and opens it in the Simulator
+cp .env.example .env.local   # fill in values when you have them; empty = demo mode
+npx expo run:ios   # builds a dev app and opens it in the Simulator (same as npm run ios)
 npm test           # unit tests
 npm run typecheck
 npm run lint
