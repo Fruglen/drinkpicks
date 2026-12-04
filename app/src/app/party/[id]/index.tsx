@@ -1,0 +1,351 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Share, StyleSheet, View } from 'react-native';
+import * as repo from '@/data/repos';
+import { AvatarStack } from '@/design/components/Avatar';
+import { Button } from '@/design/components/Button';
+import { Card } from '@/design/components/Card';
+import { EmptyShelf } from '@/design/components/Empty';
+import { Field } from '@/design/components/Field';
+import { Icon } from '@/design/components/Icon';
+import { CoveredTag, DateBlock, DrinkLine } from '@/design/components/PartyBits';
+import { Press } from '@/design/components/Press';
+import { Ring } from '@/design/components/Ring';
+import { Group, SectionTitle } from '@/design/components/Rows';
+import { BackLink, Screen } from '@/design/components/Screen';
+import { Segmented } from '@/design/components/Segmented';
+import { Sheet } from '@/design/components/Sheet';
+import { Text } from '@/design/components/Text';
+import { toast } from '@/design/components/Toast';
+import { ToggleRow } from '@/design/components/Toggle';
+import { colors } from '@/design/tokens';
+import { fonts } from '@/design/typography';
+import { selectHaptic, tapHaptic } from '@/lib/feel';
+import { plural, shortDate, time, weekday } from '@/lib/format';
+import { coverage, coverageLine, extrasLine, inviteText, isCovered, isPast, itemNote, itemTitle, rsvpCounts } from '@/lib/party';
+import { useNow } from '@/lib/useNow';
+import { useQuery } from '@/state/useQuery';
+import { useStore } from '@/state/store';
+
+const TABS = ['list', 'ideas'] as const;
+type Tab = (typeof TABS)[number];
+
+export default function PartyPage() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { parties, bar, profile, mutate } = useStore();
+  const party = parties.find((p) => p.id === id);
+  const now = useNow();
+  const me = profile?.name || 'You';
+  const [tab, setTab] = useState<Tab>('list');
+  const [newDrink, setNewDrink] = useState('');
+  const [idea, setIdea] = useState('');
+  const [barSheet, setBarSheet] = useState(false);
+  const [copySheet, setCopySheet] = useState(false);
+
+  const data = useQuery(
+    async (db) => ({
+      guests: await repo.listGuests(db, id),
+      items: await repo.listItems(db, id),
+      ideas: await repo.listSuggestions(db, id),
+      extras: await repo.listExtras(db, id),
+    }),
+    [id],
+  );
+
+  if (!party) {
+    return (
+      <Screen>
+        <BackLink label="Parties" />
+        <EmptyShelf icon="calendar" title="This party isn't here" body="It may have been deleted." action="Back to Parties" onAction={() => router.replace('/parties')} />
+      </Screen>
+    );
+  }
+
+  const guests = data?.guests ?? [];
+  const items = data?.items ?? [];
+  const ideas = data?.ideas ?? [];
+  const extras = data?.extras ?? [];
+  const host = party.isMine;
+  const { going, waiting } = rsvpCounts(guests);
+  const { value } = coverage(items);
+  const open = items.filter((i) => !isCovered(i)).length;
+  const pastParties = parties.filter((p) => p.id !== party.id && isPast(p, now));
+  const onList = new Set(items.map((i) => i.name.toLowerCase()));
+
+  async function addDrink() {
+    const name = newDrink.trim();
+    if (!name) return;
+    await mutate((db) => repo.addItem(db, party!.id, { name, source: 'needed' }));
+    setNewDrink('');
+    tapHaptic();
+  }
+  async function suggest() {
+    const name = idea.trim();
+    if (!name) return;
+    await mutate((db) => repo.addSuggestion(db, party!.id, name, me));
+    setIdea('');
+    toast('Suggestion sent');
+  }
+  async function share() {
+    try {
+      await Share.share({ message: inviteText(party!, items, me) });
+    } catch {
+      toast('Could not open the share sheet.', 'warn');
+    }
+  }
+  function confirmDelete() {
+    Alert.alert('Delete this party?', 'The drink list, suggestions and extras go too. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await mutate((db) => repo.deleteParty(db, party!.id));
+          toast('Party deleted');
+          router.replace('/parties');
+        },
+      },
+    ]);
+  }
+
+  return (
+    <Screen footer={<Button icon="share" label="Send the list to friends" onPress={share} />}>
+      <BackLink label="Parties" />
+
+      <View style={styles.top}>
+        <DateBlock iso={party.dateTime} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="title" accessibilityRole="header" style={styles.title}>
+            {party.title}
+          </Text>
+          <Text variant="secondary">
+            {weekday(party.dateTime)} · {time(party.dateTime)}
+            {party.place ? ` · ${party.place}` : ''}
+          </Text>
+          {!host && party.hostName ? <Text variant="caption">Hosted by {party.hostName}</Text> : null}
+        </View>
+      </View>
+
+      {guests.length ? (
+        <View style={styles.guests} accessible accessibilityLabel={`${going} going. ${waiting} haven't answered.`}>
+          <AvatarStack people={guests.slice(0, 3).map((g) => ({ initials: g.initials ?? g.name.slice(0, 2), color: g.color }))} extra={Math.max(0, guests.length - 3)} />
+          <Text variant="secondary">
+            {going} going{waiting ? ` · ${waiting} haven't answered` : ''}
+          </Text>
+        </View>
+      ) : party.guestCount ? (
+        <Text variant="secondary">{plural(party.guestCount, 'guest')} invited</Text>
+      ) : null}
+
+      <Card>
+        <View style={styles.coverRow}>
+          <Ring value={value} size={56} stroke={6}>
+            <Text style={styles.ringText}>{Math.round(value * 100)}%</Text>
+          </Ring>
+          <View style={{ flex: 1 }}>
+            <Text variant="h3">{coverageLine(items)}</Text>
+            <Text variant="caption">{open ? `${plural(open, 'drink')} still need${open === 1 ? 's' : ''} someone` : items.length ? 'Every drink is covered' : 'Add drinks below'}</Text>
+          </View>
+        </View>
+      </Card>
+
+      <Segmented options={TABS} value={tab} onChange={(t) => { selectHaptic(); setTab(t); }} labels={{ list: 'Drink list', ideas: `Suggestions${ideas.length ? ` (${ideas.length})` : ''}` }} />
+
+      {tab === 'list' ? (
+        <>
+          <View style={styles.list}>
+            {items.length === 0 ? (
+              <Card>
+                <Text variant="body">No drinks yet.</Text>
+                <Text variant="secondary">{host ? 'Add a drink, pick from your bar, or copy a past party.' : 'Suggest a drink to the host.'}</Text>
+              </Card>
+            ) : null}
+            {items.map((it) => {
+              const covered = isCovered(it);
+              return (
+                <DrinkLine
+                  key={it.id}
+                  name={itemTitle(it)}
+                  note={itemNote(it, me, host ? null : party.hostName)}
+                  noteColor={covered ? undefined : colors.wineRose}
+                  imageKey={it.imageKey}
+                  category={it.category}
+                  onPress={covered ? undefined : () => router.push(`/party/${party.id}/claim/${it.id}`)}
+                  accessibilityLabel={covered ? undefined : `${itemTitle(it)}. Needs someone. Claim it.`}
+                  right={
+                    <View style={styles.right}>
+                      {covered ? (
+                        <CoveredTag />
+                      ) : (
+                        <Button small label="Claim it" onPress={() => router.push(`/party/${party.id}/claim/${it.id}`)} accessibilityLabel={`Claim ${it.name}`} />
+                      )}
+                      {host ? (
+                        <Press onPress={() => mutate((db) => repo.removeItem(db, it.id))} accessibilityLabel={`Remove ${it.name} from the list`} style={styles.remove}>
+                          <Icon name="close" size={16} color={colors.dust} />
+                        </Press>
+                      ) : null}
+                    </View>
+                  }
+                />
+              );
+            })}
+          </View>
+          {host ? (
+            <>
+              <View style={styles.addRow}>
+                <View style={{ flex: 1 }}>
+                  <Field placeholder="Add a drink, like Aperol" value={newDrink} onChangeText={setNewDrink} onSubmitEditing={addDrink} returnKeyType="done" accessibilityLabel="Add a drink to the list" />
+                </View>
+                <Button small kind="secondary" icon="plus" label="Add" onPress={addDrink} disabled={!newDrink.trim()} />
+              </View>
+              <View style={styles.wrap}>
+                {bar.length ? <Button small kind="ghost" icon="bottle" label="Add from my bar" onPress={() => setBarSheet(true)} /> : null}
+                {pastParties.length ? <Button small kind="ghost" icon="copy" label="Copy drinks from a past party" onPress={() => setCopySheet(true)} /> : null}
+              </View>
+            </>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Text variant="secondary">Guests suggest drinks. {host ? 'You choose.' : 'The host chooses.'}</Text>
+          <View style={styles.list}>
+            {ideas.length === 0 ? (
+              <Card>
+                <Text variant="body">No suggestions yet.</Text>
+              </Card>
+            ) : null}
+            {ideas.map((s) => (
+              <DrinkLine
+                key={s.id}
+                name={s.name}
+                note={`From ${s.suggestedBy}`}
+                imageKey={s.imageKey}
+                right={
+                  <View style={styles.right}>
+                    <Press
+                      onPress={() => { selectHaptic(); mutate((db) => repo.toggleVote(db, s.id)); }}
+                      accessibilityLabel={`${s.voted ? 'Remove my vote for' : 'Vote for'} ${s.name}. ${plural(s.votes, 'vote')}.`}
+                      accessibilityState={{ selected: s.voted }}
+                      style={[styles.vote, s.voted && styles.voted]}>
+                      <Text style={styles.voteText}>▲ {s.votes}</Text>
+                    </Press>
+                    {host ? (
+                      <Button
+                        small
+                        kind={s.added ? 'primary' : 'secondary'}
+                        label={s.added ? 'Added' : 'Add'}
+                        disabled={s.added}
+                        onPress={async () => { await mutate((db) => repo.acceptSuggestion(db, s.id)); toast(`${s.name} is on the list`); }}
+                        accessibilityLabel={s.added ? `${s.name} is on the list` : `Add ${s.name} to the drink list`}
+                      />
+                    ) : null}
+                  </View>
+                }
+              />
+            ))}
+          </View>
+          <View style={styles.addRow}>
+            <View style={{ flex: 1 }}>
+              <Field placeholder="Suggest a drink" value={idea} onChangeText={setIdea} onSubmitEditing={suggest} returnKeyType="send" accessibilityLabel="Suggest a drink" />
+            </View>
+            <Button small kind="secondary" label="Suggest" onPress={suggest} disabled={!idea.trim()} />
+          </View>
+        </>
+      )}
+
+      <SectionTitle title="Extras" />
+      <Card onPress={() => router.push(`/party/${party.id}/extras`)} accessibilityLabel={`Chip in for extras. ${extrasLine(extras)}. Food and supplies only.`}>
+        <View style={styles.coverRow}>
+          <Icon name="gift" size={22} color={colors.brass} />
+          <View style={{ flex: 1 }}>
+            <Text variant="h3">Chip in for extras</Text>
+            <Text variant="caption">{extrasLine(extras)}. Food, ice, mixers and cups only.</Text>
+          </View>
+          <Icon name="chevronRight" size={18} color={colors.brass} />
+        </View>
+      </Card>
+
+      {host ? (
+        <>
+          <Group>
+            <ToggleRow
+              label="Only guests can see this list"
+              value={party.guestsOnlyList}
+              onChange={(v) => mutate((db) => repo.updateParty(db, party.id, { guestsOnlyList: v }))}
+              hint="When off, anyone with the link can see it."
+              last
+            />
+          </Group>
+          <Button kind="ghost" small icon="trash" label="Delete this party" onPress={confirmDelete} />
+        </>
+      ) : null}
+
+      <Text variant="caption" style={styles.center}>
+        Please drink responsibly. Plan a ride home.
+      </Text>
+
+      <Sheet visible={barSheet} onClose={() => setBarSheet(false)} title="Add from my bar">
+        <View style={styles.list}>
+          {bar.map((b) => {
+            const has = onList.has(b.name.toLowerCase());
+            return (
+              <DrinkLine
+                key={b.id}
+                name={b.name}
+                note={has ? 'On the list' : b.category}
+                imageKey={b.imageUri}
+                category={b.category}
+                right={
+                  <Button
+                    small
+                    kind={has ? 'primary' : 'secondary'}
+                    label={has ? 'Added' : 'Add'}
+                    disabled={has}
+                    onPress={() => mutate((db) => repo.addItem(db, party.id, { name: b.name, category: b.category, imageKey: b.imageUri, source: 'from_bar', barItemId: b.id }))}
+                    accessibilityLabel={has ? `${b.name} is on the list` : `Add ${b.name} from my bar`}
+                  />
+                }
+              />
+            );
+          })}
+        </View>
+      </Sheet>
+
+      <Sheet visible={copySheet} onClose={() => setCopySheet(false)} title="Copy drinks from a past party">
+        <View style={styles.list}>
+          {pastParties.map((p) => (
+            <Card
+              key={p.id}
+              onPress={async () => {
+                await mutate((db) => repo.copyItems(db, p.id, party.id));
+                setCopySheet(false);
+                toast(`Copied the list from ${p.title}`);
+              }}
+              accessibilityLabel={`Copy drinks from ${p.title}`}>
+              <Text variant="h3">{p.title}</Text>
+              <Text variant="caption">{shortDate(p.dateTime)}</Text>
+            </Card>
+          ))}
+          <Text variant="caption">Drinks already on your list are skipped. Copied drinks start as Needs someone.</Text>
+        </View>
+      </Sheet>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  title: { fontSize: 30, lineHeight: 33 },
+  guests: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  coverRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  ringText: { fontFamily: fonts.bold, fontSize: 13, color: colors.cream },
+  list: { gap: 10 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  remove: { minWidth: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  vote: { minWidth: 52, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  voted: { backgroundColor: colors.oxbloodDark, borderColor: colors.oxblood },
+  voteText: { fontFamily: fonts.bold, fontSize: 14, color: colors.brass },
+  center: { textAlign: 'center' },
+});
