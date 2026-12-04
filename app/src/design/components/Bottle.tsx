@@ -12,12 +12,12 @@ import { Text } from './Text';
 export type TileBottle = { id: string; name: string; category: string; level: number; imageUri?: string | null };
 
 /** A bottle standing on the lit shelf, with its liquid line and status. */
-export function BottleTile({ bottle, onPress, width, badge }: { bottle: TileBottle; onPress?: () => void; width: number; badge?: React.ReactNode }) {
+export function BottleTile({ bottle, onPress, width, badge, hint = 'Opens the bottle' }: { bottle: TileBottle; onPress?: () => void; width: number; badge?: React.ReactNode; hint?: string }) {
   const level = clampLevel(bottle.level);
   const low = level < LOW;
   const src = imageFor(bottle.imageUri, bottle.category);
   return (
-    <Press onPress={onPress} disabled={!onPress} accessibilityLabel={bottleA11yLabel(bottle.name, bottle.category, level)} accessibilityHint={onPress ? 'Opens the bottle' : undefined} style={{ width }}>
+    <Press onPress={onPress} disabled={!onPress} accessibilityLabel={bottleA11yLabel(bottle.name, bottle.category, level)} accessibilityHint={onPress ? hint : undefined} style={{ width }}>
       <View style={styles.photo}>
         {src ? <BottlePhoto source={src} height={132} empty={isEmpty(level)} /> : <Silhouette empty={isEmpty(level)} />}
         {badge ? <View style={styles.badge}>{badge}</View> : null}
@@ -42,14 +42,14 @@ export function Silhouette({ empty, size = 96 }: { empty?: boolean; size?: numbe
 }
 
 /** The lit shelf: 4 bottles per row on walnut strips over the oxblood-lit back wall. */
-export function ShelfGrid({ bottles, onPress, width, columns = 4, badgeFor }: { bottles: TileBottle[]; onPress?: (b: TileBottle) => void; width: number; columns?: number; badgeFor?: (b: TileBottle) => React.ReactNode }) {
+export function ShelfGrid({ bottles, onPress, width, columns = 4, badgeFor, hint }: { bottles: TileBottle[]; onPress?: (b: TileBottle) => void; width: number; columns?: number; badgeFor?: (b: TileBottle) => React.ReactNode; hint?: string }) {
   const inner = width - 24;
   const tileW = Math.floor(inner / columns);
   return (
     <BackWall style={styles.wall}>
       <View style={styles.grid}>
         {bottles.map((b) => (
-          <BottleTile key={b.id} bottle={b} width={tileW} onPress={onPress ? () => onPress(b) : undefined} badge={badgeFor?.(b)} />
+          <BottleTile key={b.id} bottle={b} width={tileW} onPress={onPress ? () => onPress(b) : undefined} badge={badgeFor?.(b)} hint={hint} />
         ))}
       </View>
     </BackWall>

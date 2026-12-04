@@ -264,6 +264,14 @@ export async function addGroup(db: Db, name: string, memberIds: string[] = [], i
   for (const m of memberIds) await db.run('INSERT OR IGNORE INTO friend_group_member (group_id, friend_id) VALUES (?, ?)', [id, m]);
   return id;
 }
+export async function removeFriend(db: Db, id: string) {
+  await db.run('DELETE FROM friend_group_member WHERE friend_id = ?', [id]);
+  await db.run('DELETE FROM friend WHERE id = ?', [id]);
+}
+export async function deleteGroup(db: Db, id: string) {
+  await db.run('DELETE FROM friend_group_member WHERE group_id = ?', [id]);
+  await db.run('DELETE FROM friend_group WHERE id = ?', [id]);
+}
 export async function setGroupMember(db: Db, groupId: string, friendId: string, on: boolean) {
   if (on) await db.run('INSERT OR IGNORE INTO friend_group_member (group_id, friend_id) VALUES (?, ?)', [groupId, friendId]);
   else await db.run('DELETE FROM friend_group_member WHERE group_id = ? AND friend_id = ?', [groupId, friendId]);
