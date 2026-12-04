@@ -51,7 +51,7 @@ export default function Restock() {
       track('reorder_tapped', { store, items: items.length });
       await Linking.openURL(storeUrl(store, items));
       await mutate((db) => repo.logHandoff(db, store, items));
-      toast(needsListNote(store, items) ? INSTACART_LIST_NOTE : `Sent to ${STORE_NAME[store]}`);
+      toast(needsListNote(store, items) ? INSTACART_LIST_NOTE : `Opened ${STORE_NAME[store]}`);
     } catch {
       toast(`Could not open ${STORE_NAME[store]}.`);
     }
@@ -162,7 +162,7 @@ export default function Restock() {
             {handoffs.slice(0, 10).map((h) => (
               <Card key={h.id}>
                 <Text variant="h3">
-                  Sent to {STORE_NAME[h.store]}, {shortDate(h.createdAt)}
+                  Opened {STORE_NAME[h.store]}, {shortDate(h.createdAt)}
                 </Text>
                 <Text variant="secondary">{h.items.map((i) => `${i.qty} × ${i.name}`).join(', ')}</Text>
                 {h.receivedAt ? (

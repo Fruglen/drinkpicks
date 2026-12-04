@@ -11,13 +11,12 @@ import { Icon } from '@/design/components/Icon';
 import { CoveredTag, DateBlock, DrinkLine } from '@/design/components/PartyBits';
 import { Press } from '@/design/components/Press';
 import { Ring } from '@/design/components/Ring';
-import { Group, SectionTitle } from '@/design/components/Rows';
+import { SectionTitle } from '@/design/components/Rows';
 import { BackLink, Screen } from '@/design/components/Screen';
 import { Segmented } from '@/design/components/Segmented';
 import { Sheet } from '@/design/components/Sheet';
 import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
-import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { selectHaptic, tapHaptic } from '@/lib/feel';
@@ -273,18 +272,7 @@ export default function PartyPage() {
       </Card>
 
       {host ? (
-        <>
-          <Group>
-            <ToggleRow
-              label="Only guests can see this list"
-              value={party.guestsOnlyList}
-              onChange={(v) => mutate((db) => repo.updateParty(db, party.id, { guestsOnlyList: v }))}
-              hint="When off, anyone with the link can see it."
-              last
-            />
-          </Group>
-          <Button kind="ghost" small icon="trash" label="Delete this party" onPress={confirmDelete} />
-        </>
+        <Button kind="ghost" small icon="trash" label="Delete this party" onPress={confirmDelete} />
       ) : null}
 
       <Text variant="caption" style={styles.center}>

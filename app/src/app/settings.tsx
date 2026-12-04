@@ -194,7 +194,7 @@ export default function Settings() {
           </>
         ) : (
           <>
-            <Text variant="secondary">Sign in to keep your bar safe and share it with friends.</Text>
+            <Text variant="secondary">Sign in to share party links, copy crowd lists and see trending drinks. Your bar stays on this phone.</Text>
             <Button kind="secondary" label="Sign in or make an account" onPress={() => router.push('/sign-in')} />
           </>
         )

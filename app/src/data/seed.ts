@@ -69,7 +69,7 @@ export async function loadSampleData(db: Db): Promise<void> {
   await repo.addGroup(db, 'Weekend crew', [mike, chris], true);
 
   // My party (PartyPlan.dc.html), made Texas-safe.
-  const game = await repo.createParty(db, { title: 'Game Night', dateTime: ahead(8), place: 'Your place', guestCount: 18, isSample: true });
+  const game = await repo.createParty(db, { title: 'Game Night', dateTime: ahead(8), place: 'Your place', guestCount: 18, kind: 'game_night', isSample: true });
   const guests: [string, string, string, 'yes' | 'invited'][] = [
     ['Mike', 'MO', '#6B1A26', 'yes'], ['Ada', 'AN', '#3D3A2E', 'yes'], ['Chris', 'CT', '#4A2A33', 'yes'],
   ];
@@ -90,20 +90,20 @@ export async function loadSampleData(db: Db): Promise<void> {
   await repo.addExtra(db, game, { label: 'Ice, cups and mixers', amount: 25, payeeHandle: 'your-venmo', payeeApp: 'venmo' });
 
   // I'm invited
-  const house = await repo.createParty(db, { title: "Ada's Housewarming", dateTime: ahead(15), place: "Ada's place", hostName: 'Ada', isMine: false, guestCount: 22, isSample: true });
+  const house = await repo.createParty(db, { title: "Ada's Housewarming", dateTime: ahead(15), place: "Ada's place", hostName: 'Ada', isMine: false, guestCount: 22, kind: 'other', kindLabel: 'Housewarming', isSample: true });
   await repo.addItem(db, house, { name: 'La Marca Prosecco', category: 'Sparkling', imageKey: 'b-prosecco', qty: 3, source: 'needed' });
   await repo.addItem(db, house, { name: "Tito's Handmade Vodka", category: 'Vodka', imageKey: 'b-vodka', source: 'from_bar' });
   await repo.addSuggestion(db, house, 'Aperol', 'Mike', 4);
 
   // Friends' past parties (PastParty.dc.html)
-  const thirty = await repo.createParty(db, { title: "Mike's 30th", dateTime: ago(13), place: "Mike's place", hostName: 'Mike', isMine: false, guestCount: 40, isSample: true });
+  const thirty = await repo.createParty(db, { title: "Mike's 30th", dateTime: ago(13), place: "Mike's place", hostName: 'Mike', isMine: false, guestCount: 40, kind: 'birthday', isSample: true });
   const past: [string, string | null, number, string | null, boolean][] = [
     ['Rémy Martin 1738', 'b-cognac-xo', 3, 'bottles', true], ['Casamigos Blanco', 'b-tequila', 4, 'bottles', true], ['Hennessy VS', 'b-cognac-vs', 3, 'bottles', false],
     ['Moët Impérial', 'b-champagne', 6, 'bottles', false], ['Crown Royal', 'b-bourbon', 2, 'bottles', false], ["Tito's Handmade Vodka", 'b-vodka', 2, 'bottles', false],
     ['Red wine', 'b-redwine', 6, 'bottles', false], ['Ginger beer', null, 24, 'cans', true], ['Limes and ice', null, 4, 'bags ice', false],
   ];
   for (const [name, imageKey, qty, unit, wentFast] of past) await repo.addItem(db, thirty, { name, imageKey, qty, unit, wentFast, source: 'from_bar' });
-  const fg = await repo.createParty(db, { title: "Chris's Friendsgiving", dateTime: ago(8), place: "Chris's place", hostName: 'Chris', isMine: false, guestCount: 15, isSample: true });
+  const fg = await repo.createParty(db, { title: "Chris's Friendsgiving", dateTime: ago(8), place: "Chris's place", hostName: 'Chris', isMine: false, guestCount: 15, kind: 'other', kindLabel: 'Friendsgiving', isSample: true });
   const fgItems: [string, string | null, number, string, boolean][] = [
     ['Casamigos Blanco', 'b-tequila', 2, 'bottles', true], ['Red wine', 'b-redwine', 5, 'bottles', false], ['La Marca Prosecco', 'b-prosecco', 3, 'bottles', true],
     ['Crown Royal', 'b-bourbon', 1, 'bottle', false], ['Sparkling water', null, 12, 'cans', false], ['Ice', null, 3, 'bags', false],
