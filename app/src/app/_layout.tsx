@@ -90,6 +90,7 @@ export default function RootLayout() {
           <Stack.Screen name="party/past/[id]" />
           <Stack.Screen name="friend/[id]" />
           <Stack.Screen name="wishlist" />
+          <Stack.Screen name="paywall" />
         </Stack.Protected>
       </Stack>
       <ToastHost />

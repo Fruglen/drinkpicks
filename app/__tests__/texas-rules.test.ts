@@ -1,0 +1,34 @@
+// Texas / TABC guardrails: no checkout, cart, pooled money for alcohol, or deal wording on
+// the screens that touch buying or parties.
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+const screen = (p: string) => readFileSync(join(__dirname, '..', 'src', 'app', p), 'utf8');
+const visibleText = (src: string) =>
+  [...src.matchAll(/>([^<>{}]+)</g), ...src.matchAll(/(?:label|title|placeholder|note|body|action)=["'`]([^"'`]+)["'`]/g), ...src.matchAll(/toast\(\s*[`'"]([^`'"]+)/g)]
+    .map((m) => m[1].trim())
+    .filter(Boolean)
+    .join('\n');
+
+const SCREENS = ['(tabs)/restock.tsx', 'party/[id]/index.tsx', 'party/[id]/claim/[itemId].tsx', 'party/[id]/extras.tsx', 'party/plan-ai.tsx', 'cocktails.tsx'];
+
+test.each(SCREENS)('%s has no checkout, cart, deal or pooled-money wording', (p) => {
+  const text = visibleText(screen(p));
+  expect(text).not.toMatch(/check ?out|place order|add to cart|\bcart\b|coupon|discount|\bdeal\b|raised|drink more|drink now/i);
+});
+
+test('claim screen never shows money', () => {
+  expect(visibleText(screen('party/[id]/claim/[itemId].tsx'))).not.toMatch(/\$\d|chip in/i);
+});
+
+test('restock screen shows the ID line and never a price', () => {
+  const src = screen('(tabs)/restock.tsx');
+  expect(src).toContain('ID_LINE');
+  expect(visibleText(src)).not.toMatch(/\$\d|total|tax|fee/i);
+});
+
+test('extras screen shows the chip-in note and blocks alcohol', () => {
+  const src = screen('party/[id]/extras.tsx');
+  expect(src).toContain('CHIP_IN_NOTE');
+  expect(src).toContain('looksLikeAlcohol');
+});

@@ -18,6 +18,7 @@ type Mode = 'signin' | 'signup';
 
 export default function SignIn() {
   const mutate = useStore((s) => s.mutate);
+  const currentName = useStore((s) => s.profile?.name ?? '');
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +28,8 @@ export default function SignIn() {
   const valid = EMAIL_RE.test(email.trim()) && password.length >= MIN_PASSWORD;
 
   async function enterApp(name: string) {
-    await mutate((db) => repo.updateProfile(db, { name, onboarded: true }));
+    // Keep the name the user already set (signing in from Settings).
+    await mutate((db) => repo.updateProfile(db, { name: currentName || name, onboarded: true }));
     router.replace('/bar');
   }
 
