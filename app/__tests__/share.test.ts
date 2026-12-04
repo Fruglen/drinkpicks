@@ -7,7 +7,8 @@ test('visibility lines match the prototype', () => {
 
 test('invite and share texts say 21+ / drink responsibly and carry no prices', () => {
   const invite = inviteFriendText('Glen');
-  expect(invite).toContain('Glen wants to share bars');
+  expect(invite).toContain('Glen uses Drinkpicks');
+  expect(invite).toContain('https://fruglen.github.io/drinkpicks/');
   expect(invite).toContain('21+');
   const bar = shareBarText('Glen', Array.from({ length: 8 }, (_, n) => ({ name: `Bottle ${n + 1}` })));
   expect(bar).toContain("Glen's bar on Drinkpicks: 8 bottles.");

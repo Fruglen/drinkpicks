@@ -77,10 +77,9 @@ export default function WeekendCheck() {
       </View>
 
       {bar.length === 0 ? (
-        <EmptyShelf title="No bottles yet" body="Add a bottle or snap your shelf first." action="Snap my shelf" onAction={() => router.replace('/scan')} />
+        <EmptyShelf title="No bottles yet" body="Add a bottle first. Scan its barcode or type the name." action="Scan a bottle" onAction={() => router.replace({ pathname: '/add-bottle', params: { scan: '1' } })} />
       ) : (
         <>
-          <Button kind="ghost" small icon="camera" label="Snap one photo instead" onPress={() => router.replace('/scan')} />
           <View style={styles.list} accessibilityLabel={`${plural(bar.length, 'bottle')} to check`}>
             {bar.map((b) => {
               const c = current(b.id, b.level);

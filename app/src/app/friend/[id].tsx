@@ -67,7 +67,7 @@ export default function FriendBar() {
             {friend.name}&apos;s Bar
           </Text>
           <Text variant="secondary">
-            {plural(bottles.length, 'bottle')} · Friends only{friend.isSample ? ' · Sample' : ''}
+            {plural(bottles.length, 'bottle')}{friend.isSample ? ' · Sample' : ''}
           </Text>
         </View>
       </View>
@@ -89,7 +89,7 @@ export default function FriendBar() {
           />
         </>
       ) : (
-        <EmptyShelf icon="bottle" title={`${friend.name} hasn't shared a bar yet`} body="Their bottles show here once they join and share." />
+        <EmptyShelf icon="bottle" title={`${friend.name} hasn't shared a bar yet`} body="Ask them to tap Share my bar in Drinkpicks and send you the list." />
       )}
 
       {past.length ? (

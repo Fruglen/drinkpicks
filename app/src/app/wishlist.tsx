@@ -67,7 +67,7 @@ export default function Wishlist() {
         </View>
       )}
       <Text variant="caption" style={styles.center}>
-        Coming with accounts: friends can see your wishlist when they pick a gift.
+        Your wishlist stays on this phone.
       </Text>
     </Screen>
   );

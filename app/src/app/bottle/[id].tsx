@@ -142,7 +142,7 @@ export default function BottleDetail() {
         <InfoRow label="Bought at" value={item.boughtAtStore ?? 'Add'} onPress={() => setStoreSheet(true)} />
         {item.pricePaid != null ? <InfoRow label="Price paid" value={`$${item.pricePaid.toFixed(2)}`} /> : null}
         <InfoRow label="Added" value={shortDate(item.addedAt)} />
-        <ToggleRow label="Friends can see it" value={item.visibleToFriends} onChange={(v) => mutate((db) => repo.updateBarItem(db, item.id, { visibleToFriends: v }))} last />
+        <ToggleRow label="Include in Share my bar" value={item.visibleToFriends} onChange={(v) => mutate((db) => repo.updateBarItem(db, item.id, { visibleToFriends: v }))} last />
       </Group>
 
       <View style={{ gap: 10 }}>

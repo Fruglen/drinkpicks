@@ -65,7 +65,6 @@ export default function MyBar() {
     return mutate((db) => repo.addRestock(db, { barItemId: id, name, category })).then(() => router.push('/restock'));
   };
 
-  const shared = profile?.visibility !== 'private';
 
   return (
     <Screen inTabs bleedTop>
@@ -105,10 +104,10 @@ export default function MyBar() {
         <SectionTitle
           title="My shelf"
           right={
-            <Press onPress={() => router.push('/friends')} accessibilityLabel={shared ? 'Friends can see your bar. Change who can see it' : 'Only you can see your bar. Change who can see it'} style={styles.badge}>
-              <Icon name={shared ? 'person' : 'lock'} size={16} color={colors.brass} strokeWidth={2} />
-              <Text style={styles.badgeText}>{shared ? (profile?.visibility === 'public' ? 'Public' : 'Friends can see') : 'Only you'}</Text>
-            </Press>
+            <View accessible accessibilityLabel="Only you can see your bar. It stays on this phone." style={styles.badge}>
+              <Icon name="lock" size={16} color={colors.brass} strokeWidth={2} />
+              <Text style={styles.badgeText}>Only you</Text>
+            </View>
           }
         />
         {bar.length ? (

@@ -1,4 +1,5 @@
 import type { Visibility } from '@/data/types';
+import { SITE } from '@/lib/links';
 
 // Share-sheet texts for Friends. Plain words, no prices or deals.
 
@@ -10,12 +11,12 @@ export const VISIBILITY_TEXT: Record<Visibility, string> = {
 
 export const VISIBILITY_LABEL: Record<Visibility, string> = { public: 'Public', friends: 'Friends', private: 'Private' };
 
-/** Invite link. The guest web page and real friend links come with accounts (M3). */
-export const INVITE_URL = 'drinkpicks://friends';
+/** Invite link: the public Drinkpicks page. */
+export const INVITE_URL = SITE + '/';
 
 export function inviteFriendText(myName: string): string {
   const who = myName.trim() || 'A friend';
-  return `${who} wants to share bars on Drinkpicks, the app that keeps track of your home bar and party drinks. Must be 21+.\n${INVITE_URL}`;
+  return `${who} uses Drinkpicks to keep track of the home bar and plan party drinks. Must be 21+.\n${INVITE_URL}`;
 }
 
 export function shareBarText(myName: string, bottles: { name: string }[]): string {
