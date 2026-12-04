@@ -110,6 +110,6 @@ insert into private.app_admin (user_id) select id from auth.users where email = 
 ## App Review demo accounts
 
 - The reviewer account: its email is only in `app-store/REVIEW-NOTES.local.md` (git-ignored). Glen sets the
-  password with `node tools/set-demo-password.mjs <email>` (hidden prompt, never saved). Has the public list "Game night for 10".
+  password with `node tools/set-demo-password.mjs` (reads the demo email from the local notes file, hidden prompt, never saved). Has the public list "Game night for 10".
 - `samples@drinkpicks.invalid`: no password, cannot sign in. Owns two sample crowd lists in Houston
   so the reviewer can try Report, Hide and Block.
