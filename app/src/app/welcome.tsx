@@ -122,9 +122,15 @@ export default function Welcome() {
         <Text variant="title" accessibilityRole="header">When were you born?</Text>
         <Text variant="secondary">Drinkpicks is for adults {MIN_AGE} and older. We only save that you confirmed, not your birth date.</Text>
         <View style={styles.dateRow}>
-          <Field label="Month" value={month} onChangeText={(t) => { setMonth(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="MM" keyboardType="number-pad" maxLength={2} style={{ flex: 1 }} accessibilityLabel="Birth month, number" />
-          <Field label="Day" value={day} onChangeText={(t) => { setDay(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="DD" keyboardType="number-pad" maxLength={2} style={{ flex: 1 }} accessibilityLabel="Birth day" />
-          <Field label="Year" value={year} onChangeText={(t) => { setYear(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="YYYY" keyboardType="number-pad" maxLength={4} style={{ flex: 1.4 }} accessibilityLabel="Birth year, four digits" />
+          <View style={{ flex: 1 }}>
+            <Field label="Month" value={month} onChangeText={(t) => { setMonth(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="MM" keyboardType="number-pad" maxLength={2} accessibilityLabel="Birth month, number" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field label="Day" value={day} onChangeText={(t) => { setDay(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="DD" keyboardType="number-pad" maxLength={2} accessibilityLabel="Birth day" />
+          </View>
+          <View style={{ flex: 1.4 }}>
+            <Field label="Year" value={year} onChangeText={(t) => { setYear(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="YYYY" keyboardType="number-pad" maxLength={4} accessibilityLabel="Birth year, four digits" />
+          </View>
         </View>
         {ageNote ? <Text variant="bodySm" style={{ color: colors.champagne }} accessibilityLiveRegion="polite">{ageNote}</Text> : null}
         <Text variant="caption">Please drink responsibly.</Text>
@@ -155,7 +161,7 @@ export default function Welcome() {
           label="Your first name"
           value={name}
           onChangeText={setName}
-          placeholder="Glen"
+          placeholder="Alex"
           autoFocus
           autoCapitalize="words"
           textContentType="givenName"
