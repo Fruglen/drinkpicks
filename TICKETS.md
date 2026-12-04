@@ -16,6 +16,8 @@ Legend: **[Claude]** = Claude can do. **[Glen]** = Needs Glen.
 
 - [x] **L1 [Claude] Switch builds to local.** Local-only `eas.json` (no cloud, local version source), `build-number.json` counter, `tools/ios-archive.sh`, `tools/ios-upload.sh`, README steps. Replaces the `npx testflight` / `eas build --auto-submit` plan in GLE-246.
 - [x] **L2 Install CocoaPods.** Installed with Homebrew (1.17.0), Glen's go-ahead.
+- [x] **M1 screens built and tested in the Simulator (Dec 4).** My Bar, Restock, Scan, Parties (host, guest, claim, gift, extras, Plan with AI, past party, "Use this list"), Friends (bars, visibility, groups), Wishlist, What can I make? (filters, Ask), Settings. Fixes: Press flex sizing, one-bottle titles, default party day, friend shelf centering, ready-first Picks AI tip, shelf shadow.
+- [x] **Delete account on the server.** `delete_my_account()` tested in a rolled-back transaction: the user and every row go. Signed-out callers can't run it.
 - [ ] **L3 [Glen] Sign in to Xcode.** Xcode > Settings > Accounts > + > Apple ID.
 - [ ] **L4 [Glen] Team ID.** Put `APPLE_TEAM_ID=...` in `app/.env.local`.
 - [ ] **L5 [Glen] Create the app record** in App Store Connect (bundle ID `com.futuremk.drinkpicks`, SKU `drinkpicks`).
@@ -226,4 +228,5 @@ Labels: Needs Glen · Priority: Medium · Status: Todo
 - [ ] Talk to 10 DFW home bar owners
 - [ ] Upgrade Linear or archive old issues, so these tickets can move into Linear
 - [ ] Free disk space on the Mac (96% full, swap nearly full): the Simulator stalls until then
+- [ ] Fix the `ai.openclaw.gateway` crash loop (load about 550): run `openclaw doctor --fix` or stop it with `launchctl bootout`
 - [ ] Move the F1 milestone right after M1 in Linear (the Linear tool can't reorder milestones)
