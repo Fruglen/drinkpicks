@@ -1,0 +1,47 @@
+// Store hand-offs. Drinkpicks never sells, prices or checks out alcohol:
+// each link opens the store's own site or app, and the store sells and delivers.
+// Web links: iOS opens the store's app instead when it is installed (universal links).
+import type { Store } from '@/data/types';
+
+export type HandoffItem = { name: string; qty: number; barItemId: string | null };
+
+export const STORES: { id: Store; name: string; line: string }[] = [
+  { id: 'instacart', name: 'Instacart', line: 'Your list at a store near you' },
+  { id: 'ubereats', name: 'Uber Eats', line: 'Search a store that delivers' },
+  { id: 'doordash', name: 'DoorDash', line: 'Search a store that delivers' },
+  { id: 'totalwine', name: 'Total Wine', line: 'Find it on their site' },
+  { id: 'specs', name: "Spec's", line: 'Find it on their site' },
+];
+
+export const STORE_NAME: Record<Store, string> = Object.fromEntries(STORES.map((s) => [s.id, s.name])) as Record<Store, string>;
+
+export const ID_LINE = 'The store sells and delivers. Someone 21+ must show ID at the door.';
+
+const q = (s: string) => encodeURIComponent(s.trim());
+
+/**
+ * Link for a store hand-off. Search links use the first item (stores take one search term).
+ * Instacart gets a full shopping-list link from the instacart-list Edge Function once Glen
+ * has a key (M3); until then it is a search for the first item.
+ * totalWineAffiliateId: empty until Glen joins the program. The parameter name gets
+ * confirmed then, so it is not added to the link yet.
+ */
+export function storeUrl(store: Store, items: HandoffItem[], _opts: { totalWineAffiliateId?: string } = {}): string {
+  const first = items[0]?.name ?? '';
+  switch (store) {
+    case 'instacart':
+      return `https://www.instacart.com/store/s?k=${q(first)}`;
+    case 'ubereats':
+      return `https://www.ubereats.com/search?q=${q(first)}`;
+    case 'doordash':
+      return `https://www.doordash.com/search/store/${q(first)}/`;
+    case 'totalwine':
+      return `https://www.totalwine.com/search/all?text=${q(first)}`;
+    case 'specs':
+      return `https://specsonline.com/search/?q=${q(first)}`;
+  }
+}
+
+/** Instacart full list is not live yet: say so when the list has more than one item. */
+export const needsListNote = (store: Store, items: HandoffItem[]) => store === 'instacart' && items.length > 1;
+export const INSTACART_LIST_NOTE = 'Full list link coming soon. We searched for your first item.';
