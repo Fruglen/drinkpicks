@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Party drinks · Drinkpicks</title><link rel="stylesheet" href="../site.css">
+<style>
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .name{flex:1}
+.vote{min-width:92px}
+.vote.on{background:var(--champagne)}
+.stars button{background:none;border:0;font-size:22px;color:var(--line);cursor:pointer;padding:2px}
+.stars button.on{color:var(--brass)}
+select,textarea{width:100%;background:var(--raised);color:var(--cream);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;margin:6px 0}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<p class="over">Drinkpicks party</p>
+
+<section id="age" hidden>
+<h1>Are you 21 or older?</h1>
+<p class="muted">This page shows a drink list for a party. It is only for adults 21 and older.</p>
+<p><button class="btn" id="age-yes">Yes, I am 21 or older</button> <button class="btn ghost" id="age-no">No</button></p>
+</section>
+
+<section id="under" hidden><h1>Sorry</h1><p class="muted">This page is only for adults 21 and older.</p></section>
+
+<section id="msg" hidden><h1 id="msg-title"></h1><p class="muted" id="msg-body"></p></section>
+
+<section id="party" hidden>
+<h1 id="title"></h1>
+<p class="muted" id="sub"></p>
+<div class="card" id="items"></div>
+<p class="small" id="hint"></p>
+<p><button class="btn ghost" id="report-open">Report this party</button></p>
+<div class="card" id="report" hidden>
+<p><strong>What is wrong with it?</strong></p>
+<select id="reason">
+<option value="">Pick a reason</option>
+<option value="abuse">Bullying or harassment</option>
+<option value="hate">Hate or slurs</option>
+<option value="sexual">Sexual content</option>
+<option value="underage">Someone under 21</option>
+<option value="unsafe_drinking">Pushes unsafe drinking</option>
+<option value="spam">Spam or ads</option>
+<option value="other">Something else</option>
+</select>
+<textarea id="note" maxlength="500" rows="3" placeholder="Anything to add? (optional)"></textarea>
+<button class="btn" id="report-send" disabled>Send report</button>
+<p class="small">We review reports within 24 hours.</p>
+</div>
+</section>
+
+<footer class="small">
+Drinkpicks never sells alcohol. Please drink responsibly and plan your ride home.<br>
+<a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a> · <a href="../support/">Support</a>
+</footer>
+</main>
+<script src="./config.js"></script>
+<script src="./app.js"></script>
+</body></html>

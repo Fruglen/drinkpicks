@@ -25,6 +25,25 @@ const config: ExpoConfig = {
     supportsTablet: false,
     usesAppleSignIn: true,
     config: { usesNonExemptEncryption: false },
+    // Apple privacy manifest: what the app collects (matches the App Privacy answers in docs/app-store)
+    // and why it uses "required reason" APIs. No tracking.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyCollectedDataTypes: [
+        collected('NSPrivacyCollectedDataTypeEmailAddress', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypeOtherUserContent', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypeCustomerSupport', false, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypeProductInteraction', false, ['NSPrivacyCollectedDataTypePurposeAnalytics']),
+        collected('NSPrivacyCollectedDataTypeCrashData', false, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+      ],
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
+      ],
+    },
     infoPlist: {
       NSCameraUsageDescription: CAMERA_TEXT,
       UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'],
@@ -36,7 +55,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-sqlite',
-    'expo-audio',
+    ['expo-audio', { microphonePermission: false }],
     'expo-sharing',
     [
       'expo-camera',
@@ -66,5 +85,9 @@ const config: ExpoConfig = {
     totalWineAffiliateId: process.env.TOTALWINE_AFFILIATE_ID ?? '',
   },
 };
+
+function collected(type: string, linked: boolean, purposes: string[]) {
+  return { NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: linked, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: purposes };
+}
 
 export default config;
