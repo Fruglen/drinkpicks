@@ -27,6 +27,7 @@ import { coverage, coverageLine, extrasLine, inviteText, isCovered, isPast, item
 import { useNow } from '@/lib/useNow';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
+import { track } from '@/lib/analytics';
 
 const TABS = ['list', 'ideas'] as const;
 type Tab = (typeof TABS)[number];
@@ -228,7 +229,7 @@ export default function PartyPage() {
                 right={
                   <View style={styles.right}>
                     <Press
-                      onPress={() => { selectHaptic(); mutate((db) => repo.toggleVote(db, s.id)); }}
+                      onPress={() => { selectHaptic(); track('drink_voted', { where: 'app' }); mutate((db) => repo.toggleVote(db, s.id)); }}
                       accessibilityLabel={`${s.voted ? 'Remove my vote for' : 'Vote for'} ${s.name}. ${plural(s.votes, 'vote')}.`}
                       accessibilityState={{ selected: s.voted }}
                       style={[styles.vote, s.voted && styles.voted]}>

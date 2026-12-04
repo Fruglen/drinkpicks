@@ -21,6 +21,7 @@ import { money } from '@/lib/format';
 import { CHIP_IN_NOTE, EXTRA_IDEAS, looksLikeAlcohol, PAY_APP_NAME, PAY_HANDLE_PREFIX, payUrl, rsvpCounts, shareOf } from '@/lib/party';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
+import { track } from '@/lib/analytics';
 
 const APPS = ['venmo', 'cashapp', 'zelle'] as const;
 const HANDLE_KEY = { venmo: 'venmoHandle', cashapp: 'cashappHandle', zelle: 'zelleHandle' } as const;
@@ -59,6 +60,7 @@ export default function Extras() {
     const h = app === 'zelle' ? handle.trim() : handle.trim().replace(/^[@$]/, '');
     await mutate(async (db) => {
       await repo.addExtra(db, party!.id, { label, amount: amt, payeeHandle: h, payeeApp: app });
+      track('chip_in_added', { app });
       await repo.updateProfile(db, { [HANDLE_KEY[app]]: h });
     });
     setLabel('');
@@ -72,6 +74,7 @@ export default function Extras() {
       return;
     }
     try {
+      track('chip_in_pay_tapped', { app: e.payeeApp });
       await Linking.openURL(payUrl(e.payeeApp, e.payeeHandle, shareOf(e.amount, going), `${party!.title}: ${e.label}`));
     } catch {
       toast(`Could not open ${PAY_APP_NAME[e.payeeApp]}.`, 'warn');

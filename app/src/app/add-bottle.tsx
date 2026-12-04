@@ -22,6 +22,7 @@ import { bottleAddedFeel, warnHaptic } from '@/lib/feel';
 import { BUCKET_LEVEL, type Bucket } from '@/lib/levels';
 import { useStore } from '@/state/store';
 import { useQuery } from '@/state/useQuery';
+import { track } from '@/lib/analytics';
 
 type Picked = { name: string; category: string; catalogId: string | null; image: string | null };
 const sizeLabel = (ml: number) => (ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`);
@@ -57,6 +58,7 @@ export default function AddBottle() {
     const local = await repo.catalogByBarcode(db, code);
     const hit = local ? { name: local.name, category: local.category, sizeMl: local.defaultSizeMl, catalogId: local.id, image: local.image } : await lookupBarcode(code).then((h) => (h ? { ...h, catalogId: null, image: null } : null));
     setLooking(false);
+    track('bottle_scanned', { found: !!hit, from: local ? 'catalog' : hit && 'from' in hit && hit.from ? hit.from : 'none' });
     if (!hit) {
       warnHaptic();
       setScanNote("We couldn't find that barcode. Type the name below.");
@@ -85,6 +87,7 @@ export default function AddBottle() {
         pricePaid: priceNum != null && Number.isFinite(priceNum) ? priceNum : null, imageUri: picked?.image ?? null,
       }),
     );
+    track('bottle_added', { via: scanNote?.startsWith('Found') ? 'scan' : picked?.catalogId ? 'search' : 'typed' });
     bottleAddedFeel();
     toast(`${item.name} is on your shelf`);
     router.back();

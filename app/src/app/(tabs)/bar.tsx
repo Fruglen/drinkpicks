@@ -1,8 +1,8 @@
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BASE_CATEGORIES } from '@/data/catalog';
@@ -27,8 +27,10 @@ import { runOutWarnings } from '@/lib/runout';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 import { useQuery } from '@/state/useQuery';
+import { track } from '@/lib/analytics';
 
 export default function MyBar() {
+  useFocusEffect(useCallback(() => track('bar_opened'), []));
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { bar, profile, readings, parties, mutate } = useStore();
@@ -58,8 +60,10 @@ export default function MyBar() {
       await repo.kvSet(db, 'runout-dismissed', JSON.stringify(cur));
     });
 
-  const restock = (id: string, name: string, category: string) =>
-    mutate((db) => repo.addRestock(db, { barItemId: id, name, category })).then(() => router.push('/restock'));
+  const restock = (id: string, name: string, category: string) => {
+    track('restock_tapped', { where: 'bar' });
+    return mutate((db) => repo.addRestock(db, { barItemId: id, name, category })).then(() => router.push('/restock'));
+  };
 
   const shared = profile?.visibility !== 'private';
 

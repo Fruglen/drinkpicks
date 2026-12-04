@@ -16,6 +16,7 @@ import { defaultTitle, isPartyKind, PARTY_KINDS, type PartyKind } from '@/lib/pa
 import { takePendingPlan } from '@/lib/plan-party';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
+import { track } from '@/lib/analytics';
 
 const HOURS = [17, 18, 19, 20, 21] as const;
 const hourLabel = (h: number) => `${h % 12 || 12} PM`;
@@ -71,6 +72,7 @@ export default function NewParty() {
         }
         return pid;
       });
+      track('party_created', { kind, from: source ? 'copy' : plan ? 'ai_plan' : 'blank' });
       successHaptic();
       toast(source ? `Party made with ${source.title}'s list` : plan ? 'Party made with your Picks AI list' : 'Party made');
       router.replace(`/party/${id}`);

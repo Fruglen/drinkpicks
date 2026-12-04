@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
@@ -6,12 +7,18 @@ import { PicksAILabel } from '@/design/components/PicksAI';
 import { BackLink, Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
+import { track } from '@/lib/analytics';
 
 // Purchases are OFF. Every feature is unlocked in TestFlight builds. StoreKit comes in M4
 // behind one flag that stays off until Glen sets up the products himself.
 const PRO = ['Unlimited AI shelf scans', 'Fill-level guesses', 'Run-out warnings', 'AI party planner'];
 
 export default function Paywall() {
+  // The screen shows both Pro and Party Pass.
+  useEffect(() => {
+    track('pro_viewed');
+    track('party_pass_viewed');
+  }, []);
   return (
     <Screen>
       <BackLink label="Settings" />

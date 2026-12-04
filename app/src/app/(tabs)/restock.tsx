@@ -21,6 +21,7 @@ import { plural, shortDate } from '@/lib/format';
 import { isLow, statusText } from '@/lib/levels';
 import { ID_LINE, INSTACART_LIST_NOTE, needsListNote, STORE_NAME, STORES, storeUrl } from '@/lib/links';
 import { useStore } from '@/state/store';
+import { track } from '@/lib/analytics';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
@@ -47,6 +48,7 @@ export default function Restock() {
     if (!restock.length) return;
     const items = restock.map((r) => ({ name: r.name, qty: r.qty, barItemId: r.barItemId }));
     try {
+      track('reorder_tapped', { store, items: items.length });
       await Linking.openURL(storeUrl(store, items));
       await mutate((db) => repo.logHandoff(db, store, items));
       toast(needsListNote(store, items) ? INSTACART_LIST_NOTE : `Sent to ${STORE_NAME[store]}`);

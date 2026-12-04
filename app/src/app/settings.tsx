@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import { Button } from '@/design/components/Button';
@@ -21,6 +21,7 @@ import { hhmmLabel, NOTIFY_DAY_NAMES, shortDate } from '@/lib/format';
 import { askReminderPermission } from '@/lib/notifications';
 import { deleteMyAccount, isSupabaseOn, signOut, useSession } from '@/lib/supabase';
 import { useStore } from '@/state/store';
+import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
 
 const TIMES = ['09:00', '12:00', '17:00', '18:00', '19:00', '20:00'] as const;
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -33,6 +34,14 @@ export default function Settings() {
   const [name, setName] = useState(profile?.name ?? '');
   const [info, setInfo] = useState<Info>(null);
   const [busy, setBusy] = useState(false);
+  const [stats, setStats] = useState(true);
+  useEffect(() => {
+    isAnalyticsOn().then(setStats);
+  }, []);
+  const toggleStats = (on: boolean) => {
+    setStats(on);
+    setAnalyticsOn(on).then(() => toast(on ? 'Thanks. Usage stats are on.' : 'Usage stats are off. Nothing more is sent.'));
+  };
   if (!profile) return <Screen>{null}</Screen>;
   const hasSamples = bar.some((b) => b.isSample);
 
@@ -197,6 +206,7 @@ export default function Settings() {
       <Group>
         <InfoRow label="How Picks AI uses your photos" onPress={() => setInfo('photos')} />
         <InfoRow label="Privacy" onPress={() => setInfo('privacy')} />
+        <ToggleRow label="Share usage stats" value={stats} onChange={toggleStats} hint="Which screens and features get used, with no name, email or drink names. Helps us plan updates." />
         <InfoRow label={busy ? 'Exporting…' : 'Export my data (JSON)'} onPress={busy ? undefined : exportData} />
         <InfoRow label="Delete all my data" valueColor={colors.wineRose} onPress={deleteData} last />
       </Group>
@@ -225,6 +235,7 @@ export default function Settings() {
         <View style={styles.sheet}>
           <Text variant="body">Your bar is private unless you choose Friends or Public on the Friends tab.</Text>
           <Text variant="body">Drinkpicks never sells your data and never sells alcohol. Stores you pick sell and deliver.</Text>
+          <Text variant="body">If Share usage stats is on, the app counts which screens and features are used, under a random id that is not linked to your account. No names, emails, drink names or locations. Turn it off at any time on this screen.</Text>
           <Text variant="body">You can export your data or delete it at any time on this screen.</Text>
         </View>
       </Sheet>

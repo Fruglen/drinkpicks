@@ -4,7 +4,7 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -14,6 +14,7 @@ import { migrate } from '@/data/migrations';
 import { ErrorNote } from '@/design/components/Empty';
 import { ToastHost } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
+import { startAnalytics, trackScreen } from '@/lib/analytics';
 import { rescheduleWeekendReminder, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 
@@ -38,6 +39,16 @@ export default function RootLayout() {
     if (db && allowed) rescheduleWeekendReminder(db).catch(() => {});
   }, [db, allowed, version]);
   useReminderRouting(allowed && ready);
+
+  // Usage analytics (no personal data; Settings can turn it off). Starts once past the age gate.
+  const segments = useSegments();
+  const screenKey = segments.join('/');
+  useEffect(() => {
+    if (allowed && ready) startAnalytics();
+  }, [allowed, ready]);
+  useEffect(() => {
+    if (allowed && ready && screenKey) trackScreen(screenKey.split('/'));
+  }, [allowed, ready, screenKey]);
 
   useEffect(() => {
     (async () => {

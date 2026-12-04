@@ -29,6 +29,7 @@ import { PURCHASE_STORES as STORES } from '@/data/catalog';
 import { BUCKET_LEVEL, BUCKETS, clampLevel, isEmpty, levelHeadline, LOW } from '@/lib/levels';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
+import { track } from '@/lib/analytics';
 
 export default function BottleDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,7 +58,10 @@ export default function BottleDetail() {
   const src = imageFor(item.imageUri, item.category);
   const myParties = parties.filter((p) => p.isMine && Date.parse(p.dateTime) > now - 86_400_000);
 
-  const saveLevel = (l: number) => mutate((db) => repo.setLevel(db, item.id, l, 'tap'));
+  const saveLevel = (l: number) => {
+    track('level_updated', { where: 'bottle' });
+    return mutate((db) => repo.setLevel(db, item.id, l, 'tap'));
+  };
 
   const remove = () =>
     Alert.alert(`Delete ${item.name}?`, 'It leaves My Bar and your restock list.', [
@@ -176,6 +180,7 @@ export default function BottleDetail() {
         <Button
           label="Restock this bottle"
           onPress={async () => {
+            track('restock_tapped', { where: 'bottle' });
             await mutate((db) => repo.addRestock(db, { barItemId: item.id, name: item.name, category: item.category }));
             router.push('/restock');
           }}

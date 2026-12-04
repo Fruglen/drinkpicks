@@ -14,6 +14,7 @@ import { successHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
 import { BUCKET_LEVEL, bucketFor, type Bucket } from '@/lib/levels';
 import { useStore } from '@/state/store';
+import { track } from '@/lib/analytics';
 
 export default function WeekendCheck() {
   const bar = useStore((s) => s.bar);
@@ -37,6 +38,7 @@ export default function WeekendCheck() {
           const picked = picks[b.id];
           const level = picked && picked !== bucketFor(b.level) ? BUCKET_LEVEL[picked] : b.level;
           await repo.setLevel(db, b.id, level, 'tap');
+          track('level_updated', { where: 'weekend_check' });
         }
         await repo.syncAutoRestock(db);
       });

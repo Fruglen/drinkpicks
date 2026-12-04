@@ -22,6 +22,7 @@ import { defaultTitle, PARTY_KINDS, type PartyKind } from '@/lib/party-kinds';
 import { BUDGETS, favoritesFrom, normName, planParty, setPendingPlan, type Budget, type PlanLine } from '@/lib/plan-party';
 import { predictDrinks } from '@/lib/predict';
 import { useStore } from '@/state/store';
+import { track } from '@/lib/analytics';
 
 type Plan = { lines: PlanLine[]; buyEstimate: number; drinks: number };
 
@@ -60,6 +61,7 @@ export default function PlanWithAI() {
       wait(700),
     ]);
     setPlan(planParty({ guests, kind, customKind, budget, bar, likes, guestFavorites, crowd, predicted }));
+    track('party_planned_ai', { kind, crowd_set: !!crowd, app_guests: shelves.length, likes: likes.length, model: predicted.length > 0 });
     setThinking(false);
   }
 

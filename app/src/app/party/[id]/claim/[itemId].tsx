@@ -22,6 +22,7 @@ import { STORES, STORE_NAME, storeUrl } from '@/lib/links';
 import { coverage, coverageLine, GIFT_NOTE, isCovered, itemNote, itemTitle } from '@/lib/party';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
+import { track } from '@/lib/analytics';
 
 export default function ClaimItem() {
   const { id, itemId } = useLocalSearchParams<{ id: string; itemId: string }>();
@@ -51,6 +52,7 @@ export default function ClaimItem() {
 
   async function bring() {
     await mutate((db) => repo.setItemSource(db, item!.id, 'claimed', me));
+    track('drink_claimed', { how: 'bring' });
     successHaptic();
     toast(`You're bringing ${item!.name}`);
     router.back();
@@ -59,6 +61,7 @@ export default function ClaimItem() {
     try {
       await Linking.openURL(storeUrl(store, [{ name: item!.name, qty: item!.qty, barItemId: null }]));
       await mutate((db) => repo.setItemSource(db, item!.id, 'gifted', me));
+      track('drink_claimed', { how: 'gift', store });
       successHaptic();
       toast(`Gift opened in ${STORE_NAME[store]}. Send it to the host's address.`);
       router.back();

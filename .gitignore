@@ -20,3 +20,4 @@ ios/
 android/
 .expo/
 supabase/.temp/
+tools/out/
