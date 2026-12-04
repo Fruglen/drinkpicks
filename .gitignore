@@ -21,3 +21,6 @@ android/
 .expo/
 supabase/.temp/
 tools/out/
+
+# Supabase CLI local state
+**/supabase/.temp/
