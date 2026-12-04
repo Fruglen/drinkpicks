@@ -32,7 +32,8 @@ export default function NewParty() {
   const source = copy ? parties.find((p) => p.id === copy) : undefined;
   const [title, setTitle] = useState(params.title ?? '');
   const [place, setPlace] = useState('Your place');
-  const [dayOffset, setDayOffset] = useState<number | null>(null);
+  // Start on the next Saturday, so the button works right away. Tap another day to change it.
+  const [dayOffset, setDayOffset] = useState<number | null>(() => (6 - new Date().getDay() + 7) % 7 || 7);
   const [hour, setHour] = useState<number>(20);
   const [guests, setGuests] = useState(Number(params.guests) || 10);
   const [saving, setSaving] = useState(false);

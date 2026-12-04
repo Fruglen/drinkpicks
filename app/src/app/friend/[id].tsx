@@ -77,7 +77,7 @@ export default function FriendBar() {
           <Text variant="caption">Tap a bottle to save it to your wishlist.</Text>
           <ShelfGrid
             bottles={bottles}
-            width={width - 40}
+            width={width}
             columns={3}
             onPress={(b) => heart(b.name, b.category, b.imageUri ?? null)}
             hint="Saves it to your wishlist, or removes it"

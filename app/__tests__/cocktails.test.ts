@@ -65,6 +65,9 @@ test('filters', () => {
 
 test('tip and ask (demo) stay short and add water', () => {
   expect(tipFor(bar)?.text).toMatch(/^Try a /);
+  // When something is ready now, the tip picks it instead of one that needs a shop run.
+  expect(tipFor(bar)?.match.missing).toEqual([]);
+  expect(tipFor(bar)?.text).toContain('You have everything.');
   expect(tipFor([])).toBeNull();
   const a = askBarDemo('what can I make with tequila?', bar);
   expect(a).toMatch(/Margarita|Paloma|Ranch Water/);

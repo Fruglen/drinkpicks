@@ -67,7 +67,8 @@ export function BottlePhoto({ source, height, empty, style }: { source: ImageSou
 const MaskedView = RNMaskedView as unknown as React.ComponentType<{ style?: StyleProp<ViewStyle>; maskElement: React.ReactElement; children?: ReactNode }>;
 
 const styles = StyleSheet.create({
-  shelfShadow: { height: 10, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 6 } },
+  // A solid background lets iOS draw the shadow fast. The gradient covers it.
+  shelfShadow: { height: 10, backgroundColor: colors.shelfBottom, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 6 } },
   shelf: { flex: 1 },
   highlight: { height: 1, backgroundColor: colors.shelfHighlight },
   empty: { opacity: 0.38, filter: [{ grayscale: 0.7 }] },

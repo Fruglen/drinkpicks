@@ -23,6 +23,7 @@ describe('party coverage', () => {
 
   test('item titles show quantity and unit', () => {
     expect(itemTitle(it('needed'))).toBe('Jameson');
+    expect(itemTitle(it('needed', null, { unit: 'bottle' }))).toBe('Jameson');
     expect(itemTitle(it('needed', null, { name: 'Moët', qty: 2 }))).toBe('Moët × 2');
     expect(itemTitle(it('needed', null, { name: 'Ginger beer', qty: 24, unit: 'cans' }))).toBe('Ginger beer × 24 cans');
   });

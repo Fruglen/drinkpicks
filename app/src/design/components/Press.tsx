@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
+import { Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 type Props = Omit<PressableProps, 'style' | 'children'> & {
@@ -14,8 +14,13 @@ export function Press({ style, children, scaleTo = 0.97, onPressIn, onPressOut, 
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  // Flex and self-alignment size the touch target in its parent, so they go on the Pressable.
+  // Everything else styles the scaled inner view.
+  const { flex, flexGrow, flexShrink, flexBasis, alignSelf, ...inner } = StyleSheet.flatten(style) ?? {};
+  const outer = { flex, flexGrow, flexShrink, flexBasis, alignSelf };
   return (
     <Pressable
+      style={outer}
       accessibilityRole={accessibilityRole}
       onPressIn={(e) => {
         if (!reduce) scale.set(withTiming(scaleTo, { duration: 90 }));
@@ -26,7 +31,7 @@ export function Press({ style, children, scaleTo = 0.97, onPressIn, onPressOut, 
         onPressOut?.(e);
       }}
       {...rest}>
-      <Animated.View style={[style, anim]}>{children}</Animated.View>
+      <Animated.View style={[inner, anim]}>{children}</Animated.View>
     </Pressable>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Keyboard, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
@@ -34,6 +34,7 @@ export default function WhatCanIMake() {
   async function ask() {
     const q = question.trim();
     if (!q) return;
+    Keyboard.dismiss();
     setAsking(true);
     setAnswer('');
     await wait(700);

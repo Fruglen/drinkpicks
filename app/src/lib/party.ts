@@ -25,9 +25,9 @@ export const coverageLine = (items: Pick<PartyItem, 'source'>[]) => {
   return total ? `${covered} of ${total} drinks covered` : 'No drinks on the list yet';
 };
 
-/** "Ginger beer × 24 cans", "Moët Impérial × 2" */
+/** "Ginger beer × 24 cans", "Moët Impérial × 2". One bottle is just the name. */
 export function itemTitle(it: Pick<PartyItem, 'name' | 'qty' | 'unit'>): string {
-  if (it.qty <= 1 && !it.unit) return it.name;
+  if (it.qty <= 1 && (!it.unit || it.unit === 'bottle')) return it.name;
   return `${it.name} × ${it.qty}${it.unit ? ' ' + it.unit : ''}`;
 }
 

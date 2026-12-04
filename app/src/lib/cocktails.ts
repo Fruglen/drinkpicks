@@ -77,7 +77,9 @@ export function whatCanIMake(bar: BarBottle[], filter: Filter, recipes: Recipe[]
 export function tipFor(bar: BarBottle[]): { match: Match; text: string } | null {
   const ready = whatCanIMake(bar, 'all').filter((m) => m.missing.length <= 1);
   if (!ready.length) return null;
-  const pick = ready.find((m) => m.recipe.minutes >= 5 && m.missing.length <= 1) ?? ready[0];
+  // Prefer something you can make right now (a real cocktail over a pour), then one that needs one thing.
+  const now = ready.filter((m) => m.missing.length === 0);
+  const pick = now.find((m) => m.recipe.minutes >= 3) ?? now[0] ?? ready.find((m) => m.recipe.minutes >= 5) ?? ready[0];
   const used = bar.find((b) => pick.barIds.includes(b.id));
   const need = pick.missing.length ? ` You need ${pick.missing[0].label}.` : ' You have everything.';
   return { match: pick, text: `Try a ${pick.recipe.name}. You have the ${used?.name ?? 'bottle'}.${need} Takes about ${pick.recipe.minutes} minutes.` };
