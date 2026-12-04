@@ -12,6 +12,7 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { successHaptic } from '@/lib/feel';
 import { dayDate } from '@/lib/format';
+import { defaultTitle, isPartyKind, PARTY_KINDS, type PartyKind } from '@/lib/party-kinds';
 import { takePendingPlan } from '@/lib/plan-party';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
@@ -23,13 +24,15 @@ const DAY_MS = 86_400_000;
 export default function NewParty() {
   // ?copy=<partyId> starts the list from a past party ("Use this list for my party").
   // ?plan=1 takes the list from "Plan with AI".
-  const params = useLocalSearchParams<{ copy?: string; plan?: string; title?: string; guests?: string }>();
+  const params = useLocalSearchParams<{ copy?: string; plan?: string; title?: string; guests?: string; kind?: string }>();
   const { copy } = params;
   const [plan] = useState(() => (params.plan ? takePendingPlan() : null));
   const now = useNow();
   const mutate = useStore((s) => s.mutate);
   const parties = useStore((s) => s.parties);
   const source = copy ? parties.find((p) => p.id === copy) : undefined;
+  const [kind, setKind] = useState<PartyKind>(() => plan?.kind ?? source?.kind ?? (isPartyKind(params.kind) ? params.kind : 'birthday'));
+  const [customKind, setCustomKind] = useState(plan?.customKind ?? source?.kindLabel ?? '');
   const [title, setTitle] = useState(params.title ?? '');
   const [place, setPlace] = useState('Your place');
   // Start on the next Saturday, so the button works right away. Tap another day to change it.
@@ -42,7 +45,8 @@ export default function NewParty() {
     const d = new Date(now + n * DAY_MS);
     return { n, label: n === 1 ? 'Tomorrow' : dayDate(d) };
   });
-  const ready = title.trim().length > 0 && dayOffset !== null;
+  const finalTitle = title.trim() || defaultTitle(kind, customKind);
+  const ready = dayOffset !== null && (kind !== 'other' || customKind.trim().length > 0 || title.trim().length > 0);
 
   async function create() {
     if (!ready || dayOffset === null) return;
@@ -51,9 +55,18 @@ export default function NewParty() {
       const when = new Date(Date.now() + dayOffset * DAY_MS);
       when.setHours(hour, 0, 0, 0);
       const id = await mutate(async (db) => {
-        const pid = await repo.createParty(db, { title: title.trim(), dateTime: when.toISOString(), place: place.trim() || null, guestCount: guests });
+        const pid = await repo.createParty(db, {
+          title: finalTitle,
+          dateTime: when.toISOString(),
+          place: place.trim() || null,
+          guestCount: guests,
+          kind,
+          kindLabel: kind === 'other' ? customKind.trim() || title.trim() : null,
+          crowd: plan?.crowd ?? source?.crowd ?? null,
+          likes: plan?.likes ?? source?.likes ?? [],
+        });
         if (source) await repo.copyItems(db, source.id, pid);
-        for (const l of plan ?? []) {
+        for (const l of plan?.lines ?? []) {
           await repo.addItem(db, pid, { name: l.name, category: l.category, imageKey: l.imageKey, qty: l.qty, unit: l.unit, source: l.have ? 'from_bar' : 'needed', barItemId: l.barItemId });
         }
         return pid;
@@ -75,10 +88,20 @@ export default function NewParty() {
           Plan a party
         </Text>
         {source ? <Text variant="secondary">Starting from the list for {source.title}.</Text> : null}
-        {plan ? <Text variant="secondary">Your Picks AI list ({plan.length} items) comes with it.</Text> : null}
+        {plan ? <Text variant="secondary">Your Picks AI list ({plan.lines.length} items) comes with it.</Text> : null}
       </View>
 
-      <Field label="Name" placeholder="Game Night" value={title} onChangeText={setTitle} autoFocus returnKeyType="next" accessibilityLabel="Party name" />
+      <SectionTitle title="What kind of party?" />
+      <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel="Party type">
+        {PARTY_KINDS.map((k) => (
+          <Chip key={k.id} label={k.label} selected={kind === k.id} onPress={() => setKind(k.id)} />
+        ))}
+      </View>
+      {kind === 'other' ? (
+        <Field label="Name the kind of party" placeholder="Housewarming" value={customKind} onChangeText={setCustomKind} maxLength={40} accessibilityLabel="Kind of party" />
+      ) : null}
+
+      <Field label="Name" placeholder={defaultTitle(kind, customKind)} value={title} onChangeText={setTitle} returnKeyType="next" maxLength={60} accessibilityLabel="Party name" hint="Optional" />
       <Field label="Where" placeholder="Your place" value={place} onChangeText={setPlace} accessibilityLabel="Where is the party?" />
 
       <SectionTitle title="Day" />

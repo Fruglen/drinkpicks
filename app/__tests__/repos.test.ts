@@ -195,3 +195,32 @@ describe('wishlist, catalog, export', () => {
     expect(await repo.listBar(db)).toHaveLength(0);
   });
 });
+
+describe('party types, crowd and hiding (v2)', () => {
+  test('a party keeps its type, crowd and liked drinks', async () => {
+    const db = await memoryDb();
+    const id = await repo.createParty(db, { title: 'Ada turns 30', dateTime: '2026-12-12T02:00:00Z', kind: 'other', kindLabel: 'Housewarming', crowd: 'caribbean', likes: ['Red Stripe'] });
+    const p = (await repo.getParty(db, id))!;
+    expect(p).toMatchObject({ kind: 'other', kindLabel: 'Housewarming', crowd: 'caribbean', likes: ['Red Stripe'], shareToken: null });
+    await repo.updateParty(db, id, { crowd: null, likes: [], shareToken: 'abc' });
+    expect(await repo.getParty(db, id)).toMatchObject({ crowd: null, likes: [], shareToken: 'abc' });
+    const plain = await repo.createParty(db, { title: 'B', dateTime: '2026-12-12T02:00:00Z', kind: 'birthday', kindLabel: 'ignored' });
+    expect(await repo.getParty(db, plain)).toMatchObject({ kind: 'birthday', kindLabel: null, crowd: null, likes: [] });
+  });
+
+  test('recap ratings and hide or block', async () => {
+    const db = await memoryDb();
+    const pid = await repo.createParty(db, { title: 'A', dateTime: '2026-01-01' });
+    await repo.addItem(db, pid, { name: 'Hennessy' });
+    const [it] = await repo.listItems(db, pid);
+    await repo.setItemRating(db, it.id, 4);
+    expect((await repo.listItems(db, pid))[0].rating).toBe(4);
+    await repo.hide(db, 'friend', 'f1', 'Mike');
+    await repo.hide(db, 'friend', 'f1', null, true);
+    const hidden = await repo.listHidden(db);
+    expect(hidden).toHaveLength(1);
+    expect(hidden[0]).toMatchObject({ kind: 'friend', target: 'f1', label: 'Mike', blocked: true });
+    await repo.unhide(db, hidden[0].id);
+    expect(await repo.listHidden(db)).toHaveLength(0);
+  });
+});

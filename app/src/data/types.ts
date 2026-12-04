@@ -1,11 +1,13 @@
+import type { Crowd } from '@/lib/crowd';
 import type { Bucket } from '@/lib/levels';
+import type { PartyKind } from '@/lib/party-kinds';
 
 export type Visibility = 'public' | 'friends' | 'private';
 export type Store = 'instacart' | 'ubereats' | 'doordash' | 'totalwine' | 'specs';
 export type ReadingSource = 'tap' | 'scan' | 'restock';
 export type ItemSource = 'from_bar' | 'claimed' | 'gifted' | 'needed';
 export type Rsvp = 'yes' | 'maybe' | 'no' | 'invited';
-export type PayApp = 'venmo' | 'cashapp';
+export type PayApp = 'venmo' | 'cashapp' | 'zelle';
 
 export type Profile = {
   id: string;
@@ -22,6 +24,10 @@ export type Profile = {
   visibility: Visibility;
   venmoHandle: string | null;
   cashappHandle: string | null;
+  zelleHandle: string | null;
+  /** Optional, typed by the user. Used for "Trending near you". Never from GPS. */
+  city: string | null;
+  termsAcceptedAt: string | null;
   createdAt: string;
 };
 
@@ -78,6 +84,15 @@ export type Party = {
   guestCount: number;
   guestsOnlyList: boolean;
   isSample: boolean;
+  kind: PartyKind;
+  kindLabel: string | null;
+  /** Optional, about the party as a whole. Never about one guest. */
+  crowd: Crowd | null;
+  /** Drinks the host says their friends like. */
+  likes: string[];
+  shareToken: string | null;
+  remoteId: string | null;
+  publishedAt: string | null;
   createdAt: string;
 };
 export type PartyGuest = { id: string; partyId: string; name: string; initials: string | null; color: string | null; rsvp: Rsvp; notDrinking: boolean };
@@ -93,6 +108,8 @@ export type PartyItem = {
   claimedBy: string | null;
   barItemId: string | null;
   wentFast: boolean;
+  /** Recap rating, 1 to 5, after the party. */
+  rating: number | null;
   sort: number;
 };
 export type PartySuggestion = { id: string; partyId: string; name: string; imageKey: string | null; suggestedBy: string; votes: number; voted: boolean; added: boolean; createdAt: string };
@@ -101,3 +118,6 @@ export type PartyExtra = { id: string; partyId: string; label: string; amount: n
 export type RestockItem = { id: string; barItemId: string | null; name: string; category: string | null; qty: number; createdAt: string };
 export type HandoffEntry = { id: string; store: Store; items: { name: string; qty: number; barItemId: string | null }[]; createdAt: string; receivedAt: string | null };
 export type ScanLog = { id: string; createdAt: string; bottlesFound: number; mode: 'demo' | 'live' };
+
+export type HiddenKind = 'friend' | 'party' | 'list' | 'user';
+export type HiddenContent = { id: string; kind: HiddenKind; target: string; label: string | null; blocked: boolean; createdAt: string };

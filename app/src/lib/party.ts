@@ -64,10 +64,13 @@ export function payUrl(app: PayApp, handle: string, amount: number, note: string
   const h = encodeURIComponent(cleanHandle(handle));
   const amt = (Math.round(amount * 100) / 100).toFixed(2);
   if (app === 'venmo') return `https://venmo.com/${h}?txn=pay&amount=${amt}&note=${encodeURIComponent(note)}`;
-  return `https://cash.app/$${h}/${amt}`;
+  if (app === 'cashapp') return `https://cash.app/$${h}/${amt}`;
+  // Zelle has no public pay link. Guests pay from their own bank app to the host's email or phone.
+  return 'https://www.zellepay.com/how-it-works';
 }
 
-export const PAY_APP_NAME: Record<PayApp, string> = { venmo: 'Venmo', cashapp: 'Cash App' };
+export const PAY_APP_NAME: Record<PayApp, string> = { venmo: 'Venmo', cashapp: 'Cash App', zelle: 'Zelle' };
+export const PAY_HANDLE_PREFIX: Record<PayApp, string> = { venmo: '@', cashapp: '$', zelle: '' };
 
 /** Even share of one extra between the people going (host included). */
 export const shareOf = (amount: number, people: number) => Math.ceil((amount / Math.max(1, people)) * 100) / 100;

@@ -22,6 +22,7 @@ import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { selectHaptic, tapHaptic } from '@/lib/feel';
 import { plural, shortDate, time, weekday } from '@/lib/format';
+import { kindLabel } from '@/lib/party-kinds';
 import { coverage, coverageLine, extrasLine, inviteText, isCovered, isPast, itemNote, itemTitle, rsvpCounts } from '@/lib/party';
 import { useNow } from '@/lib/useNow';
 import { useQuery } from '@/state/useQuery';
@@ -122,7 +123,10 @@ export default function PartyPage() {
             {weekday(party.dateTime)} · {time(party.dateTime)}
             {party.place ? ` · ${party.place}` : ''}
           </Text>
-          {!host && party.hostName ? <Text variant="caption">Hosted by {party.hostName}</Text> : null}
+          <Text variant="caption">
+            {kindLabel(party.kind, party.kindLabel)}
+            {!host && party.hostName ? ` · Hosted by ${party.hostName}` : ''}
+          </Text>
         </View>
       </View>
 
@@ -199,6 +203,7 @@ export default function PartyPage() {
                 <Button small kind="secondary" icon="plus" label="Add" onPress={addDrink} disabled={!newDrink.trim()} />
               </View>
               <View style={styles.wrap}>
+                <Button small kind="ghost" icon="sparkle" label="Plan drinks with AI" onPress={() => router.push({ pathname: '/party/plan-ai', params: { party: party.id } })} />
                 {bar.length ? <Button small kind="ghost" icon="bottle" label="Add from my bar" onPress={() => setBarSheet(true)} /> : null}
                 {pastParties.length ? <Button small kind="ghost" icon="copy" label="Copy drinks from a past party" onPress={() => setCopySheet(true)} /> : null}
               </View>

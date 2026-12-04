@@ -169,6 +169,32 @@ CREATE TABLE IF NOT EXISTS kv (
 );
 `,
   },
+  {
+    // Party types, the optional crowd and liked drinks, sharing, recaps, community safety.
+    version: 2,
+    sql: `
+ALTER TABLE party ADD COLUMN kind TEXT NOT NULL DEFAULT 'other';
+ALTER TABLE party ADD COLUMN kind_label TEXT;
+ALTER TABLE party ADD COLUMN crowd TEXT;
+ALTER TABLE party ADD COLUMN likes_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE party ADD COLUMN share_token TEXT;
+ALTER TABLE party ADD COLUMN remote_id TEXT;
+ALTER TABLE party ADD COLUMN published_at TEXT;
+ALTER TABLE party_item ADD COLUMN rating INTEGER;
+ALTER TABLE profile ADD COLUMN city TEXT;
+ALTER TABLE profile ADD COLUMN zelle_handle TEXT;
+ALTER TABLE profile ADD COLUMN terms_accepted_at TEXT;
+CREATE TABLE IF NOT EXISTS hidden_content (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  target TEXT NOT NULL,
+  label TEXT,
+  blocked INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS hidden_content_target ON hidden_content(kind, target);
+`,
+  },
 ];
 
 export const LATEST_VERSION = migrations[migrations.length - 1].version;

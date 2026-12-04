@@ -18,11 +18,14 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { successHaptic, tapHaptic } from '@/lib/feel';
 import { money } from '@/lib/format';
-import { CHIP_IN_NOTE, EXTRA_IDEAS, looksLikeAlcohol, PAY_APP_NAME, payUrl, rsvpCounts, shareOf } from '@/lib/party';
+import { CHIP_IN_NOTE, EXTRA_IDEAS, looksLikeAlcohol, PAY_APP_NAME, PAY_HANDLE_PREFIX, payUrl, rsvpCounts, shareOf } from '@/lib/party';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
 
-const APPS = ['venmo', 'cashapp'] as const;
+const APPS = ['venmo', 'cashapp', 'zelle'] as const;
+const HANDLE_KEY = { venmo: 'venmoHandle', cashapp: 'cashappHandle', zelle: 'zelleHandle' } as const;
+const HANDLE_LABEL = { venmo: 'Your Venmo username', cashapp: 'Your Cash App $cashtag', zelle: 'Your Zelle email or phone' } as const;
+const HANDLE_HINT = { venmo: '@your-name', cashapp: '$yourname', zelle: 'you@email.com' } as const;
 
 export default function Extras() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,8 +35,8 @@ export default function Extras() {
   const data = useQuery(async (db) => ({ extras: await repo.listExtras(db, id), guests: await repo.listGuests(db, id) }), [id]);
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
-  const [app, setApp] = useState<PayApp>(profile?.cashappHandle && !profile?.venmoHandle ? 'cashapp' : 'venmo');
-  const [handle, setHandle] = useState((app === 'venmo' ? profile?.venmoHandle : profile?.cashappHandle) ?? '');
+  const [app, setApp] = useState<PayApp>(profile?.venmoHandle ? 'venmo' : profile?.cashappHandle ? 'cashapp' : profile?.zelleHandle ? 'zelle' : 'venmo');
+  const [handle, setHandle] = useState(profile?.[HANDLE_KEY[app]] ?? '');
 
   if (!party) {
     return (
@@ -53,10 +56,10 @@ export default function Extras() {
 
   async function add() {
     if (!canAdd) return;
-    const h = handle.trim().replace(/^[@$]/, '');
+    const h = app === 'zelle' ? handle.trim() : handle.trim().replace(/^[@$]/, '');
     await mutate(async (db) => {
       await repo.addExtra(db, party!.id, { label, amount: amt, payeeHandle: h, payeeApp: app });
-      await repo.updateProfile(db, app === 'venmo' ? { venmoHandle: h } : { cashappHandle: h });
+      await repo.updateProfile(db, { [HANDLE_KEY[app]]: h });
     });
     setLabel('');
     setAmount('');
@@ -64,6 +67,10 @@ export default function Extras() {
     toast('Added');
   }
   async function pay(e: PartyExtra) {
+    if (e.payeeApp === 'zelle') {
+      toast(`Open your bank app and send ${money(shareOf(e.amount, going))} with Zelle to ${e.payeeHandle}.`);
+      return;
+    }
     try {
       await Linking.openURL(payUrl(e.payeeApp, e.payeeHandle, shareOf(e.amount, going), `${party!.title}: ${e.label}`));
     } catch {
@@ -110,7 +117,7 @@ export default function Extras() {
                 <View style={{ flex: 1 }}>
                   <Text variant="h3">{e.label}</Text>
                   <Text variant="caption">
-                    {money(e.amount)} total · about {money(each)} each · {PAY_APP_NAME[e.payeeApp]} {e.payeeApp === 'cashapp' ? '$' : '@'}
+                    {money(e.amount)} total · about {money(each)} each · {PAY_APP_NAME[e.payeeApp]} {PAY_HANDLE_PREFIX[e.payeeApp]}
                     {e.payeeHandle}
                   </Text>
                 </View>
@@ -123,7 +130,12 @@ export default function Extras() {
 
               {!host ? (
                 <View style={styles.payRow}>
-                  <Button small label={`Pay on ${PAY_APP_NAME[e.payeeApp]}`} onPress={() => pay(e)} accessibilityHint={`Opens ${PAY_APP_NAME[e.payeeApp]}. Drinkpicks never holds the money.`} />
+                  <Button
+                    small
+                    label={e.payeeApp === 'zelle' ? 'How to pay with Zelle' : `Pay on ${PAY_APP_NAME[e.payeeApp]}`}
+                    onPress={() => pay(e)}
+                    accessibilityHint={e.payeeApp === 'zelle' ? 'Shows who to pay in your bank app.' : `Opens ${PAY_APP_NAME[e.payeeApp]}. Drinkpicks never holds the money.`}
+                  />
                   {paidMe ? (
                     <Text variant="caption" style={{ color: colors.sage }}>
                       {paidMe.confirmed ? 'Host confirmed' : 'You said you paid'}
@@ -167,18 +179,19 @@ export default function Extras() {
             </Text>
           ) : null}
           <Field label="Total amount" placeholder="60" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} accessibilityLabel="Total amount in dollars" />
-          <Segmented options={APPS} value={app} onChange={(v) => { setApp(v); setHandle((v === 'venmo' ? profile?.venmoHandle : profile?.cashappHandle) ?? ''); }} labels={{ venmo: 'Venmo', cashapp: 'Cash App' }} />
+          <Segmented options={APPS} value={app} onChange={(v) => { setApp(v); setHandle(profile?.[HANDLE_KEY[v]] ?? ''); }} labels={PAY_APP_NAME} />
           <Field
-            label={app === 'venmo' ? 'Your Venmo username' : 'Your Cash App $cashtag'}
-            placeholder={app === 'venmo' ? '@your-name' : '$yourname'}
+            label={HANDLE_LABEL[app]}
+            placeholder={HANDLE_HINT[app]}
+            keyboardType={app === 'zelle' ? 'email-address' : 'default'}
             autoCapitalize="none"
             autoCorrect={false}
             value={handle}
             onChangeText={setHandle}
-            accessibilityLabel={app === 'venmo' ? 'Your Venmo username' : 'Your Cash App cashtag'}
+            accessibilityLabel={HANDLE_LABEL[app]}
           />
           <Button label="Add extra" onPress={add} disabled={!canAdd} />
-          <Text variant="caption">Guests pay you in {PAY_APP_NAME[app]}. Drinkpicks only shows who said they paid. You confirm it.</Text>
+          <Text variant="caption">Guests pay you in {PAY_APP_NAME[app]}. No money moves in Drinkpicks. It only tracks who owes what and who said they paid. You confirm it.</Text>
         </>
       ) : null}
     </Screen>

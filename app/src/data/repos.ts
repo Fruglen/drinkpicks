@@ -1,8 +1,10 @@
 import { newId, nowIso } from '@/lib/id';
+import { isCrowd, type Crowd } from '@/lib/crowd';
 import { bucketFor, clampLevel, needsRestock } from '@/lib/levels';
+import { isPartyKind, type PartyKind } from '@/lib/party-kinds';
 import type { Db } from './db';
 import type {
-  BarItem, CatalogBottle, Friend, FriendBottle, FriendGroup, HandoffEntry, ItemSource, LevelReading, NewBarItem, Party,
+  BarItem, CatalogBottle, Friend, FriendBottle, FriendGroup, HandoffEntry, HiddenContent, HiddenKind, ItemSource, LevelReading, NewBarItem, Party,
   PartyExtra, PartyGuest, PartyItem, PartySuggestion, PayApp, Profile, ReadingSource, RestockItem, Rsvp, ScanLog, Store,
   Visibility, WishlistItem,
 } from './types';
@@ -33,6 +35,9 @@ const toProfile = (r: Row): Profile => ({
   visibility: r.visibility as Visibility,
   venmoHandle: r.venmo_handle,
   cashappHandle: r.cashapp_handle,
+  zelleHandle: r.zelle_handle ?? null,
+  city: r.city ?? null,
+  termsAcceptedAt: r.terms_accepted_at ?? null,
   createdAt: r.created_at,
 });
 
@@ -48,7 +53,7 @@ export async function getProfile(db: Db): Promise<Profile> {
 const profileCols: Record<keyof Omit<Profile, 'id' | 'createdAt'>, string> = {
   name: 'name', ageConfirmedAt: 'age_confirmed_at', onboarded: 'onboarded', weekendCheckOn: 'weekend_check_on',
   weekendCheckDay: 'weekend_check_day', weekendCheckTime: 'weekend_check_time', soundOn: 'sound_on', hapticsOn: 'haptics_on',
-  visibility: 'visibility', venmoHandle: 'venmo_handle', cashappHandle: 'cashapp_handle',
+  visibility: 'visibility', venmoHandle: 'venmo_handle', cashappHandle: 'cashapp_handle', zelleHandle: 'zelle_handle', city: 'city', termsAcceptedAt: 'terms_accepted_at',
 };
 
 export async function updateProfile(db: Db, patch: Partial<Omit<Profile, 'id' | 'createdAt'>>): Promise<Profile> {
@@ -280,12 +285,15 @@ export async function setGroupMember(db: Db, groupId: string, friendId: string, 
 /* ---------------- parties ---------------- */
 const toParty = (r: Row): Party => ({
   id: r.id, title: r.title, dateTime: r.date_time, place: r.place, hostId: r.host_id, hostName: r.host_name, isMine: b(r.is_mine),
-  guestCount: r.guest_count, guestsOnlyList: b(r.guests_only_list), isSample: b(r.is_sample), createdAt: r.created_at,
+  guestCount: r.guest_count, guestsOnlyList: b(r.guests_only_list), isSample: b(r.is_sample),
+  kind: isPartyKind(r.kind) ? r.kind : 'other', kindLabel: r.kind_label ?? null, crowd: isCrowd(r.crowd) ? r.crowd : null,
+  likes: json<string[]>(r.likes_json, []), shareToken: r.share_token ?? null, remoteId: r.remote_id ?? null, publishedAt: r.published_at ?? null,
+  createdAt: r.created_at,
 });
 const toGuest = (r: Row): PartyGuest => ({ id: r.id, partyId: r.party_id, name: r.name, initials: r.initials, color: r.color, rsvp: r.rsvp, notDrinking: b(r.not_drinking) });
 const toItem = (r: Row): PartyItem => ({
   id: r.id, partyId: r.party_id, name: r.name, category: r.category, imageKey: r.image_key, qty: r.qty, unit: r.unit, source: r.source,
-  claimedBy: r.claimed_by, barItemId: r.bar_item_id, wentFast: b(r.went_fast), sort: r.sort,
+  claimedBy: r.claimed_by, barItemId: r.bar_item_id, wentFast: b(r.went_fast), rating: r.rating ?? null, sort: r.sort,
 });
 const toSuggestion = (r: Row): PartySuggestion => ({
   id: r.id, partyId: r.party_id, name: r.name, imageKey: r.image_key, suggestedBy: r.suggested_by, votes: r.votes, voted: b(r.voted), added: b(r.added), createdAt: r.created_at,
@@ -301,18 +309,31 @@ export async function getParty(db: Db, id: string): Promise<Party | null> {
   const r = await db.first<Row>('SELECT * FROM party WHERE id = ?', [id]);
   return r ? toParty(r) : null;
 }
-export async function createParty(db: Db, p: { title: string; dateTime: string; place?: string | null; hostName?: string | null; isMine?: boolean; guestCount?: number; isSample?: boolean; id?: string }): Promise<string> {
+type NewParty = {
+  title: string; dateTime: string; place?: string | null; hostName?: string | null; isMine?: boolean; guestCount?: number; isSample?: boolean; id?: string;
+  kind?: PartyKind; kindLabel?: string | null; crowd?: Crowd | null; likes?: string[];
+};
+export async function createParty(db: Db, p: NewParty): Promise<string> {
   const id = p.id ?? newId();
-  await db.run('INSERT INTO party (id, title, date_time, place, host_id, host_name, is_mine, guest_count, guests_only_list, is_sample, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)', [
-    id, p.title, p.dateTime, p.place ?? null, p.isMine === false ? null : PROFILE_ID, p.hostName ?? null, i(p.isMine ?? true), p.guestCount ?? 0, i(!!p.isSample), nowIso(),
-  ]);
+  await db.run(
+    'INSERT INTO party (id, title, date_time, place, host_id, host_name, is_mine, guest_count, guests_only_list, is_sample, kind, kind_label, crowd, likes_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)',
+    [
+      id, p.title, p.dateTime, p.place ?? null, p.isMine === false ? null : PROFILE_ID, p.hostName ?? null, i(p.isMine ?? true), p.guestCount ?? 0, i(!!p.isSample),
+      p.kind ?? 'other', p.kind === 'other' ? (p.kindLabel?.trim() || null) : null, p.crowd ?? null, JSON.stringify(p.likes ?? []), nowIso(),
+    ],
+  );
   return id;
 }
-export async function updateParty(db: Db, id: string, patch: Partial<Pick<Party, 'title' | 'dateTime' | 'place' | 'guestsOnlyList' | 'guestCount'>>) {
-  const map: Record<string, string> = { title: 'title', dateTime: 'date_time', place: 'place', guestsOnlyList: 'guests_only_list', guestCount: 'guest_count' };
+type PartyPatch = Partial<Pick<Party, 'title' | 'dateTime' | 'place' | 'guestsOnlyList' | 'guestCount' | 'kind' | 'kindLabel' | 'crowd' | 'likes' | 'shareToken' | 'remoteId' | 'publishedAt'>>;
+export async function updateParty(db: Db, id: string, patch: PartyPatch) {
+  const map: Record<string, string> = {
+    title: 'title', dateTime: 'date_time', place: 'place', guestsOnlyList: 'guests_only_list', guestCount: 'guest_count', kind: 'kind', kindLabel: 'kind_label',
+    crowd: 'crowd', likes: 'likes_json', shareToken: 'share_token', remoteId: 'remote_id', publishedAt: 'published_at',
+  };
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined || !map[k]) continue;
-    await db.run(`UPDATE party SET ${map[k]} = ? WHERE id = ?`, [typeof v === 'boolean' ? i(v) : (v as string | number | null), id]);
+    const val = Array.isArray(v) ? JSON.stringify(v) : typeof v === 'boolean' ? i(v) : (v as string | number | null);
+    await db.run(`UPDATE party SET ${map[k]} = ? WHERE id = ?`, [val, id]);
   }
 }
 export async function deleteParty(db: Db, id: string) {
@@ -494,14 +515,36 @@ export async function kvSet(db: Db, key: string, value: string | null) {
   else await db.run('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
 }
 
+/** Recap: rate a drink 1 to 5 after the party (0 clears it). */
+export async function setItemRating(db: Db, itemId: string, rating: number) {
+  const r = Math.max(0, Math.min(5, Math.round(rating)));
+  await db.run('UPDATE party_item SET rating = ? WHERE id = ?', [r || null, itemId]);
+}
+
+/* ---------------- hide and block (community safety) ---------------- */
+const toHidden = (r: Row): HiddenContent => ({ id: r.id, kind: r.kind, target: r.target, label: r.label, blocked: b(r.blocked), createdAt: r.created_at });
+
+export async function listHidden(db: Db): Promise<HiddenContent[]> {
+  return (await db.all<Row>('SELECT * FROM hidden_content ORDER BY created_at DESC')).map(toHidden);
+}
+export async function hide(db: Db, kind: HiddenKind, target: string, label: string | null, blocked = false) {
+  await db.run(
+    'INSERT INTO hidden_content (id, kind, target, label, blocked, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(kind, target) DO UPDATE SET blocked = MAX(blocked, excluded.blocked), label = COALESCE(excluded.label, label)',
+    [newId(), kind, target, label, i(blocked), nowIso()],
+  );
+}
+export async function unhide(db: Db, id: string) {
+  await db.run('DELETE FROM hidden_content WHERE id = ?', [id]);
+}
+
 /* ---------------- export / delete ---------------- */
 const USER_TABLES = [
   'profile', 'bar_item', 'level_reading', 'wishlist_item', 'friend', 'friend_group', 'friend_group_member', 'party', 'party_guest',
-  'party_item', 'party_suggestion', 'party_extra', 'restock_list_item', 'handoff_log', 'scan_log', 'kv',
+  'party_item', 'party_suggestion', 'party_extra', 'restock_list_item', 'handoff_log', 'scan_log', 'hidden_content', 'kv',
 ] as const;
 
 export async function exportAll(db: Db): Promise<Record<string, unknown>> {
-  const out: Record<string, unknown> = { app: 'Drinkpicks', exportedAt: nowIso(), schemaVersion: 1 };
+  const out: Record<string, unknown> = { app: 'Drinkpicks', exportedAt: nowIso(), schemaVersion: 2 };
   for (const t of USER_TABLES) out[t] = await db.all<Row>(`SELECT * FROM ${t}`);
   return out;
 }
