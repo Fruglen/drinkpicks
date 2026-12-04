@@ -14,6 +14,7 @@ import { migrate } from '@/data/migrations';
 import { ErrorNote } from '@/design/components/Empty';
 import { ToastHost } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
+import { rescheduleWeekendReminder, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -27,7 +28,16 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({ DMSerifDisplay_400Regular, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   const ready = useStore((s) => s.ready);
   const profile = useStore((s) => s.profile);
+  const version = useStore((s) => s.version);
+  const db = useStore((s) => s.db);
   const [error, setError] = useState<string | null>(null);
+  const allowed = !!profile?.ageConfirmedAt && !!profile?.onboarded;
+
+  // Keep exactly one weekend reminder queued; re-check after every write.
+  useEffect(() => {
+    if (db && allowed) rescheduleWeekendReminder(db).catch(() => {});
+  }, [db, allowed, version]);
+  useReminderRouting(allowed && ready);
 
   useEffect(() => {
     (async () => {
@@ -54,9 +64,7 @@ export default function RootLayout() {
   }
   if (!fontsLoaded || !ready) return null;
 
-  // 21+ gate: nothing but Welcome until the user confirms age and finishes setup.
-  const allowed = !!profile?.ageConfirmedAt && !!profile?.onboarded;
-
+  // 21+ gate (allowed, above): nothing but Welcome until the user confirms age and finishes setup.
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
@@ -66,6 +74,9 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={allowed}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="bottle/[id]" />
+          <Stack.Screen name="add-bottle" />
+          <Stack.Screen name="weekend-check" />
         </Stack.Protected>
       </Stack>
       <ToastHost />

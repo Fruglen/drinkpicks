@@ -88,3 +88,6 @@ export const CATALOG: C[] = [
 
 export const BASE_CATEGORIES = ['Cognac', 'Whiskey', 'Tequila', 'Vodka', 'Champagne', 'Liqueur'] as const;
 export const ALL_CATEGORIES = ['Cognac', 'Whiskey', 'Tequila', 'Mezcal', 'Vodka', 'Gin', 'Rum', 'Liqueur', 'Vermouth', 'Champagne', 'Sparkling', 'Wine', 'Beer', 'Non-alcoholic', 'Other'] as const;
+
+export const PURCHASE_STORES = ['Total Wine', "Spec's", 'Other'] as const;
+export const SIZES = [750, 1000, 1750] as const;

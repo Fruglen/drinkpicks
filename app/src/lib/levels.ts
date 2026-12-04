@@ -44,3 +44,12 @@ export function spokenStatus(level: number): string {
 export function bottleA11yLabel(name: string, category: string, level: number): string {
   return `${name}, ${category.toLowerCase()}, ${spokenStatus(level)}`;
 }
+
+/** Big status line on Bottle detail. */
+export function levelHeadline(level: number): string {
+  const l = clampLevel(level);
+  if (l <= 0) return 'Empty';
+  if (l < LOW) return 'Running low';
+  if (l >= 1) return 'Full';
+  return `About ${Math.round(l * 100)}% left`;
+}

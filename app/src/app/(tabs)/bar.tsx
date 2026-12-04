@@ -1,16 +1,231 @@
-import { useWindowDimensions } from 'react-native';
-import { ShelfGrid } from '@/design/components/Bottle';
+import { BlurView } from 'expo-blur';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BASE_CATEGORIES } from '@/data/catalog';
+import { sceneImages } from '@/data/images';
+import * as repo from '@/data/repos';
+import { BottleThumb, ShelfGrid } from '@/design/components/Bottle';
+import { Button } from '@/design/components/Button';
+import { Card } from '@/design/components/Card';
+import { ChipRow } from '@/design/components/Chip';
+import { EmptyShelf } from '@/design/components/Empty';
+import { Icon } from '@/design/components/Icon';
+import { PicksAILabel } from '@/design/components/PicksAI';
+import { Press } from '@/design/components/Press';
+import { SectionTitle } from '@/design/components/Rows';
 import { Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
+import { colors } from '@/design/tokens';
+import { fonts } from '@/design/typography';
+import { greeting, plural, shortDate } from '@/lib/format';
+import { isEmpty, isLow, statusText } from '@/lib/levels';
+import { runOutWarnings } from '@/lib/runout';
+import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
+import { useQuery } from '@/state/useQuery';
 
-export default function BarTab() {
-  const bar = useStore((s) => s.bar);
+export default function MyBar() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { bar, profile, readings, parties, mutate } = useStore();
+  const [filter, setFilter] = useState<string>('All');
+  const now = useNow();
+
+  const lowCount = bar.filter((b) => isLow(b.level) && !isEmpty(b.level)).length;
+  const emptyCount = bar.filter((b) => isEmpty(b.level)).length;
+  const categories = useMemo(() => {
+    const extra = [...new Set(bar.map((b) => b.category))].filter((c) => !(BASE_CATEGORIES as readonly string[]).includes(c));
+    return ['All', ...BASE_CATEGORIES, ...extra];
+  }, [bar]);
+  const shown = filter === 'All' ? bar : bar.filter((b) => b.category === filter);
+  const refill = bar.filter((b) => isLow(b.level));
+
+  const dismissed = useQuery((db) => repo.kvGet(db, 'runout-dismissed'), []);
+  const warning = useMemo(() => {
+    const until: Record<string, string> = dismissed ? JSON.parse(dismissed) : {};
+    return runOutWarnings(bar, readings, parties, now).find((w) => !until[w.barItemId] || Date.parse(until[w.barItemId]) < now) ?? null;
+  }, [bar, readings, parties, dismissed, now]);
+  const warnItem = warning ? bar.find((b) => b.id === warning.barItemId) : null;
+
+  const notNow = (id: string) =>
+    mutate(async (db) => {
+      const cur: Record<string, string> = JSON.parse((await repo.kvGet(db, 'runout-dismissed')) ?? '{}');
+      cur[id] = new Date(Date.now() + 3 * 86_400_000).toISOString();
+      await repo.kvSet(db, 'runout-dismissed', JSON.stringify(cur));
+    });
+
+  const restock = (id: string, name: string, category: string) =>
+    mutate((db) => repo.addRestock(db, { barItemId: id, name, category })).then(() => router.push('/restock'));
+
+  const shared = profile?.visibility !== 'private';
+
   return (
-    <Screen inTabs>
-      <Text variant="title" accessibilityRole="header">My Bar</Text>
-      <ShelfGrid bottles={bar} width={width} />
+    <Screen inTabs bleedTop>
+      {/* Hero: the home bar photo with greeting and counts */}
+      <View style={[styles.hero, { height: 300 + insets.top }]}>
+        <Image source={sceneImages.shelfHero} contentFit="cover" contentPosition={{ left: '50%', top: '30%' }} style={StyleSheet.absoluteFill} accessible accessibilityLabel="Your home bar: lit walnut shelves full of bottles" />
+        <LinearGradient
+          colors={['rgba(20,13,15,0.55)', 'rgba(20,13,15,0)', 'rgba(20,13,15,0)', colors.ink]}
+          locations={[0, 0.3, 0.52, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={[styles.header, { top: insets.top + 12 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.greet}>{`${greeting()}${profile?.name ? ', ' + profile.name : ''}`}</Text>
+            <Text style={styles.heroTitle} accessibilityRole="header">My Bar</Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Press onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={styles.iconBtn}>
+              <Icon name="gear" size={20} color={colors.cream} />
+            </Press>
+            <Press onPress={() => router.push('/add-bottle')} accessibilityLabel="Add a bottle" style={styles.add}>
+              <Icon name="plus" size={18} color={colors.cream} strokeWidth={2.6} />
+              <Text style={styles.addText}>Add</Text>
+            </Press>
+          </View>
+        </View>
+        {bar.length ? (
+          <View style={styles.counts} accessible accessibilityLabel={`${plural(bar.length, 'bottle')}, ${lowCount} low, ${emptyCount} empty`}>
+            <CountPill n={bar.length} label={bar.length === 1 ? 'bottle' : 'bottles'} />
+            {lowCount ? <CountPill n={lowCount} label="low" warn /> : null}
+            {emptyCount ? <CountPill n={emptyCount} label="empty" warn /> : null}
+          </View>
+        ) : null}
+      </View>
+
+      <View style={{ gap: 12, marginTop: -8 }}>
+        <SectionTitle
+          title="My shelf"
+          right={
+            <Press onPress={() => router.push('/friends')} accessibilityLabel={shared ? 'Friends can see your bar. Change who can see it' : 'Only you can see your bar. Change who can see it'} style={styles.badge}>
+              <Icon name={shared ? 'person' : 'lock'} size={16} color={colors.brass} strokeWidth={2} />
+              <Text style={styles.badgeText}>{shared ? (profile?.visibility === 'public' ? 'Public' : 'Friends can see') : 'Only you'}</Text>
+            </Press>
+          }
+        />
+        {bar.length ? (
+          <>
+            <ChipRow options={categories} value={filter} onChange={setFilter} />
+            {shown.length ? (
+              <ShelfGrid bottles={shown} width={width} onPress={(b) => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} />
+            ) : (
+              <Text variant="secondary">No {filter.toLowerCase()} on your shelf yet.</Text>
+            )}
+          </>
+        ) : (
+          <EmptyShelf
+            title="Snap your shelf to fill it"
+            body="Picks AI adds every bottle and how full it is. Or add one by hand."
+            action="Snap my shelf"
+            icon="sparkles"
+            onAction={() => router.push('/scan')}
+          />
+        )}
+      </View>
+
+      {bar.length ? (
+        <Card tinted onPress={() => router.push('/weekend-check')} accessibilityLabel={`Weekend bar check. Update your ${plural(bar.length, 'bottle')}`}>
+          <View style={styles.rowCenter}>
+            <View style={styles.bellTile}>
+              <Icon name="bell" size={22} color={colors.cream} strokeWidth={2} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="h3">Weekend bar check</Text>
+              <Text variant="bodySm" style={{ color: colors.heroSub }}>{`Update your ${plural(bar.length, 'bottle')}`}</Text>
+            </View>
+            <Icon name="chevronRight" size={20} color={colors.brass} strokeWidth={2} />
+          </View>
+        </Card>
+      ) : null}
+
+      {warning && warnItem ? (
+        <View style={styles.aiCard}>
+          <BottleThumb imageUri={warnItem.imageUri} category={warnItem.category} level={warnItem.level} w={64} h={100} />
+          <View style={{ flex: 1, gap: 10 }}>
+            <PicksAILabel />
+            <Text variant="body" style={{ lineHeight: 22 }}>
+              {`Your ${warning.name} runs out in `}
+              <Text style={{ fontFamily: fonts.bold }}>{`about ${plural(warning.daysLeft, 'day')}`}</Text>
+              {warning.beforeParty ? `. Restock before ${warning.beforeParty.title} on ${shortDate(warning.beforeParty.dateTime)}?` : '. Restock it?'}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button label="Restock" small onPress={() => restock(warnItem.id, warnItem.name, warnItem.category)} />
+              <Button label="Not now" small kind="ghost" onPress={() => notNow(warnItem.id)} />
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.tiles}>
+        <Tile icon="frame" title="Snap my shelf" body="AI adds every bottle" onPress={() => router.push('/scan')} />
+        <Tile icon="glass" title="What can I make?" body="Drinks from your bar" onPress={() => router.push('/cocktails')} />
+      </View>
+
+      {refill.length ? (
+        <View style={{ gap: 10 }}>
+          <SectionTitle title="Refill soon" />
+          {refill.map((b) => (
+            <View key={b.id} style={styles.refill}>
+              <Press onPress={() => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} accessibilityLabel={`${b.name}, ${statusText(b.level)}`} style={styles.refillMain}>
+                <BottleThumb imageUri={b.imageUri} category={b.category} level={b.level} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="h3" style={{ fontSize: 15 }}>{b.name}</Text>
+                  <Text variant="caption" style={{ color: colors.wineRose }}>{statusText(b.level)}</Text>
+                </View>
+              </Press>
+              <Button label="Restock" kind="secondary" small onPress={() => restock(b.id, b.name, b.category)} accessibilityLabel={`Restock ${b.name}`} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      <Text variant="captionSm" style={{ textAlign: 'center', marginTop: 4 }}>Please drink responsibly.</Text>
     </Screen>
   );
 }
+
+function CountPill({ n, label, warn }: { n: number; label: string; warn?: boolean }) {
+  return (
+    <View style={styles.pill}>
+      <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFill} />
+      <Text style={[styles.pillText, warn && { color: colors.wineRose }]}>
+        <Text style={[styles.pillText, { fontFamily: fonts.bold }, warn && { color: colors.wineRose }]}>{n}</Text> {label}
+      </Text>
+    </View>
+  );
+}
+
+function Tile({ icon, title, body, onPress }: { icon: 'frame' | 'glass'; title: string; body: string; onPress: () => void }) {
+  return (
+    <Card onPress={onPress} accessibilityLabel={`${title}. ${body}`} style={{ flex: 1, gap: 8 }}>
+      <Icon name={icon} size={24} color={colors.brass} />
+      <Text variant="h3" style={{ fontSize: 15 }}>{title}</Text>
+      <Text variant="caption" style={{ color: colors.mist }}>{body}</Text>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { marginHorizontal: -20, overflow: 'hidden' },
+  header: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  greet: { fontFamily: fonts.regular, fontSize: 15, color: '#EADDD0', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 8 },
+  heroTitle: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 44, color: colors.cream, marginTop: 2, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 2 } },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.burgundy, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } },
+  addText: { fontFamily: fonts.bold, fontSize: 15, color: colors.cream },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,9,10,0.6)' },
+  counts: { position: 'absolute', left: 20, right: 20, bottom: 14, flexDirection: 'row', gap: 8 },
+  pill: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(15,9,10,0.72)', overflow: 'hidden' },
+  pillText: { fontFamily: fonts.regular, fontSize: 14, color: colors.cream },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  badgeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.brass },
+  rowCenter: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  bellTile: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.burgundy, alignItems: 'center', justifyContent: 'center' },
+  aiCard: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: 18, backgroundColor: '#1E1517', borderWidth: 1, borderColor: '#3A262B' },
+  tiles: { flexDirection: 'row', gap: 10 },
+  refill: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 8, paddingRight: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.raised, borderRadius: 16 },
+  refillMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+});
