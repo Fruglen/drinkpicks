@@ -170,7 +170,7 @@ Labels: Needs Glen · Priority: Medium · Status: Todo
 
 ## M3: Accounts, cloud sync and live AI (Supabase)
 
-- [x] **[Claude] Supabase schema and migrations with RLS** (section 10 tables; users read their own rows plus what friends may see). `supabase/migrations/20261204120000_core_schema.sql`, tested on local Postgres with owner / friend / stranger. Applied to the live project `drinkpicks` (ref qenfnyeyhumehwmhkgig) with a second migration (private helpers, `delete_my_account()`); RLS re-tested live.
+- [x] **[Claude] Supabase schema and migrations with RLS** (section 10 tables; users read their own rows plus what friends may see). `supabase/migrations/20261204120000_core_schema.sql`, tested on local Postgres with owner / friend / stranger. Applied to the live project `drinkpicks` (ref wtwsgpeluvzedixeaarl, Legacy of Faith account; first applied to qenfnyeyhumehwmhkgig, now unused) with a second migration (private helpers, `delete_my_account()`); RLS re-tested live.
 - [ ] **[Claude] Supabase email sign-in.** Email + password and magic link, sign out, delete account. This is the only sign-in in TestFlight builds. *Started:* `src/lib/supabase.ts` and `/sign-in` (email + password, new account, plain-words errors). Still to do: magic link, sign out and delete account in Settings, email confirm link back into the app.
 - [ ] **[Claude] Sync engine.** Local-first SQLite, push/pull to Supabase.
 - [ ] **[Claude] Supabase Storage** for bottle photos (private bucket, owner-only RLS; EXIF stripped on device).

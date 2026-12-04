@@ -8,7 +8,12 @@
 
 ## Live project
 
-- Name `drinkpicks`, ref `qenfnyeyhumehwmhkgig`, region us-east-2, free plan ($0/month).
+- Name `drinkpicks`, ref `wtwsgpeluvzedixeaarl`, region us-east-1, free plan ($0/month), in the
+  same Supabase account and organization as Legacy of Faith (Dec 4, 2026). The app points here.
+- An older `drinkpicks` project (ref `qenfnyeyhumehwmhkgig`) sits in another account. It is not
+  used and is left alone for now.
+- Applied with `supabase link` + `supabase db push`. The database password is in
+  `.env.supabase.local` at the repo root (git-ignored).
 - Both migrations are applied. Security advisor: one expected warning, `delete_my_account()` is
   callable by signed-in users on purpose (it deletes only the caller's own account).
 - `functions/`: Edge Functions (AI, Instacart list). Milestone 3.
@@ -28,15 +33,17 @@ Email sign-in (Supabase Auth, email provider). A `profile` row is made for each 
 the `on_auth_user_created` trigger. Sign in with Apple and Google come before App Store
 submission (TICKETS.md, A1).
 
-- Email confirmation is on. The app asks for the link to open `drinkpicks://sign-in`.
-- Still to set (needs a Supabase CLI sign-in to the account that owns the project):
-  Site URL `drinkpicks://sign-in` and redirect allow-list `drinkpicks://**`. Until then the
-  link in the email confirms the address, then opens a page that does not load; the user goes
-  back to the app and signs in.
+- Email and password, minimum 8 characters. Email confirmation is on.
+- Site URL `drinkpicks://sign-in`, redirect allow-list `drinkpicks://**` (set through the
+  Management API). The confirm link in the email opens the app.
+- Emails use Supabase's built-in sender: about 2 emails an hour, fine for testing. Add custom
+  SMTP before TestFlight testers sign up.
 
 ## How it was tested
 
-On the live project (inside a transaction that was rolled back): three test accounts, a profile
+On the live project `wtwsgpeluvzedixeaarl`: RLS on all 17 tables, helpers not callable by
+anonymous users, `delete_my_account()` deletes the caller (rolled back). Earlier, on the old
+project (inside a transaction that was rolled back): three test accounts, a profile
 row made for each, a friend sees a Friends-only bar, a stranger does not, and
 `delete_my_account()` removes the user and every row they own.
 
