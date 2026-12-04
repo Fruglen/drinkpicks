@@ -1,7 +1,7 @@
 {
   "cli": {
     "version": ">= 20.0.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
@@ -13,11 +13,7 @@
       "distribution": "internal"
     },
     "production": {
-      "distribution": "store",
-      "autoIncrement": true
+      "distribution": "store"
     }
-  },
-  "submit": {
-    "production": {}
   }
 }

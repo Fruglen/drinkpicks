@@ -9,3 +9,4 @@ app/dist/
 app/web-build/
 screens/*.png
 *.log
+app/build/

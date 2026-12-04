@@ -68,7 +68,12 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "make-icons": "node tools/make-icons.mjs"
+    "make-icons": "node tools/make-icons.mjs",
+    "ios:prebuild": "expo prebuild --platform ios --clean",
+    "ios:archive": "bash tools/ios-archive.sh",
+    "ios:upload": "bash tools/ios-upload.sh",
+    "build:bump": "node tools/bump-build.mjs",
+    "make-sound": "node tools/make-clink.mjs"
   },
   "private": true,
   "jest": {
