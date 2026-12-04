@@ -24,3 +24,6 @@ tools/out/
 
 # Supabase CLI local state
 **/supabase/.temp/
+
+# Private notes (demo login for App Review)
+*.local.md

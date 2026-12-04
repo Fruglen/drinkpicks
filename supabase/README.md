@@ -90,16 +90,26 @@ Server secrets (Gemini, Instacart) are set by Glen with `supabase secrets set`, 
 - Dashboard: `node tools/analytics-dashboard.mjs 28` writes `tools/out/analytics.html` (bar use vs party use).
   It uses your Supabase CLI sign-in, so run `supabase login` first if it asks.
 
-## Moderation (until a review screen exists)
+## Moderation: Review reports screen
 
-Open reports, newest first (run in the SQL editor or with the CLI):
+Glen checks reports every day (Apple expects action within 24 hours).
+
+- In the app: Settings, Account, **Review reports**. The row shows only for admin accounts.
+- Each reported list (or host) shows the reasons, notes and drinks, with **Hide** and **Dismiss**.
+  - Hide: hidden from everyone, reports closed as `actioned`.
+  - Dismiss: reports closed as `dismissed`. If three reports had hidden it automatically, it shows again.
+- Migration `20261204210000_report_review.sql`: `private.app_admin` (not reachable through the API),
+  `am_i_admin()`, `admin_open_reports()`, `admin_resolve_report(kind, target, action)`.
+  The two admin functions refuse anyone not in `private.app_admin`.
+- Make an account admin (after that person has signed in once):
 
 ```sql
-select r.created_at, r.target_kind, r.reason, r.note, p.title, p.hidden
-from public.content_report r
-left join public.shared_party p on p.id::text = r.target_id
-order by r.created_at desc;
+insert into private.app_admin (user_id) select id from auth.users where email = '<email>';
 ```
 
-Hide a party or list: `update public.shared_party set hidden = true, hidden_reason = 'review' where id = '...';`
-Apple expects reports to be acted on within 24 hours.
+## App Review demo accounts
+
+- `appreview@drinkpicks.invalid`: the reviewer signs in with this. Glen sets the password with
+  `node tools/set-demo-password.mjs` (hidden prompt, never saved). Has the public list "Game night for 10".
+- `samples@drinkpicks.invalid`: no password, cannot sign in. Owns two sample crowd lists in Houston
+  so the reviewer can try Report, Hide and Block.

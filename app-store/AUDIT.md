@@ -10,10 +10,10 @@ Legend: FIXED = changed in this pass. OK = already met. GLEN = needs Glen (accou
 | --- | --- | --- |
 | 1.1 Objectionable content | OK | No user photos are shared. Shared text is short (titles, drink names). |
 | 1.2 User-generated content | FIXED | Report, Hide and Block on every shared list (in app) and Report on the guest web page. Terms ban abuse with zero tolerance. Three reports from different people hide an item at once. Hidden and blocked items can be undone in Settings. |
-| 1.2 Act on reports within 24 hours | GLEN | Reports land in `content_report`. The SQL to review them is in `supabase/README.md`. Glen (or a helper) must check daily. |
+| 1.2 Act on reports within 24 hours | FIXED | Glen checks reports every day. Settings shows "Review reports" only on his account. It lists open reports with Hide and Dismiss buttons. The server refuses everyone else (`private.app_admin`). GLEN: sign in once so his account can be added as admin. |
 | 1.4.3 Alcohol: no encouraging excess | OK | No "drink more" copy. "Please drink responsibly" and the ride-home tip are on Settings, the recap card, the web page and the share screen. A report reason "Pushes unsafe drinking" exists. |
 | 1.4.3 / 5 Age gate | FIXED | Birth-date check at first launch (not a one-tap "I'm 21"). Under 21 is locked out for 24 hours. Only the confirmation date is stored. The web page also asks. |
-| 1.5 Developer info | FIXED | Support page with a contact path (in-app feedback, GitHub issues). GLEN: add a real support email if you want one shown. |
+| 1.5 Developer info | FIXED | Support email info@futuremk.com on the support page, privacy policy, terms, the listing and in the app (Settings, Help, Email support). In-app feedback too. |
 | 1.6 Data security | OK | Row level security on every table. Anon can only call the four share-page functions and `log_events`. |
 
 ## 2. Performance
@@ -21,7 +21,7 @@ Legend: FIXED = changed in this pass. OK = already met. GLEN = needs Glen (accou
 | Guideline | Status | Notes |
 | --- | --- | --- |
 | 2.1 Complete app, no placeholders | FIXED | Scan tab was a placeholder: now a real screen. Paywall said "Coming soon": purchases are off and the route sends people to Settings. Removed "coming with accounts", "snap your shelf" and demo-AI labels. |
-| 2.1 Demo account | GLEN | Core features need no account. Give App Review a demo sign-in for sharing and crowd lists. |
+| 2.1 Demo account | FIXED | Demo account made in Supabase with a public list, plus sample crowd lists by a second sample account so Report, Hide and Block can be tried. GLEN: set its password with `node tools/set-demo-password.mjs` and type it into App Store Connect. |
 | 2.3 Accurate metadata | FIXED | Friends tab offered Public/Friends/Private bar sharing that did nothing. Now says the bar stays on the phone and "Share my bar" sends a text list. Welcome screen now lists only features that work. Removed a party "Only guests can see this list" toggle that did nothing. Restock history no longer says "Sent to" a store. Settings no longer says sign-in backs up the bar. |
 | 2.1 No dead buttons | FIXED | Barcode scanner close button was invisible and did nothing (style bug in `Press`). Fixed, plus a "Type the name instead" path. |
 | 2.3.1 Hidden features | OK | Photo AI is off for launch (`isDemoAI`), with no UI pointing to it. |

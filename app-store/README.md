@@ -5,6 +5,7 @@ Copy these into App Store Connect. Glen does the typing there (I never change Ap
 Public pages (live once GitHub Pages is on):
 
 - Support URL: https://fruglen.github.io/drinkpicks/support/
+- Support email (required, shown on the support page, privacy policy, terms and in the app under Settings, Help): info@futuremk.com
 - Privacy Policy URL: https://fruglen.github.io/drinkpicks/privacy/
 - Terms of Use (put in the description and in the EULA box, or use Apple's standard EULA): https://fruglen.github.io/drinkpicks/terms/
 - Marketing URL (optional): https://fruglen.github.io/drinkpicks/
@@ -54,6 +55,8 @@ PRIVACY
 
 For adults 21 and older. Please drink responsibly and plan your ride home.
 
+Support: info@futuremk.com
+
 Terms of Use: https://fruglen.github.io/drinkpicks/terms/
 
 ## Keywords (100 max, comma, no spaces)
@@ -98,15 +101,24 @@ This matches `ios.privacyManifests` in `app/app.config.ts`.
 >
 > The app does not sell alcohol and takes no payments. Store buttons open outside stores. Chip-in buttons open Venmo, Cash App or Zelle and are only for food, ice, mixers, cups and venue costs.
 >
-> Most features work without an account. To test sharing, crowd lists and trending, tap Settings, Sign in, and use Sign in with Apple, or the demo account below.
+> Most features work without an account. For sample data, open Settings and tap "Load sample bar" (bottles, friends and parties).
 >
-> User content safety (Guideline 1.2): every shared list has a "•••" menu with Report, Hide and Block. Three reports from different people hide an item at once. We review reports within 24 hours. Terms ban abusive content. Hidden and blocked items can be undone in Settings.
+> To test sharing, crowd lists and trending, sign in with the demo account below (Settings, Sign in or make an account, email and password). Then:
+> - Crowd lists: Parties tab, Crowd lists. Sample lists are in Houston. Tap "Copy list" to start a party from one. Tap "•••" on a list by "Drinkpicks samples" to Report, Hide or Block.
+> - Share a link: open any party, tap Share a link. The link opens in Safari with no app needed.
+> - Trending: Parties tab, Trending near you, city Houston. It fills as parties plan and vote, so it may be empty.
 >
-> Account deletion: Settings, Delete all my data (deletes the server account too).
+> User content safety (Guideline 1.2): every shared list has a "•••" menu with Report, Hide and Block. Three reports from different people hide an item at once. The developer reviews every report within 24 hours in an in-app review screen that only the developer's account can open. Terms ban abusive content. Hidden and blocked items can be undone in Settings.
 >
-> Demo account: (Glen adds email and password here; do not commit them)
+> Account deletion: Settings, Delete my account (deletes the server account too).
+>
+> Support: info@futuremk.com
+>
+> Demo account: email and password are in App Store Connect, App Review Information, Sign-in required.
 
-Sign-in required for review: **No** (core features work without one). Give the demo account anyway.
+The demo email is in `app-store/REVIEW-NOTES.local.md` (git-ignored). Glen sets the password himself with `node tools/set-demo-password.mjs` and types it only into App Store Connect.
+
+Sign-in required for review: **Yes** in App Store Connect (so the demo account fields appear), because sharing and crowd lists need it. Core features work without one.
 
 ## Screenshots
 
