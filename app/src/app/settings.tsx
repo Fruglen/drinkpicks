@@ -24,22 +24,57 @@ import { useStore } from '@/state/store';
 import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
 import { isDemoAI } from '@/lib/ai-client';
 import { PURCHASES_ON } from '@/lib/flags';
+import { sendFeedback } from '@/lib/crash';
+import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '@/lib/links';
+import { unblockUser } from '@/lib/community';
+import type { HiddenContent } from '@/data/types';
+import * as WebBrowser from 'expo-web-browser';
 
 const TIMES = ['09:00', '12:00', '17:00', '18:00', '19:00', '20:00'] as const;
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
-type Info = 'photos' | 'privacy' | null;
+type Info = 'photos' | 'privacy' | 'feedback' | null;
 
 export default function Settings() {
   const { profile, bar, mutate, loadSamples } = useStore();
   const session = useSession();
   const [name, setName] = useState(profile?.name ?? '');
+  const [city, setCity] = useState(profile?.city ?? '');
+  const [hidden, setHidden] = useState<HiddenContent[]>([]);
+  const version = useStore((s) => s.version);
   const [info, setInfo] = useState<Info>(null);
   const [busy, setBusy] = useState(false);
   const [stats, setStats] = useState(true);
+  const [fbText, setFbText] = useState('');
+  const [fbReply, setFbReply] = useState('');
+  const [fbBusy, setFbBusy] = useState(false);
+  const submitFeedback = async () => {
+    setFbBusy(true);
+    const ok = await sendFeedback(fbText, fbReply || null);
+    setFbBusy(false);
+    if (ok) {
+      setFbText('');
+      setFbReply('');
+      setInfo(null);
+      toast('Thanks. We read every note.');
+    } else toast('Could not send. Check your connection and try again.', 'warn');
+  };
   useEffect(() => {
     isAnalyticsOn().then(setStats);
   }, []);
+  useEffect(() => {
+    const db = useStore.getState().db;
+    if (db) repo.listHidden(db).then(setHidden);
+  }, [version]);
+  const unhideOne = async (h: HiddenContent) => {
+    try {
+      if (h.blocked && h.kind === 'user') await unblockUser(h.target);
+      await mutate((db) => repo.unhide(db, h.id));
+      toast(h.blocked ? 'Unblocked' : 'Shown again');
+    } catch {
+      toast('Could not undo that. Check your connection.', 'warn');
+    }
+  };
   const toggleStats = (on: boolean) => {
     setStats(on);
     setAnalyticsOn(on).then(() => toast(on ? 'Thanks. Usage stats are on.' : 'Usage stats are off. Nothing more is sent.'));
@@ -50,6 +85,10 @@ export default function Settings() {
   const saveName = () => {
     const n = name.trim();
     if (n && n !== profile.name) mutate((db) => repo.updateProfile(db, { name: n })).then(() => toast('Name saved'));
+  };
+  const saveCity = () => {
+    const c = city.trim() || null;
+    if (c !== (profile.city ?? null)) mutate((db) => repo.updateProfile(db, { city: c })).then(() => toast('City saved'));
   };
 
   async function setReminder(on: boolean) {
@@ -138,6 +177,7 @@ export default function Settings() {
 
       <SectionTitle title="You" />
       <Field label="Name" value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} returnKeyType="done" accessibilityLabel="Your name" />
+      <Field label="City (optional)" value={city} onChangeText={setCity} onBlur={saveCity} onSubmitEditing={saveCity} returnKeyType="done" maxLength={60} placeholder="Houston" hint="Used only for Trending near you." />
       <Group>
         <InfoRow label="21 or older" value={profile.ageConfirmedAt ? `Confirmed ${shortDate(profile.ageConfirmedAt)}` : 'Not confirmed'} last />
       </Group>
@@ -212,9 +252,35 @@ export default function Settings() {
       <Group>
         {isDemoAI() ? null : <InfoRow label="How Picks AI uses your photos" onPress={() => setInfo('photos')} />}
         <InfoRow label="Privacy" onPress={() => setInfo('privacy')} />
-        <ToggleRow label="Share usage stats" value={stats} onChange={toggleStats} hint="Which screens and features get used, with no name, email or drink names. Helps us plan updates." />
+        <ToggleRow label="Share usage and crash stats" value={stats} onChange={toggleStats} hint="Which features get used and crash reports, with no name, email or drink names. Helps us plan updates." />
         <InfoRow label={busy ? 'Exporting…' : 'Export my data (JSON)'} onPress={busy ? undefined : exportData} />
         <InfoRow label="Delete all my data" valueColor={colors.wineRose} onPress={deleteData} last />
+      </Group>
+
+      {hidden.length ? (
+        <>
+          <SectionTitle title="Hidden and blocked" />
+          <Group>
+            {hidden.map((h, i) => (
+              <InfoRow
+                key={h.id}
+                label={h.label || (h.kind === 'user' ? 'A person' : 'A list')}
+                value={h.blocked ? 'Unblock' : 'Show again'}
+                valueColor={colors.brass}
+                onPress={() => unhideOne(h)}
+                last={i === hidden.length - 1}
+              />
+            ))}
+          </Group>
+        </>
+      ) : null}
+
+      <SectionTitle title="Help" />
+      <Group>
+        <InfoRow label="Send feedback" onPress={() => setInfo('feedback')} />
+        <InfoRow label="Support" onPress={() => WebBrowser.openBrowserAsync(SUPPORT_URL)} />
+        <InfoRow label="Terms of Use" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />
+        <InfoRow label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} last />
       </Group>
 
       <Card tinted>
@@ -240,8 +306,16 @@ export default function Settings() {
         <View style={styles.sheet}>
           <Text variant="body">Your bar is private unless you choose Friends or Public on the Friends tab.</Text>
           <Text variant="body">Drinkpicks never sells your data and never sells alcohol. Stores you pick sell and deliver.</Text>
+          <Text variant="body">A party link or public crowd list shows the drink list and your first name. It never shows guest names, your bar or your address. Stop sharing at any time.</Text>
           <Text variant="body">If Share usage stats is on, the app counts which screens and features are used, under a random id that is not linked to your account. No names, emails, drink names or locations. Turn it off at any time on this screen.</Text>
           <Text variant="body">You can export your data or delete it at any time on this screen.</Text>
+        </View>
+      </Sheet>
+      <Sheet visible={info === 'feedback'} onClose={() => setInfo(null)} title="Send feedback">
+        <View style={styles.sheet}>
+          <Field label="What should we know?" value={fbText} onChangeText={setFbText} multiline maxLength={2000} placeholder="A bug, an idea, anything" style={{ minHeight: 120 }} />
+          <Field label="Email for a reply (optional)" value={fbReply} onChangeText={setFbReply} autoCapitalize="none" keyboardType="email-address" maxLength={200} />
+          <Button label="Send" onPress={submitFeedback} loading={fbBusy} disabled={fbText.trim().length < 3} />
         </View>
       </Sheet>
     </Screen>

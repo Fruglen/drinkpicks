@@ -45,3 +45,10 @@ export function storeUrl(store: Store, items: HandoffItem[], _opts: { totalWineA
 /** Instacart full list is not live yet: say so when the list has more than one item. */
 export const needsListNote = (store: Store, items: HandoffItem[]) => store === 'instacart' && items.length > 1;
 export const INSTACART_LIST_NOTE = 'Instacart opens a search for your first item. Add the rest from your list.';
+
+// Public pages (GitHub Pages from /docs in the drinkpicks repo). Also used in App Store Connect.
+export const SITE = 'https://fruglen.github.io/drinkpicks';
+export const PRIVACY_URL = `${SITE}/privacy/`;
+export const TERMS_URL = `${SITE}/terms/`;
+export const SUPPORT_URL = `${SITE}/support/`;
+export const partyLink = (token: string) => `${SITE}/p/?t=${encodeURIComponent(token)}`;

@@ -205,6 +205,7 @@ export default function PartyPage() {
               </View>
               <View style={styles.wrap}>
                 <Button small kind="ghost" icon="sparkle" label="Plan the drinks" onPress={() => router.push({ pathname: '/party/plan-ai', params: { party: party.id } })} />
+                <Button small kind="ghost" icon="share" label={party.shareToken ? 'Party link' : 'Share a link'} onPress={() => router.push({ pathname: '/party/[id]/share', params: { id: party.id } })} />
                 {bar.length ? <Button small kind="ghost" icon="bottle" label="Add from my bar" onPress={() => setBarSheet(true)} /> : null}
                 {pastParties.length ? <Button small kind="ghost" icon="copy" label="Copy drinks from a past party" onPress={() => setCopySheet(true)} /> : null}
               </View>

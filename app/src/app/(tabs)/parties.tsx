@@ -57,6 +57,18 @@ export default function PartiesTab() {
           <Icon name="chevronRight" size={18} color={colors.brass} />
         </View>
       </Card>
+      <View style={styles.pair}>
+        <Card onPress={() => router.push('/lists')} accessibilityLabel="Crowd lists. Copy a drink list other hosts shared." style={{ flex: 1 }}>
+          <Icon name="copy" size={20} color={colors.brass} />
+          <Text variant="h3">Crowd lists</Text>
+          <Text variant="caption">Copy a list other hosts shared</Text>
+        </Card>
+        <Card onPress={() => router.push('/trending')} accessibilityLabel="Trending near you. Drinks parties in your city picked this week." style={{ flex: 1 }}>
+          <Icon name="star" size={20} color={colors.brass} />
+          <Text variant="h3">Trending</Text>
+          <Text variant="caption">What your city picked this week</Text>
+        </Card>
+      </View>
 
       {nothing ? (
         <EmptyShelf
@@ -155,6 +167,7 @@ function PastRow({ party, count }: { party: Party; count: number }) {
 }
 
 const styles = StyleSheet.create({
+  pair: { flexDirection: 'row', gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   aiRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   aiIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.iconTile, borderWidth: 1, borderColor: colors.oxblood, alignItems: 'center', justifyContent: 'center' },

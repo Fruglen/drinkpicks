@@ -15,10 +15,29 @@ import { ErrorNote } from '@/design/components/Empty';
 import { ToastHost } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { startAnalytics, trackScreen } from '@/lib/analytics';
+import { installCrashHandler, reportCrash } from '@/lib/crash';
+import { Button } from '@/design/components/Button';
+import { Text } from '@/design/components/Text';
+import type { ErrorBoundaryProps } from 'expo-router';
 import { rescheduleWeekendReminder, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+installCrashHandler();
+
+/** Shown instead of a white screen if a screen crashes. Sends a crash report (if allowed). */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    void reportCrash(error, false);
+  }, [error]);
+  return (
+    <View style={[styles.error, { gap: 16, padding: 32 }]}>
+      <Text variant="title" accessibilityRole="header" style={{ textAlign: 'center' }}>Something went wrong</Text>
+      <Text variant="secondary" style={{ textAlign: 'center' }}>Your bar is safe on this phone. Try again, and if it keeps happening, send feedback from Settings.</Text>
+      <Button label="Try again" onPress={retry} />
+    </View>
+  );
+}
 
 const theme = {
   ...DarkTheme,
@@ -98,6 +117,9 @@ export default function RootLayout() {
           <Stack.Screen name="party/[id]/index" />
           <Stack.Screen name="party/[id]/claim/[itemId]" />
           <Stack.Screen name="party/[id]/extras" />
+          <Stack.Screen name="party/[id]/share" />
+          <Stack.Screen name="lists" />
+          <Stack.Screen name="trending" />
           <Stack.Screen name="party/past/[id]" />
           <Stack.Screen name="friend/[id]" />
           <Stack.Screen name="wishlist" />
