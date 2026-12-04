@@ -51,4 +51,5 @@ export const SITE = 'https://fruglen.github.io/drinkpicks';
 export const PRIVACY_URL = `${SITE}/privacy/`;
 export const TERMS_URL = `${SITE}/terms/`;
 export const SUPPORT_URL = `${SITE}/support/`;
+export const SUPPORT_EMAIL = 'info@futuremk.com';
 export const partyLink = (token: string) => `${SITE}/p/?t=${encodeURIComponent(token)}`;

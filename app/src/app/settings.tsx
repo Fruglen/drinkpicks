@@ -25,8 +25,8 @@ import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
 import { isDemoAI } from '@/lib/ai-client';
 import { PURCHASES_ON } from '@/lib/flags';
 import { sendFeedback } from '@/lib/crash';
-import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '@/lib/links';
-import { unblockUser } from '@/lib/community';
+import { PRIVACY_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '@/lib/links';
+import { amIAdmin, unblockUser } from '@/lib/community';
 import type { HiddenContent } from '@/data/types';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -48,6 +48,10 @@ export default function Settings() {
   const [fbText, setFbText] = useState('');
   const [fbReply, setFbReply] = useState('');
   const [fbBusy, setFbBusy] = useState(false);
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    if (session) amIAdmin().then(setAdmin);
+  }, [session]);
   const submitFeedback = async () => {
     setFbBusy(true);
     const ok = await sendFeedback(fbText, fbReply || null);
@@ -187,7 +191,8 @@ export default function Settings() {
         session ? (
           <>
             <Group>
-              <InfoRow label="Signed in as" value={session.user.email ?? 'Email account'} last />
+              <InfoRow label="Signed in as" value={session.user.email ?? 'Email account'} last={!admin} />
+              {admin ? <InfoRow label="Review reports" value="Team only" onPress={() => router.push('/admin-reports')} last /> : null}
             </Group>
             <Button kind="secondary" label="Sign out" onPress={doSignOut} />
             <Button kind="ghost" small icon="trash" label="Delete my account" onPress={deleteAccount} disabled={busy} />
@@ -278,6 +283,7 @@ export default function Settings() {
       <SectionTitle title="Help" />
       <Group>
         <InfoRow label="Send feedback" onPress={() => setInfo('feedback')} />
+        <InfoRow label="Email support" value={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => toast(`Email us at ${SUPPORT_EMAIL}`))} />
         <InfoRow label="Support" onPress={() => WebBrowser.openBrowserAsync(SUPPORT_URL)} />
         <InfoRow label="Terms of Use" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />
         <InfoRow label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} last />
