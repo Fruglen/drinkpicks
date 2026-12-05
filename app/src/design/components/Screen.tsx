@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, RefreshControlProps, ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, RefreshControlProps, ScrollView, StyleProp, StyleSheet, View, ViewStyle, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { READABLE, useLayout } from '../layout';
 import { colors } from '../tokens';
@@ -19,15 +19,18 @@ type Props = {
   refreshControl?: React.ReactElement<RefreshControlProps>;
   /** Screens inside tabs: no bottom inset (the tab bar has it). */
   inTabs?: boolean;
+  /** Lets a screen scroll itself, e.g. to lift a search box above the keyboard. */
+  scrollRef?: React.Ref<ScrollViewInstance>;
 };
 
-export function Screen({ children, footer, bleedTop, scroll = true, contentStyle, refreshControl, inTabs }: Props) {
+export function Screen({ children, footer, bleedTop, scroll = true, contentStyle, refreshControl, inTabs, scrollRef }: Props) {
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
   const column = wide ? styles.column : null;
   const pad = { paddingTop: bleedTop ? 0 : insets.top + 8, paddingBottom: footer || inTabs ? 24 : insets.bottom + 24 };
   const body = scroll ? (
     <ScrollView
+      ref={scrollRef}
       style={styles.fill}
       contentContainerStyle={[styles.content, column, pad, contentStyle]}
       keyboardShouldPersistTaps="handled"

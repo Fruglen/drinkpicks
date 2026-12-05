@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { ALL_CATEGORIES, PURCHASE_STORES, SIZES } from '@/data/catalog';
 import { isWebPhoto } from '@/data/product-photos';
 import * as repo from '@/data/repos';
@@ -101,6 +101,10 @@ export default function AddBottle() {
   // A barcode we could not find. Once they pick or type the bottle, we remember it for the next person.
   const [missedCode, setMissedCode] = useState<string | null>(null);
   const searchBox = useRef<TextInputInstance>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const searchY = useRef(0);
+  /** Lift the search box to the top so results show above the keyboard. */
+  const liftSearch = () => setTimeout(() => scroller.current?.scrollTo({ y: Math.max(0, searchY.current - 12), animated: true }), 250);
 
   const results = useQuery((db) => (query.trim().length >= 1 ? repo.searchCatalog(db, query, 6) : Promise.resolve([] as CatalogBottle[])), [query]);
   const [online, setOnline] = useState<{ q: string; rows: Suggestion[] }>({ q: '', rows: [] });
@@ -258,7 +262,7 @@ export default function AddBottle() {
   const categoryChips = useMemo(() => ALL_CATEGORIES.filter((c) => c !== 'Other' || category === 'Other'), [category]);
 
   return (
-    <Screen footer={<Button label="Add to My Bar" onPress={add} disabled={!canAdd} accessibilityHint={canAdd ? undefined : 'Search or type a bottle name first'} />}>
+    <Screen scrollRef={scroller} footer={<Button label="Add to My Bar" onPress={add} disabled={!canAdd} accessibilityHint={canAdd ? undefined : 'Search or type a bottle name first'} />}>
       <BackLink label="My Bar" />
       <Text variant="title" accessibilityRole="header">Add a bottle</Text>
 
@@ -282,8 +286,10 @@ export default function AddBottle() {
         </View>
       ) : null}
 
+      <View onLayout={(e) => { searchY.current = e.nativeEvent.layout.y; }}>
       <Field
         label="Or search"
+        onFocus={liftSearch}
         value={query}
         onChangeText={(t) => {
           setQuery(t);
@@ -295,6 +301,7 @@ export default function AddBottle() {
         returnKeyType="search"
         clearButtonMode="while-editing"
       />
+      </View>
 
       {query.trim().length >= 1 && !picked ? (
         <View style={{ gap: 8 }}>
