@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
     return json({ error: 'Bad JSON' }, 400);
   }
   const inv = await inviteByToken(body.token);
-  if (!inv) return json({ error: 'This invite link is off or wrong. Ask the host for a new one.' }, 404);
+  if (!inv) return json({ error: 'This invite link is off, expired or wrong. Ask the host for a new one.' }, 404);
   const me = await currentGuest(inv.id, body);
   // Confirm guest email: the shared link shows only the title until the guest confirms with a code.
   if (inv.confirm_guest_email && !me && !(await confirmedEmail(body.email_jwt))) {

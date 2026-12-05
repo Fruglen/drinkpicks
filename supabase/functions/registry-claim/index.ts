@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     return json({ error: 'Bad JSON' }, 400);
   }
   const inv = await inviteByToken(b.token);
-  if (!inv) return json({ error: 'This invite link is off or wrong. Ask the host for a new one.' }, 404);
+  if (!inv) return json({ error: 'This invite link is off, expired or wrong. Ask the host for a new one.' }, 404);
   if (!inv.registry_on) return json({ error: 'This invite has no drink registry.' }, 400);
   const closed = closedReason(inv);
   if (closed) return json({ error: closed }, 403);

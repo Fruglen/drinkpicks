@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     return json({ error: 'Bad JSON' }, 400);
   }
   const inv = await inviteByToken(b.token);
-  if (!inv) return json({ error: 'This invite link is off or wrong. Ask the host for a new one.' }, 404);
+  if (!inv) return json({ error: 'This invite link is off, expired or wrong. Ask the host for a new one.' }, 404);
   if (!(await underInviteLimit(inv.id, 'write', 2000))) return json({ error: 'This invite is busy. Try again soon.' }, 429);
   const voter = typeof b.voter_key === 'string' && KEY_RE.test(b.voter_key) ? b.voter_key : null;
   if (!voter) return json({ error: 'Missing device key' }, 400);

@@ -63,6 +63,7 @@ export type InviteRow = {
   owner: string;
   party_id: string | null;
   link_enabled: boolean;
+  link_expires_at: string | null;
   status: 'draft' | 'active' | 'canceled';
   title: string;
   title_style: 'classic' | 'modern' | 'wide';
@@ -109,7 +110,21 @@ export async function inviteByToken(token: unknown): Promise<InviteRow | null> {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) return null;
   const { data } = await db.from('invites').select('*').eq('share_token', token).maybeSingle();
   if (!data || !data.link_enabled || data.status === 'draft') return null;
+  if (linkExpired(data as InviteRow)) return null;
   return data as InviteRow;
+}
+
+const DAY = 86_400_000;
+
+/** When the share link stops working: the host's date, or 30 days after the party. Keep in step with private.invite_link_ends. */
+export function linkEndsAt(inv: Pick<InviteRow, 'link_expires_at' | 'ends_at' | 'starts_at'>): number {
+  if (inv.link_expires_at) return Date.parse(inv.link_expires_at);
+  const end = inv.ends_at ? Date.parse(inv.ends_at) : Date.parse(inv.starts_at) + DAY;
+  return end + 30 * DAY;
+}
+
+export function linkExpired(inv: Pick<InviteRow, 'link_expires_at' | 'ends_at' | 'starts_at'>, now = Date.now()): boolean {
+  return now > linkEndsAt(inv);
 }
 
 /** Why a guest can't change anything right now, or null when they can. */

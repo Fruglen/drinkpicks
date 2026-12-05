@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const store = (['totalwine', 'specs'] as StoreId[]).find((s) => s === b.store);
   if (!store) return json({ error: 'Unknown store' }, 400);
   const inv = await inviteByToken(b.token);
-  if (!inv) return json({ error: 'This invite link is off or wrong.' }, 404);
+  if (!inv) return json({ error: 'This invite link is off, expired or wrong.' }, 404);
   let name = '';
   let itemId: string | null = null;
   if (typeof b.item_id === 'string' && UUID_RE.test(b.item_id)) {
