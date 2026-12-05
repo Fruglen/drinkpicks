@@ -268,3 +268,27 @@ export async function confirmedEmail(jwt: unknown): Promise<string | null> {
   const { data } = await db.auth.getUser(jwt);
   return data.user?.email_confirmed_at && data.user.email ? data.user.email.toLowerCase() : null;
 }
+
+/**
+ * What is still open on an invite's drink list: bottles nobody is bringing yet.
+ * `listed` is false when the invite has no drink list (then there is nothing to cover).
+ */
+export async function openBottles(inviteId: string): Promise<{ listed: boolean; open: { name: string; left: number }[] }> {
+  const items = await db.from('registry_items').select('id,name,qty_needed,qty_host_has').eq('invite_id', inviteId).eq('status', 'listed').limit(200);
+  const rows = (items.data ?? []) as { id: string; name: string; qty_needed: number; qty_host_has: number }[];
+  const needing = rows.filter((r) => r.qty_needed - r.qty_host_has > 0);
+  if (!needing.length) return { listed: rows.length > 0, open: [] };
+  const claims = await db.from('registry_claims').select('item_id').eq('invite_id', inviteId).limit(2000);
+  const got = new Map<string, number>();
+  for (const c of (claims.data ?? []) as { item_id: string }[]) got.set(c.item_id, (got.get(c.item_id) ?? 0) + 1);
+  const open = needing
+    .map((r) => ({ name: r.name, left: r.qty_needed - r.qty_host_has - (got.get(r.id) ?? 0) }))
+    .filter((r) => r.left > 0);
+  return { listed: true, open };
+}
+
+/** "Hennessy VS, Tito's and 2 more" */
+export function listNames(names: string[], max = 2): string {
+  if (names.length <= max) return names.length === 2 ? `${names[0]} and ${names[1]}` : names.join(', ');
+  return `${names.slice(0, max).join(', ')} and ${names.length - max} more`;
+}

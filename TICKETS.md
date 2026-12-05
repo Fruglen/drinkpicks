@@ -269,3 +269,4 @@ Needs Glen before it can be finished:
 - [x] **B10-3 Barcodes the app learns.** An unknown barcode opens search; the bottle picked is saved to `barcode_tip` (barcode and bottle only) through the `barcode-learn` Edge Function, so the next scan finds it.
 - [x] **B10-4 Scanner.** Light button, distance tip, help after 8 seconds, UPC-E codes expanded, camera opens after the screen slides in.
 - [ ] **B10-5 Check on a real phone.** Scan 5 bottles at home (barcode and photo), including Jack Daniel's, and note any misses.
+- [x] **B10-6 Party alerts.** Host: "Every bottle is covered" on the last claim, and a day-before note listing bottles still needed (10 AM party time). Guests who said Going or Maybe: "Today" on party day. Hourly `party-reminders` cron. Sends once the APNs key is set.

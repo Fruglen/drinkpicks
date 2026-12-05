@@ -6,7 +6,7 @@
 //   vote     { item_id, on }
 // A guest must have answered (not Not going) to claim. Drinkpicks never sells alcohol: a claim only says
 // "I'll buy this one at the store and bring it". No price, order or money is ever stored.
-import { closedReason, currentGuest, db, inviteByToken, json, KEY_RE, preflight, pushTo, hostUrl, shortName, underInviteLimit, underLimit, UUID_RE, type InviteRow } from '../_shared/invite.ts';
+import { closedReason, currentGuest, db, inviteByToken, json, KEY_RE, openBottles, preflight, pushTo, hostUrl, shortName, underInviteLimit, underLimit, UUID_RE, type InviteRow } from '../_shared/invite.ts';
 import { loadRegistry } from '../_shared/registry.ts';
 
 type Body = Record<string, unknown>;
@@ -68,7 +68,15 @@ async function claim(inv: InviteRow, me: Awaited<ReturnType<typeof currentGuest>
   if (data === -2) return json({ error: 'That drink is not on this registry.' }, 404);
   if (data === -3) return json({ error: 'You already claimed 6 of these.' }, 409);
   const item = await db.from('registry_items').select('name').eq('id', id).maybeSingle();
-  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} claimed ${item.data?.name ?? 'a bottle'}`, { url: hostUrl(inv) });
+  // data is the claims left on that bottle after this one: 0 means it just got covered. Then check the whole list.
+  const all = data === 0 ? await openBottles(inv.id) : null;
+  const done = all?.listed && all.open.length === 0;
+  await pushTo(
+    inv.host_push_token,
+    inv.title,
+    done ? `${shortName(me.name)} claimed ${item.data?.name ?? 'a bottle'}. Every bottle is covered now.` : `${shortName(me.name)} claimed ${item.data?.name ?? 'a bottle'}`,
+    { url: hostUrl(inv) },
+  );
   return null;
 }
 
