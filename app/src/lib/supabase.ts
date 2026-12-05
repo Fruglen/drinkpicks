@@ -32,15 +32,7 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD = 8;
 
 /** Plain-words messages for the sign-in screen. */
-export function authErrorText(message: string): string {
-  const m = message.toLowerCase();
-  if (m.includes('invalid login')) return 'That email and password do not match.';
-  if (m.includes('email not confirmed')) return 'Open the email we sent you and tap the link first.';
-  if (m.includes('already registered')) return 'That email already has an account. Sign in instead.';
-  if (m.includes('rate limit')) return 'Too many tries. Wait a minute and try again.';
-  if (m.includes('network')) return 'No connection. Try again when you are online.';
-  return 'Something went wrong. Try again.';
-}
+export { authErrorText } from './sign-in-errors';
 
 /** The signed-in session, or null. Updates on sign-in and sign-out. */
 export function useSession(): Session | null {

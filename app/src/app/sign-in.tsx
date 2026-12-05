@@ -14,6 +14,7 @@ import { colors } from '@/design/tokens';
 import { successHaptic, warnHaptic } from '@/lib/feel';
 import { authErrorText, EMAIL_RE, googleSignInOn, isSupabaseOn, MIN_PASSWORD, signInWithApple, signInWithGoogle, supabase } from '@/lib/supabase';
 import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
+import { providerErrorText } from '@/lib/sign-in-errors';
 import { useStore } from '@/state/store';
 
 type Mode = 'signin' | 'signup';
@@ -43,7 +44,7 @@ export default function SignIn() {
       await enterApp(r.name ?? 'Friend');
     } catch (e) {
       warnHaptic();
-      setNote(authErrorText(e instanceof Error ? e.message : String(e)));
+      setNote(providerErrorText('Google', e));
     }
   }
 
@@ -57,7 +58,7 @@ export default function SignIn() {
       await enterApp(r.name ?? 'Friend');
     } catch (e) {
       warnHaptic();
-      setNote(authErrorText(e instanceof Error ? e.message : String(e)));
+      setNote(providerErrorText('Apple', e));
     }
   }
 
