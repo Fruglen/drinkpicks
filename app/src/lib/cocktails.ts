@@ -15,7 +15,9 @@ export const FILTER_LABELS: Record<Filter, string> = { all: 'All', ready: 'Ready
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
-function fits(ing: Ingredient, b: BarBottle): boolean {
+/** Does this bottle count as the ingredient? Takes a key or the ingredient itself. */
+export function fits(key: IngredientKey | Ingredient, b: BarBottle): boolean {
+  const ing: Ingredient = typeof key === 'string' ? INGREDIENTS[key] : key;
   const name = norm(b.name);
   const cat = norm(b.category);
   if (ing.names?.some((n) => name.includes(norm(n)))) return true;

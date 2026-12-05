@@ -17,6 +17,7 @@ import { askPicks, wait } from '@/lib/ai-client';
 import { askBarDemo, FILTER_LABELS, FILTERS, restockName, statusLine, tipFor, whatCanIMake, type Filter, type Match } from '@/lib/cocktails';
 import { selectHaptic, tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
+import { swapFor, swapLine } from '@/lib/swaps';
 import { useStore } from '@/state/store';
 
 export default function WhatCanIMake() {
@@ -111,11 +112,12 @@ export default function WhatCanIMake() {
             const expanded = open === m.recipe.id;
             const need = m.missing.length === 1 ? m.missing[0] : null;
             const listed = need ? onList.has(restockName(need).toLowerCase()) : false;
+            const swap = need ? swapFor(need, usable) : null;
             return (
               <View key={m.recipe.id} style={styles.card}>
                 <Press
                   onPress={() => setOpen(expanded ? null : m.recipe.id)}
-                  accessibilityLabel={`${m.recipe.name}. ${m.recipe.minutes} minutes. ${statusLine(m)}.`}
+                  accessibilityLabel={`${m.recipe.name}. ${m.recipe.minutes} minutes. ${statusLine(m)}.${swap ? ` ${swapLine(swap)}` : ''}`}
                   accessibilityHint={expanded ? 'Hides the steps' : 'Shows the steps'}
                   accessibilityState={{ expanded }}
                   style={styles.cardMain}>
@@ -134,6 +136,11 @@ export default function WhatCanIMake() {
                   <Text variant="label" style={{ color: ready ? colors.sage : colors.wineRose }}>
                     {statusLine(m)}
                   </Text>
+                  {swap ? (
+                    <Text variant="caption" style={{ color: colors.sage }}>
+                      {swapLine(swap)}
+                    </Text>
+                  ) : null}
                   {expanded ? (
                     <Text variant="secondary" style={{ marginTop: 4 }}>
                       {m.recipe.glass} glass. {m.recipe.steps}
