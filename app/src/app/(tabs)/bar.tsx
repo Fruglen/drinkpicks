@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { gridColumns, useLayout } from '@/design/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BASE_CATEGORIES } from '@/data/catalog';
+import { shelfKinds } from '@/data/catalog';
 import { sceneImages } from '@/data/images';
 import * as repo from '@/data/repos';
 import { BottleThumb, ShelfGrid } from '@/design/components/Bottle';
@@ -51,13 +51,13 @@ export default function MyBar() {
 
   const lowCount = bar.filter((b) => isLow(b.level) && !isEmpty(b.level)).length;
   const emptyCount = bar.filter((b) => isEmpty(b.level)).length;
-  const categories = useMemo(() => {
-    const extra = [...new Set(bar.map((b) => b.category))].filter((c) => !(BASE_CATEGORIES as readonly string[]).includes(c));
-    return ['All', ...BASE_CATEGORIES, ...extra];
-  }, [bar]);
+  // Only kinds Maya actually owns, in shelf order. No dead-end chips.
+  const kinds = useMemo(() => shelfKinds(bar.map((b) => b.category)), [bar]);
+  const categories = useMemo(() => ['All', ...kinds], [kinds]);
   const shelves = useMemo(() => shelvesInUse(bar), [bar]);
   const where = shelves.includes(shelf) ? shelf : ANYWHERE;
-  const shown = bar.filter((b) => (filter === 'All' || b.category === filter) && (where === ANYWHERE || b.location === where));
+  const kind = kinds.includes(filter) ? filter : 'All';
+  const shown = bar.filter((b) => (kind === 'All' || b.category === kind) && (where === ANYWHERE || b.location === where));
   const refill = bar.filter((b) => isLow(b.level));
 
   const dismissed = useQuery((db) => repo.kvGet(db, 'runout-dismissed'), []);
@@ -145,12 +145,12 @@ export default function MyBar() {
         />
         {bar.length ? (
           <>
-            <ChipRow options={categories} value={filter} onChange={setFilter} />
+            {kinds.length > 1 ? <ChipRow options={categories} value={kind} onChange={setFilter} /> : null}
             {shelves.length ? <ChipRow options={[ANYWHERE, ...shelves]} value={where} onChange={setShelf} /> : null}
             {shown.length ? (
               <ShelfGrid bottles={shown} width={width} columns={shelfColumns} onPress={(b) => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} />
             ) : (
-              <Text variant="secondary">{where === ANYWHERE ? `No ${filter.toLowerCase()} on your shelf yet.` : `No ${filter === 'All' ? 'bottles' : filter.toLowerCase()} on ${where} yet.`}</Text>
+              <Text variant="secondary">{where === ANYWHERE ? `No ${kind.toLowerCase()} on your shelf yet.` : `No ${kind === 'All' ? 'bottles' : kind.toLowerCase()} on ${where} yet.`}</Text>
             )}
           </>
         ) : (

@@ -126,5 +126,12 @@ export const CATALOG: C[] = [
 export const BASE_CATEGORIES = ['Cognac', 'Whiskey', 'Tequila', 'Vodka', 'Beer', 'Wine', 'Champagne', 'Liqueur'] as const;
 export const ALL_CATEGORIES = ['Cognac', 'Whiskey', 'Tequila', 'Mezcal', 'Vodka', 'Gin', 'Rum', 'Liqueur', 'Vermouth', 'Champagne', 'Sparkling', 'Wine', 'Beer', 'Seltzer', 'Cider', 'Non-alcoholic', 'Mixer', 'Garnish', 'Other'] as const;
 
+/** The kinds on a shelf, once each, in the usual shelf order. Unknown kinds go last. */
+export function shelfKinds(categories: readonly string[]): string[] {
+  const order = ALL_CATEGORIES as readonly string[];
+  const rank = (c: string) => (order.includes(c) ? order.indexOf(c) : order.length);
+  return [...new Set(categories)].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
 export const PURCHASE_STORES = ['Total Wine', "Spec's", 'Other'] as const;
 export const SIZES = [750, 1000, 1750] as const;
