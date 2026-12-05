@@ -32,6 +32,7 @@ import { PARTY_THEMES, themeItems, type PartyTheme } from '@/lib/party-themes';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
+import { addPartyToCalendar } from '@/lib/calendar';
 
 const TABS = ['list', 'ideas'] as const;
 type Tab = (typeof TABS)[number];
@@ -168,6 +169,24 @@ export default function PartyPage() {
         </View>
       ) : party.guestCount ? (
         <Text variant="secondary">{plural(party.guestCount, 'guest')} invited</Text>
+      ) : null}
+
+      {!isPast(party, now) && !party.isSample ? (
+        <View style={styles.calRow}>
+          <Button
+            small
+            kind="ghost"
+            icon="calendar"
+            label="Add to Calendar"
+            onPress={() =>
+              addPartyToCalendar({ title: party.title, startsAt: party.dateTime, place: party.place })
+                .then((saved) => {
+                  if (saved) toast('Added to your calendar');
+                })
+                .catch(() => Alert.alert('Calendar did not open', 'Try again in a moment.'))
+            }
+          />
+        </View>
       ) : null}
 
       <Card>
@@ -383,6 +402,7 @@ export default function PartyPage() {
 }
 
 const styles = StyleSheet.create({
+  calRow: { flexDirection: 'row' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   title: { fontSize: 30, lineHeight: 33 },
   guests: { flexDirection: 'row', alignItems: 'center', gap: 12 },
