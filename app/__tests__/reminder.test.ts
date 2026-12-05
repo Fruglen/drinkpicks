@@ -1,4 +1,4 @@
-import { claimReminderAt, nextReminderAt } from '@/lib/reminder';
+import { claimReminderAt, nextRecapAt, nextReminderAt } from '@/lib/reminder';
 
 // Local-time dates. 2026-12-01 is a Tuesday.
 const tue = new Date(2026, 11, 1, 9, 0);
@@ -63,4 +63,9 @@ describe('claimReminderAt', () => {
     expect(claimReminderAt(sat, new Date(2026, 11, 12, 15, 0))).toBeNull();
     expect(claimReminderAt('not a date', tue)).toBeNull();
   });
+});
+
+test('monthly recap goes out at 6 PM on the 1st of next month', () => {
+  const at = nextRecapAt(new Date(2026, 11, 5, 14, 0));
+  expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours()]).toEqual([2027, 0, 1, 18]);
 });

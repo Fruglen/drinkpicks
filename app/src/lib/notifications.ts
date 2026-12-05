@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import type { Db } from '@/data/db';
 import * as repo from '@/data/repos';
 import { holidayReminders } from './bar-insights';
-import { claimReminderAt, nextReminderAt, REMINDER_ID, weekendBody } from './reminder';
+import { claimReminderAt, nextRecapAt, nextReminderAt, REMINDER_ID, weekendBody } from './reminder';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -48,7 +48,7 @@ export function useReminderRouting(enabled: boolean) {
     if (typeof url === 'string' && (/^\/party\/[A-Za-z0-9_-]{1,64}\/invite\/guests$/.test(url) || url === '/parties')) {
       router.push(url as '/parties');
       Notifications.clearLastNotificationResponse();
-    } else if (url === '/weekend-check' || url === '/party/new') {
+    } else if (url === '/weekend-check' || url === '/party/new' || url === '/bar-stats') {
       router.push(url);
       Notifications.clearLastNotificationResponse();
     } else if (typeof url === 'string' && /^\/invite\/[0-9a-f]{32}$/.test(url)) {
@@ -96,6 +96,23 @@ export async function scheduleHolidayReminders(now = new Date()): Promise<number
     added++;
   }
   return added;
+}
+
+/** Once a month: "Your November bar recap". Opens Bar stats. Keeps one queued. */
+export async function scheduleMonthlyRecap(now = new Date()): Promise<boolean> {
+  const perm = await Notifications.getPermissionsAsync();
+  if (!perm.granted || !(await claimRemindersOn())) return false;
+  const at = nextRecapAt(now);
+  const id = `recap-${at.getFullYear()}-${at.getMonth() + 1}`;
+  const queued = await Notifications.getAllScheduledNotificationsAsync();
+  if (queued.some((n) => n.identifier === id)) return false;
+  const month = new Date(at.getFullYear(), at.getMonth() - 1, 1).toLocaleString('en-US', { month: 'long' });
+  await Notifications.scheduleNotificationAsync({
+    identifier: id,
+    content: { title: `Your ${month} bar recap`, body: 'What you added, new kinds and the parties you hosted. Plus your badges.', data: { url: '/bar-stats' }, sound: false },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
+  });
+  return true;
 }
 
 /**

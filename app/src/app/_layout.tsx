@@ -21,7 +21,7 @@ import { Text } from '@/design/components/Text';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useCloudBackup } from '@/features/backup/useCloudBackup';
 import { AppLock } from '@/features/lock/AppLock';
-import { rescheduleWeekendReminder, scheduleHolidayReminders, useReminderRouting } from '@/lib/notifications';
+import { rescheduleWeekendReminder, scheduleHolidayReminders, scheduleMonthlyRecap, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -62,6 +62,7 @@ export default function RootLayout() {
   // Holiday party nudges (Super Bowl, Fourth of July, New Year's Eve), a week ahead. Once per launch is enough.
   useEffect(() => {
     if (allowed) scheduleHolidayReminders().catch(() => {});
+    if (allowed) scheduleMonthlyRecap().catch(() => {});
   }, [allowed]);
   useReminderRouting(allowed && ready);
   // Cloud backup for signed-in people (Settings can turn it off).

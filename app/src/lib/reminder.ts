@@ -58,3 +58,8 @@ export function claimReminderAt(startsAt: string, now: Date): Date | null {
   }
   return at.getTime() < party.getTime() ? at : null;
 }
+
+/** The next 1st-of-the-month recap, at 6 PM. */
+export function nextRecapAt(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth() + 1, 1, 18, 0, 0);
+}
