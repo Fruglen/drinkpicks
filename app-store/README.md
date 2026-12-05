@@ -135,6 +135,7 @@ Suggested set, in order:
 8. Crowd lists
 
 Screenshots made in the Simulator are in `app-store/screenshots/` (see the test report).
+Six are uploaded (1 to 5 above, then the recap card). To upload again: `cd app && node tools/asc-screenshots.mjs <versionId> --replace`.
 
 ## Export compliance
 

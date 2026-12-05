@@ -64,7 +64,15 @@ Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this 
 
 ## Screenshots for App Store Connect
 
-Not made yet. Apple needs 6.9" screenshots (1320 x 2868). They need the iPhone 18 Pro Max Simulator, which needs Glen's panel access first.
+Done December 5, 2026 on the iPhone 18 Pro Max Simulator (1320 x 2868), status bar set to 9:41 and full battery.
+Uploaded to the 1.0 version page with `node tools/asc-screenshots.mjs <versionId>`. Apple accepted all 6.
+
+1. `01-my-bar.png` My Bar with bottles and fill levels
+2. `02-snap-a-bottle.png` Snap a bottle: label photo found Tito's
+3. `03-restock.png` Restock list
+4. `04-parties.png` Parties
+5. `05-party-drink-list.png` Party drink list with claims
+6. `06-party-recap.png` Past party recap with ratings
 
 ## Server test data
 
