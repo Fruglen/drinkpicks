@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { imageFor } from '@/data/images';
+import { imageFor, kindPhoto } from '@/data/images';
 import { bottleA11yLabel, clampLevel, isEmpty, LOW, statusText } from '@/lib/levels';
 import { colors } from '../tokens';
 import { fonts } from '../typography';
@@ -19,7 +19,7 @@ export function BottleTile({ bottle, onPress, width, badge, hint = 'Opens the bo
   return (
     <Press onPress={onPress} disabled={!onPress} accessibilityLabel={bottleA11yLabel(bottle.name, bottle.category, level, bottle.packSize)} accessibilityHint={onPress ? hint : undefined} style={{ width }}>
       <View style={styles.photo}>
-        {src ? <BottlePhoto source={src} height={132} empty={isEmpty(level)} /> : <Silhouette empty={isEmpty(level)} />}
+        {src ? <BottlePhoto source={src} height={132} empty={isEmpty(level)} fallback={kindPhoto(bottle.category)} /> : <Silhouette empty={isEmpty(level)} />}
         {badge ? <View style={styles.badge}>{badge}</View> : null}
       </View>
       <ShelfStrip />
@@ -62,7 +62,7 @@ export function BottleThumb({ imageUri, category, level = 1, w = 48, h = 64 }: {
   return (
     <BackWall style={{ width: w, height: h, justifyContent: 'flex-end', alignItems: 'center' }} radius={10}>
       {src ? (
-        <BottlePhoto source={src} height={h - 6} empty={isEmpty(level)} />
+        <BottlePhoto source={src} height={h - 6} empty={isEmpty(level)} fallback={kindPhoto(category)} />
       ) : (
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <Icon name="bottle" size={Math.min(w, h) * 0.6} color={colors.brass} strokeWidth={1.4} />

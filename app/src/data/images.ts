@@ -58,3 +58,9 @@ export function imageFor(imageUri: string | null | undefined, category?: string)
   const key = category ? byCategory[category.toLowerCase()] : undefined;
   return key ? bottleImages[key] : null;
 }
+
+/** The bundled photo for a kind of drink. Shown while a product photo loads, or if it can't (offline). */
+export function kindPhoto(category?: string | null): number | null {
+  const key = category ? byCategory[category.toLowerCase()] : undefined;
+  return key ? bottleImages[key] : null;
+}

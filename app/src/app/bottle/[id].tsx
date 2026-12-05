@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { imageFor } from '@/data/images';
+import { imageFor, kindPhoto } from '@/data/images';
 import * as repo from '@/data/repos';
 import { Silhouette } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
@@ -12,6 +12,7 @@ import { EmptyShelf } from '@/design/components/Empty';
 import { Field } from '@/design/components/Field';
 import { Icon } from '@/design/components/Icon';
 import { LiquidLine } from '@/design/components/LiquidLine';
+import { LiquidVeil } from '@/design/components/LiquidVeil';
 import { BackWall, BottlePhoto, ShelfStrip } from '@/design/components/LitShelf';
 import { Press } from '@/design/components/Press';
 import { Group, InfoRow, SectionTitle } from '@/design/components/Rows';
@@ -97,7 +98,9 @@ export default function BottleDetail() {
       <BackWall style={[styles.stage]}>
         <View style={styles.photo}>
           {src ? (
-            <BottlePhoto source={src} height={250} empty={isEmpty(level)} />
+            <BottlePhoto source={src} height={250} empty={isEmpty(level)} fallback={kindPhoto(item.category)}>
+              {pack ? null : <LiquidVeil level={level} height={250} active={drag != null} />}
+            </BottlePhoto>
           ) : (
             <Silhouette empty={isEmpty(level)} size={180} />
           )}

@@ -36,7 +36,8 @@ export function ShelfStrip({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 /** Bottle photo with the horizontal edge fade (transparent, opaque 14%-86%, transparent). Empty = 38% and desaturated. */
-export function BottlePhoto({ source, height, empty, style }: { source: ImageSource | number | string | null; height: number; empty?: boolean; style?: StyleProp<ViewStyle> }) {
+/** `fallback` shows while a web photo loads and stays if it can't load (offline). `children` lie over the photo, inside the edge fade. */
+export function BottlePhoto({ source, height, empty, style, fallback, children }: { source: ImageSource | number | string | null; height: number; empty?: boolean; style?: StyleProp<ViewStyle>; fallback?: number | null; children?: ReactNode }) {
   return (
     <MaskedView
       style={[{ height, width: '100%' }, style]}
@@ -54,11 +55,14 @@ export function BottlePhoto({ source, height, empty, style }: { source: ImageSou
           source={source}
           contentFit="contain"
           contentPosition="bottom"
+          placeholder={fallback ?? undefined}
+          placeholderContentFit="contain"
           style={[StyleSheet.absoluteFill, empty && styles.empty]}
           transition={150}
           accessible={false}
         />
       ) : null}
+      {children}
     </MaskedView>
   );
 }
