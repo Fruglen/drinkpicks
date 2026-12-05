@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Uploads the newest local archive to App Store Connect (TestFlight) with your Xcode Apple ID.
+# Uploads the newest local archive to App Store Connect (TestFlight).
+# Uses the App Store Connect API key in app/.env.local if set, else your Xcode Apple ID.
 # Run it yourself. It never submits for App Store review.
 set -euo pipefail
 # CocoaPods needs a UTF-8 locale (it fails with Encoding::CompatibilityError otherwise).
@@ -16,11 +17,19 @@ OPTS=build/ExportOptions.plist
 cp tools/ExportOptions.plist "$OPTS"
 /usr/libexec/PlistBuddy -c "Set :teamID $APPLE_TEAM_ID" "$OPTS"
 
+# Use an App Store Connect API key when app/.env.local has one (skips Xcode's Apple ID sign-in).
+AUTH=()
+if [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ] && [ -f "${ASC_KEY_PATH:-}" ]; then
+  AUTH=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+  echo "Using the App Store Connect API key."
+fi
+
 xcodebuild -exportArchive \
   -archivePath "$ARCHIVE" \
   -exportOptionsPlist "$OPTS" \
   -exportPath build/export \
-  -allowProvisioningUpdates
+  -allowProvisioningUpdates \
+  ${AUTH[@]+"${AUTH[@]}"}
 
 echo ""
 echo "Uploaded $ARCHIVE to App Store Connect."
