@@ -17,6 +17,8 @@ const reasonLabel = (id: string) => REPORT_REASONS.find((r) => r.id === id)?.lab
  * Review reports. Only the app owner's account can open this (the server checks every call).
  * Apple asks that reports are acted on within 24 hours (Guideline 1.2).
  */
+const KIND_LABEL = { user: 'Host', list: 'Shared list', invite: 'Party invite', guest: 'Guest on an invite' } as const;
+
 export default function AdminReports() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [rows, setRows] = useState<OpenReport[] | null>(null);
@@ -53,8 +55,13 @@ export default function AdminReports() {
   }
 
   function confirmHide(r: OpenReport) {
-    const what = r.target_kind === 'user' ? `every public list by ${r.host_name || 'this host'}` : `"${r.title}"`;
-    Alert.alert('Hide this?', `This hides ${what} from everyone. The host can still see it in their app.`, [
+    const body =
+      r.target_kind === 'invite'
+        ? `This turns off the link to "${r.title}". Guests see that the invite is closed.`
+        : r.target_kind === 'guest'
+          ? `This blocks ${r.title.replace(/^Guest: /, '')} from the invite. They can't answer again from that phone.`
+          : `This hides ${r.target_kind === 'user' ? `every public list by ${r.host_name || 'this host'}` : `"${r.title}"`} from everyone. The host can still see it in their app.`;
+    Alert.alert('Hide this?', body, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Hide', style: 'destructive', onPress: () => void act(r, 'hide') },
     ]);
@@ -86,7 +93,7 @@ export default function AdminReports() {
           <View style={{ gap: 4 }}>
             <Text variant="h3">{r.title}</Text>
             <Text variant="caption">
-              {[r.target_kind === 'user' ? 'Host' : 'Shared list', r.host_name ? `by ${r.host_name}` : null, r.hidden ? 'Hidden now' : 'Showing now'].filter(Boolean).join(' · ')}
+              {[KIND_LABEL[r.target_kind], r.host_name ? `by ${r.host_name}` : null, r.hidden ? 'Hidden now' : 'Showing now'].filter(Boolean).join(' · ')}
             </Text>
             <Text variant="body" style={{ color: colors.wineRose }}>
               {plural(r.reports, 'report')}: {r.reasons.map(reasonLabel).join(', ')}

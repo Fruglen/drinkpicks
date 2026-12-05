@@ -176,7 +176,7 @@ export async function unblockUser(userId: string): Promise<void> {
 // The server checks the admin list on every call. Hiding the Settings row is only for looks.
 
 export type OpenReport = {
-  target_kind: 'list' | 'user';
+  target_kind: 'list' | 'user' | 'invite' | 'guest';
   target_id: string;
   reports: number;
   reasons: ReportReason[];
