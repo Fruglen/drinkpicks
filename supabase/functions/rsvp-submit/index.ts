@@ -1,16 +1,23 @@
 // rsvp-submit: every change a guest makes on an invite. No login.
 // POST { token, voter_key, action, edit_token?, ... }
-//   answer        { name, answer, plus_ones?, bringing?, suggestion?, note?, push_token? }  -> { edit_token? }
-//                 First answer: the server makes an edit token and returns it once. Later: send it to change the answer.
-//   vote_drink    { item_id, on }        one vote per device per drink
+//   answer        { name, answer, plus_ones?, kids?, bringing?, suggestion?, note?, email?, push_token? }  -> { edit_token? }
+//                 First answer: the server makes an edit token and returns it once. Later: send it (or the
+//                 personal link code as personal) to change the answer. With Approve guests on, a new answer waits.
+//   leave         {}                     takes the guest off the invite, with their claims and votes
+//   profile       { display_name?, avatar: 'start' | 'done' | 'remove', path? }  the name and photo other guests see
+//   album_request {}                     asks the host for album access (album set to chosen guests)
 //   vote_activity { activity_id | null } one activity per device
-//   vote_poll     { poll_id, option | null }
+//   vote_poll     { poll_id, option, on } multiple choice adds or removes; single choice replaces
 //   photo_url     { edit_token }         a one-time upload URL for the shared album (Going only, once it opens)
 //   photo_done    { edit_token, path }   records the photo after the upload
 // Texas: there is no money in here. Chip in links straight to the host's Venmo, Cash App or Zelle, for extras only.
 import {
+  albumAccess,
   albumOpen,
   BUCKET,
+  closedReason,
+  confirmedEmail,
+  currentGuest,
   db,
   inviteByToken,
   json,
@@ -18,7 +25,6 @@ import {
   newEditToken,
   preflight,
   pushTo,
-  rsvpByEditToken,
   sha256,
   shortName,
   underInviteLimit,
@@ -54,8 +60,12 @@ Deno.serve(async (req) => {
   switch (b.action) {
     case 'answer':
       return answer(inv, voter, b);
-    case 'vote_drink':
-      return voteDrink(inv, voter, b);
+    case 'leave':
+      return leave(inv, b);
+    case 'profile':
+      return profile(inv, b);
+    case 'album_request':
+      return albumRequest(inv, b);
     case 'vote_activity':
       return voteActivity(inv, voter, b);
     case 'vote_poll':
@@ -70,49 +80,102 @@ Deno.serve(async (req) => {
 });
 
 async function answer(inv: InviteRow, voter: string, b: Body) {
+  const closed = closedReason(inv);
+  if (closed) return json({ error: closed }, 403);
   const name = text(b.name, 60);
   const ans = ANSWERS.find((a) => a === b.answer);
   if (!name) return json({ error: 'Add your name.' }, 400);
-  if (!ans) return json({ error: 'Pick Going, Maybe or Can’t go.' }, 400);
+  if (!ans) return json({ error: 'Pick Going, Maybe or Not going.' }, 400);
+  const email = text(b.email, 200);
+  const out = ans === 'cant';
   const row = {
     name,
     answer: ans,
-    plus_ones: ans === 'cant' ? 0 : Math.min(inv.plus_ones, Math.max(0, Number(b.plus_ones) || 0)),
-    bringing: ans === 'cant' ? 'none' : BRINGING.find((x) => x === b.bringing) ?? 'none',
+    plus_ones: out ? 0 : Math.min(inv.extra_guests_max, Math.max(0, Math.floor(Number(b.plus_ones) || 0))),
+    kids: out || !inv.ask_kids ? 0 : Math.min(20, Math.max(0, Math.floor(Number(b.kids) || 0))),
+    bringing: out ? 'none' : BRINGING.find((x) => x === b.bringing) ?? 'none',
     suggestion: text(b.suggestion, 80) || null,
     note: text(b.note, 200) || null,
+    email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null,
     push_token: typeof b.push_token === 'string' && b.push_token.length <= 200 ? b.push_token : null,
   };
 
-  const mine = await rsvpByEditToken(inv.id, b.edit_token);
+  const mine = await currentGuest(inv.id, b);
   if (mine) {
-    const { error } = await db.from('invite_rsvps').update(row).eq('id', mine.id);
+    if (mine.approval === 'denied') return json({ error: 'The host can’t take more guests on this invite.' }, 403);
+    const { error } = await db.from('invite_rsvps').update({ ...row, host_changed_at: null }).eq('id', mine.id);
     if (error) return json({ error: 'Could not save. Try again.' }, 500);
-    if (mine.answer !== ans) await pushTo(inv.host_push_token, inv.title, `${shortName(name)} changed to ${label(ans)}`, { invite: inv.id });
+    if (mine.answer !== ans) await pushTo(inv.host_push_token, inv.title, `${shortName(name)}: ${label(ans)}`, { invite: inv.id });
+    // A guest who said Not going gives their bottles back, so someone else can claim them.
+    if (out) await db.from('registry_claims').delete().eq('invite_id', inv.id).eq('voter_key', mine.voter_key);
     return json({ ok: true });
   }
 
+  // Confirm guest email: a new answer on the shared link needs the confirmed email.
+  const confirmed = await confirmedEmail(b.email_jwt);
+  if (inv.confirm_guest_email && !confirmed) return json({ error: 'Confirm your email first.', need_email: true }, 403);
   const taken = await db.from('invite_rsvps').select('id').eq('invite_id', inv.id).eq('voter_key', voter).maybeSingle();
   if (taken.data) return json({ error: 'This phone already answered. Open the invite from the same browser to change it.' }, 409);
   const editToken = newEditToken();
-  const { error } = await db.from('invite_rsvps').insert({ ...row, invite_id: inv.id, voter_key: voter, edit_token_hash: await sha256(editToken) });
+  const approval = inv.approve_guests ? 'pending' : 'approved';
+  const { error } = await db.from('invite_rsvps').insert({ ...row, ...(confirmed ? { email: confirmed, email_confirmed: true } : {}), approval, invite_id: inv.id, voter_key: voter, edit_token_hash: await sha256(editToken) });
   if (error) return json({ error: 'Could not save. Try again.' }, 500);
-  await pushTo(inv.host_push_token, inv.title, `${shortName(name)}: ${label(ans)}`, { invite: inv.id });
-  return json({ ok: true, edit_token: editToken });
+  await pushTo(inv.host_push_token, inv.title, approval === 'pending' ? `${shortName(name)} asks to come` : `${shortName(name)}: ${label(ans)}`, { invite: inv.id });
+  return json({ ok: true, edit_token: editToken, approval });
 }
 
-const label = (a: string) => (a === 'going' ? 'Going' : a === 'maybe' ? 'Maybe' : 'Can’t go');
-
-async function voteDrink(inv: InviteRow, voter: string, b: Body) {
-  if (!inv.show_drinks || !inv.party_id) return json({ error: 'No drink list on this invite' }, 400);
-  if (typeof b.item_id !== 'string' || !UUID_RE.test(b.item_id)) return json({ error: 'Bad drink' }, 400);
-  const item = await db.from('shared_party_item').select('id').eq('id', b.item_id).eq('party_id', inv.party_id).maybeSingle();
-  if (!item.data) return json({ error: 'That drink is not on this list' }, 404);
-  const res = b.on
-    ? await db.from('invite_drink_votes').upsert({ invite_id: inv.id, item_id: b.item_id, voter_key: voter }, { onConflict: 'item_id,voter_key', ignoreDuplicates: true })
-    : await db.from('invite_drink_votes').delete().eq('item_id', b.item_id).eq('voter_key', voter);
-  return res.error ? json({ error: 'Could not save the vote' }, 500) : json({ ok: true });
+async function leave(inv: InviteRow, b: Body) {
+  const me = await currentGuest(inv.id, b);
+  if (!me) return json({ error: 'You are not on this invite.' }, 404);
+  await Promise.all([
+    db.from('registry_claims').delete().eq('invite_id', inv.id).eq('voter_key', me.voter_key),
+    db.from('registry_votes').delete().eq('invite_id', inv.id).eq('voter_key', me.voter_key),
+    db.from('invite_activity_votes').delete().eq('invite_id', inv.id).eq('voter_key', me.voter_key),
+  ]);
+  if (me.avatar_path) await db.storage.from(BUCKET).remove([me.avatar_path]);
+  const { error } = await db.from('invite_rsvps').delete().eq('id', me.id);
+  if (error) return json({ error: 'Could not leave. Try again.' }, 500);
+  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} left the invite`, { invite: inv.id });
+  return json({ ok: true });
 }
+
+async function profile(inv: InviteRow, b: Body) {
+  const me = await currentGuest(inv.id, b);
+  if (!me || me.answer === 'invited') return json({ error: 'Answer the invite first.' }, 403);
+  if (typeof b.display_name === 'string') {
+    await db.from('invite_rsvps').update({ display_name: text(b.display_name, 60) || null }).eq('id', me.id);
+  }
+  if (b.avatar === 'start') {
+    const path = `${inv.id}/avatar-${crypto.randomUUID()}.jpg`;
+    const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(path);
+    if (error || !data) return json({ error: 'Could not start the upload' }, 500);
+    return json({ path, upload_url: data.signedUrl, token: data.token });
+  }
+  if (b.avatar === 'done') {
+    const path = typeof b.path === 'string' ? b.path : '';
+    if (!new RegExp(`^${inv.id}/avatar-[0-9a-f-]{36}\\.jpg$`).test(path)) return json({ error: 'Bad photo' }, 400);
+    const file = path.split('/')[1];
+    const listed = await db.storage.from(BUCKET).list(inv.id, { search: file, limit: 1 });
+    if (!listed.data?.some((f) => f.name === file)) return json({ error: 'The photo did not upload. Try again.' }, 400);
+    if (me.avatar_path) await db.storage.from(BUCKET).remove([me.avatar_path]);
+    await db.from('invite_rsvps').update({ avatar_path: path }).eq('id', me.id);
+  }
+  if (b.avatar === 'remove' && me.avatar_path) {
+    await db.storage.from(BUCKET).remove([me.avatar_path]);
+    await db.from('invite_rsvps').update({ avatar_path: null }).eq('id', me.id);
+  }
+  return json({ ok: true });
+}
+
+async function albumRequest(inv: InviteRow, b: Body) {
+  const me = await currentGuest(inv.id, b);
+  if (!me || me.answer !== 'going') return json({ error: 'Answer Going to ask for the album.' }, 403);
+  await db.from('invite_rsvps').update({ album_request: true }).eq('id', me.id);
+  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} asks to join the album`, { invite: inv.id });
+  return json({ ok: true });
+}
+
+const label = (a: string) => (a === 'going' ? 'Going' : a === 'maybe' ? 'Maybe' : 'Not going');
 
 async function voteActivity(inv: InviteRow, voter: string, b: Body) {
   if (b.activity_id === null) {
@@ -130,21 +193,27 @@ async function voteActivity(inv: InviteRow, voter: string, b: Body) {
 
 async function votePoll(inv: InviteRow, voter: string, b: Body) {
   if (typeof b.poll_id !== 'string' || !UUID_RE.test(b.poll_id)) return json({ error: 'Bad poll' }, 400);
-  const poll = await db.from('invite_polls').select('id,options').eq('id', b.poll_id).eq('invite_id', inv.id).maybeSingle();
+  const poll = await db.from('invite_polls').select('id,options,allow_multiple,closes_at').eq('id', b.poll_id).eq('invite_id', inv.id).maybeSingle();
   if (!poll.data) return json({ error: 'That poll is not on this invite' }, 404);
+  if (poll.data.closes_at && Date.parse(poll.data.closes_at) <= Date.now()) return json({ error: 'This poll is closed.' }, 403);
   if (b.option === null) {
     await db.from('invite_poll_votes').delete().eq('poll_id', b.poll_id).eq('voter_key', voter);
     return json({ ok: true });
   }
   const option = Number(b.option);
   if (!Number.isInteger(option) || option < 0 || option >= (poll.data.options as string[]).length) return json({ error: 'Bad choice' }, 400);
-  const { error } = await db.from('invite_poll_votes').upsert({ poll_id: b.poll_id, voter_key: voter, option }, { onConflict: 'poll_id,voter_key' });
+  if (b.on === false) {
+    await db.from('invite_poll_votes').delete().eq('poll_id', b.poll_id).eq('voter_key', voter).eq('option', option);
+    return json({ ok: true });
+  }
+  if (!poll.data.allow_multiple) await db.from('invite_poll_votes').delete().eq('poll_id', b.poll_id).eq('voter_key', voter);
+  const { error } = await db.from('invite_poll_votes').upsert({ poll_id: b.poll_id, voter_key: voter, option }, { onConflict: 'poll_id,voter_key,option', ignoreDuplicates: true });
   return error ? json({ error: 'Could not save the vote' }, 500) : json({ ok: true });
 }
 
 async function guestForAlbum(inv: InviteRow, b: Body) {
-  const me = await rsvpByEditToken(inv.id, b.edit_token);
-  if (!me || me.answer !== 'going') return { err: json({ error: 'Answer Going to add photos.' }, 403) };
+  const me = await currentGuest(inv.id, b);
+  if (!me || !albumAccess(inv, me)) return { err: json({ error: 'Answer Going to add photos.' }, 403) };
   if (!albumOpen(inv)) return { err: json({ error: 'The album opens on the day of the party.' }, 403) };
   return { me };
 }

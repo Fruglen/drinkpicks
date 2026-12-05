@@ -51,3 +51,16 @@ test('every place that opens a store says Drinkpicks never sells alcohol', () =>
   const party = readFileSync(join(__dirname, '..', 'src', 'lib', 'party.ts'), 'utf8');
   expect(party).toMatch(/GIFT_NOTE = 'You pay the store, not Drinkpicks/);
 });
+
+test('guest invite web page: registry claims happen in the app, stores are linked, never a price', () => {
+  const dir = join(__dirname, '..', '..', 'docs', 'i');
+  const html = readFileSync(join(dir, 'index.html'), 'utf8');
+  const js = readFileSync(join(dir, 'app.js'), 'utf8');
+  expect(html).toContain('Claim it in Drinkpicks');
+  expect(html).toContain('Drinkpicks never sells alcohol');
+  expect(html).toContain('You pay the store, not Drinkpicks');
+  // The web page never claims a bottle itself; the claim sheet sends the guest to the app.
+  expect(js).not.toMatch(/reg\('claim'/);
+  expect(js).toContain("'?claim='");
+  expect(html + js).not.toMatch(/\$\d+(\.\d\d)? (a bottle|per bottle)|add to cart|checkout/i);
+});

@@ -63,30 +63,59 @@ export type InviteRow = {
   owner: string;
   party_id: string | null;
   link_enabled: boolean;
+  status: 'draft' | 'active' | 'canceled';
   title: string;
+  title_style: 'classic' | 'modern' | 'wide';
   host_name: string;
   starts_at: string;
   ends_at: string | null;
+  all_day: boolean;
+  time_zone: string;
   place_name: string;
+  place_label: string | null;
   address: string | null;
   description: string;
-  cover_kind: 'party' | 'bar' | 'classic' | 'upload';
+  cover_kind: 'party' | 'bar' | 'classic' | 'upload' | 'color' | 'emoji';
+  cover_value: string | null;
   cover_path: string | null;
+  cover_alt: string | null;
+  hide_cover_preview: boolean;
   show_drinks: boolean;
+  registry_on: boolean;
   chip_in: { label: string; amount: number; app: string; handle: string }[];
+  chip_in_links: { app: string; handle: string }[];
   album_on: boolean;
+  album_access: 'going' | 'chosen';
   playlist_url: string | null;
   playlist_title: string | null;
+  playlist_collab: boolean;
   plus_ones: number;
+  extra_guests_max: number;
+  ask_kids: boolean;
+  approve_guests: boolean;
+  show_guest_list: boolean;
+  show_invited_before_reply: boolean;
+  replies_paused: boolean;
+  confirm_guest_email: boolean;
+  lat: number | null;
+  lon: number | null;
+  geo_query: string | null;
   host_push_token: string | null;
 };
 
-/** The invite for a token, or null if the token is wrong or the host turned the link off. */
+/** The invite for a token, or null if the token is wrong, the link is off or it is still a draft. Canceled invites still open. */
 export async function inviteByToken(token: unknown): Promise<InviteRow | null> {
   if (typeof token !== 'string' || !TOKEN_RE.test(token)) return null;
   const { data } = await db.from('invites').select('*').eq('share_token', token).maybeSingle();
-  if (!data || !data.link_enabled) return null;
+  if (!data || !data.link_enabled || data.status === 'draft') return null;
   return data as InviteRow;
+}
+
+/** Why a guest can't change anything right now, or null when they can. */
+export function closedReason(inv: Pick<InviteRow, 'status' | 'replies_paused' | 'host_name'>): string | null {
+  if (inv.status === 'canceled') return 'This party was canceled.';
+  if (inv.replies_paused) return `${inv.host_name || 'The host'} paused replies for now.`;
+  return null;
 }
 
 export type RsvpRow = {
@@ -94,23 +123,54 @@ export type RsvpRow = {
   invite_id: string;
   voter_key: string;
   name: string;
-  answer: 'going' | 'maybe' | 'cant';
+  display_name: string | null;
+  answer: 'going' | 'maybe' | 'cant' | 'invited';
+  approval: 'approved' | 'pending' | 'denied';
   plus_ones: number;
+  kids: number;
   bringing: string;
   suggestion: string | null;
   note: string | null;
+  email: string | null;
+  avatar_path: string | null;
+  can_invite_others: boolean;
+  added_by_host: boolean;
+  host_changed_at: string | null;
+  album_request: boolean;
+  album_allowed: boolean;
+  personal_code: string | null;
 };
+
+const RSVP_COLS =
+  'id,invite_id,voter_key,name,display_name,answer,approval,plus_ones,kids,bringing,suggestion,note,email,avatar_path,can_invite_others,added_by_host,host_changed_at,album_request,album_allowed,personal_code';
+export const PERSONAL_RE = /^[A-Za-z0-9_-]{20,40}$/;
 
 export async function rsvpByEditToken(inviteId: string, editToken: unknown): Promise<RsvpRow | null> {
   if (typeof editToken !== 'string' || !EDIT_RE.test(editToken)) return null;
-  const { data } = await db
-    .from('invite_rsvps')
-    .select('id,invite_id,voter_key,name,answer,plus_ones,bringing,suggestion,note')
-    .eq('invite_id', inviteId)
-    .eq('edit_token_hash', await sha256(editToken))
-    .maybeSingle();
+  const { data } = await db.from('invite_rsvps').select(RSVP_COLS).eq('invite_id', inviteId).eq('edit_token_hash', await sha256(editToken)).maybeSingle();
   return (data as RsvpRow) ?? null;
 }
+
+/** The guest a personal link (?g=…) belongs to. */
+export async function rsvpByPersonalCode(inviteId: string, code: unknown): Promise<RsvpRow | null> {
+  if (typeof code !== 'string' || !PERSONAL_RE.test(code)) return null;
+  const { data } = await db.from('invite_rsvps').select(RSVP_COLS).eq('invite_id', inviteId).eq('personal_code', code).maybeSingle();
+  return (data as RsvpRow) ?? null;
+}
+
+/** The guest making this call: their edit token first, else their personal link. */
+export async function currentGuest(inviteId: string, b: { edit_token?: unknown; personal?: unknown }): Promise<RsvpRow | null> {
+  return (await rsvpByEditToken(inviteId, b.edit_token)) ?? (await rsvpByPersonalCode(inviteId, b.personal));
+}
+
+/** Can this guest see and add to the shared album? */
+export function albumAccess(inv: Pick<InviteRow, 'album_on' | 'album_access'>, me: Pick<RsvpRow, 'answer' | 'approval' | 'album_allowed'> | null): boolean {
+  if (!inv.album_on || !me || me.answer !== 'going' || me.approval !== 'approved') return false;
+  return inv.album_access === 'going' || me.album_allowed;
+}
+
+/** The name other guests see. */
+export const shownName = (r: Pick<RsvpRow, 'name' | 'display_name'>) => r.display_name?.trim() || shortName(r.name);
 
 /** The shared album opens two hours before the party starts. */
 export function albumOpen(inv: Pick<InviteRow, 'album_on' | 'starts_at'>, now = Date.now()): boolean {
@@ -140,4 +200,14 @@ export async function pushTo(token: string | null | undefined, title: string, bo
   } catch {
     // A missed push is fine: the host sees the answer in the app.
   }
+}
+
+/**
+ * With Confirm guest email on, a guest on the shared link must show a Supabase session from the email code.
+ * Returns the confirmed email, or null. Guests on a personal link, or who already answered, don't need it.
+ */
+export async function confirmedEmail(jwt: unknown): Promise<string | null> {
+  if (typeof jwt !== 'string' || jwt.length < 20 || jwt.length > 4000) return null;
+  const { data } = await db.auth.getUser(jwt);
+  return data.user?.email_confirmed_at && data.user.email ? data.user.email.toLowerCase() : null;
 }

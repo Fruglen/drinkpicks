@@ -20,28 +20,59 @@
 
 <section id="msg" class="wrap" hidden><p class="over">Drinkpicks invite</p><h1 id="msg-title">Loading the invite…</h1><p class="muted" id="msg-body"></p></section>
 
+<section id="verify" class="wrap" hidden>
+  <p class="over">You're invited</p>
+  <h1 class="serif" id="verify-title"></h1>
+  <p class="muted" id="verify-why"></p>
+  <form id="verify-email-form" novalidate>
+    <label class="lbl" for="verify-email">Your email</label>
+    <input id="verify-email" type="email" autocomplete="email" maxlength="200" required>
+    <p class="small">We'll send a 6-digit code. It also lets you get the host's notes.</p>
+    <button class="btn wide" type="submit" id="verify-send">Send my code</button>
+  </form>
+  <form id="verify-code-form" novalidate hidden>
+    <label class="lbl" for="verify-code" id="verify-code-label">Enter the code</label>
+    <input id="verify-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+    <button class="btn wide" type="submit" id="verify-go">See the invite</button>
+    <button class="link" type="button" id="verify-again">Send a new code</button>
+  </form>
+  <p class="err" id="verify-err" role="alert"></p>
+  <p class="small">Got a personal link from the host? Then you skip this step.</p>
+</section>
+
 <div id="page" hidden>
+  <p class="banner" id="status-banner" role="status" hidden></p>
   <header class="cover" id="cover">
     <img id="cover-img" alt="" decoding="async">
+    <div class="cover-emoji" id="cover-emoji" aria-hidden="true" hidden></div>
     <div class="cover-fade"></div>
     <div class="cover-text">
       <p class="over" id="host-line"></p>
       <h1 class="serif" id="title"></h1>
       <p class="when" id="when"></p>
       <p class="where" id="where"></p>
+      <p class="forecast" id="forecast" hidden></p>
     </div>
   </header>
 
   <main class="wrap">
+    <p class="card notice" id="changed" role="status" hidden></p>
     <section class="card done" id="done" tabindex="-1" hidden>
-      <p class="over" id="done-over">Your answer</p>
+      <div class="me-row"><span class="face me" id="me-face" aria-hidden="true"></span><p class="over" id="done-over">Your answer</p></div>
       <h2 class="serif" id="done-title"></h2>
       <p class="muted" id="done-body"></p>
       <div id="addr-box" hidden>
         <p class="addr" id="addr"></p>
+        <a class="map" id="map" target="_blank" rel="noopener" hidden><span class="map-tiles" id="map-tiles"></span><span class="pin" aria-hidden="true"></span><span class="credit">© OpenStreetMap</span></a>
         <p class="row"><a class="btn" id="directions" target="_blank" rel="noopener">Directions</a> <button class="btn ghost" id="calendar">Add to calendar</button></p>
       </div>
-      <p><button class="link" id="change">Change my answer</button></p>
+      <p class="row"><button class="link" id="change">Change my answer</button> <button class="link" id="profile-open">Your name and photo</button> <button class="link" id="invite-others" hidden>Invite someone</button></p>
+      <div id="profile" hidden>
+        <label class="lbl" for="display-name">Name other guests see</label>
+        <input id="display-name" maxlength="60" autocomplete="nickname">
+        <p class="row"><label class="btn ghost">Choose a photo<input type="file" id="avatar-file" accept="image/*" hidden></label> <button class="link" id="avatar-remove" hidden>Remove photo</button></p>
+        <p class="row"><button class="btn" id="profile-save">Save</button></p>
+      </div>
       <div class="app-mini">
         <p class="small">See this invite and plan your own parties in the Drinkpicks app.</p>
         <p class="row"><a class="btn ghost" id="get-app-2" target="_blank" rel="noopener">Download Drinkpicks</a> <a class="link" id="open-app-2">Open in Drinkpicks</a></p>
@@ -51,28 +82,41 @@
     <section class="people" id="people">
       <div class="faces" id="faces" aria-hidden="true"></div>
       <p class="muted" id="counts"></p>
+      <button class="link" id="guests-open" hidden>See who's coming</button>
+      <div class="card list" id="guest-list" hidden></div>
     </section>
 
     <p class="desc" id="desc" hidden></p>
     <p class="small" id="addr-hint" hidden>The address shows after you answer Going or Maybe.</p>
 
-    <section id="updates" hidden><h2>From the host</h2><div id="update-list"></div></section>
+    <section id="updates" hidden><h2>Notes</h2><div id="update-list"></div></section>
 
     <section id="drinks-sec" hidden>
-      <h2>Drinks</h2>
+      <p class="over">Drink registry</p>
+      <h2 id="reg-title">Help stock the bar</h2>
       <div class="card" id="age">
         <p><strong>Are you 21 or older?</strong></p>
         <p class="small">The drink list is only for adults 21 and older. You can answer the invite either way.</p>
         <p class="row"><button class="btn" id="age-yes">Yes, I'm 21 or older</button> <button class="btn ghost" id="age-no">No</button></p>
       </div>
       <p class="small" id="under" hidden>The drink list is only for adults 21 and older.</p>
-      <div class="card list" id="drinks" hidden></div>
-      <p class="small" id="drinks-hint" hidden>Tap ♡ to vote for the drinks you want. The host sees the votes.</p>
+      <div id="registry" hidden>
+        <div class="progress" role="progressbar" aria-labelledby="reg-count" id="reg-bar"><span id="reg-fill"></span></div>
+        <p class="muted" id="reg-count"></p>
+        <p class="small" id="reg-hint"></p>
+        <div class="card list" id="drinks"></div>
+        <p class="small">You pay the store, not Drinkpicks. Pick up, or get delivery where the store offers it. Bring your 21+ ID. Drinkpicks never sells alcohol.</p>
+        <h3 id="ideas-title">Ideas from guests</h3>
+        <div class="card list" id="ideas"></div>
+        <form class="suggest" id="suggest-form"><label class="lbl" for="idea">Suggest a drink</label><span class="row"><input id="idea" maxlength="80" placeholder="Like Topo Chico or a cider"><button class="btn" type="submit">Add</button></span></form>
+        <p class="small">Tap ♡ to vote for the drinks you want. The host sees the votes.</p>
+      </div>
     </section>
 
     <section id="chip-sec" hidden>
       <h2>Chip in for extras</h2>
       <div class="card list" id="chips"></div>
+      <div class="row" id="chip-links"></div>
       <p class="small">For things like ice, cups and food. Never for drinks. You pay the host in your own app.</p>
     </section>
 
@@ -87,6 +131,7 @@
       <p class="small" id="album-note"></p>
       <div class="grid" id="album"></div>
       <label class="btn ghost" id="album-add" hidden>Add photos<input type="file" id="album-file" accept="image/*" multiple hidden></label>
+      <button class="btn ghost" id="album-ask" hidden>Ask to join the album</button>
     </section>
 
     <section id="links-sec" hidden><h2>Links</h2><div id="links"></div></section>
@@ -106,10 +151,11 @@
     </footer>
   </main>
 
+  <button class="need-bar" id="need-bar" hidden><span id="need-text"></span><strong>Claim one</strong></button>
   <nav class="answer-bar" id="answer-bar" aria-label="Your answer">
     <button class="ans" data-a="going">Going</button>
     <button class="ans" data-a="maybe">Maybe</button>
-    <button class="ans" data-a="cant">Can't go</button>
+    <button class="ans" data-a="cant">Not going</button>
   </nav>
 </div>
 
@@ -120,31 +166,48 @@
     <div class="seg" id="seg" role="radiogroup" aria-label="Answer">
       <button type="button" role="radio" data-a="going">Going</button>
       <button type="button" role="radio" data-a="maybe">Maybe</button>
-      <button type="button" role="radio" data-a="cant">Can't go</button>
+      <button type="button" role="radio" data-a="cant">Not going</button>
     </div>
     <label class="lbl" for="name">Your name</label>
     <input id="name" maxlength="60" autocomplete="name" placeholder="First and last name" required>
     <div id="more">
       <div id="plus-row" class="stepper" hidden>
-        <span>Bringing a plus-one?</span>
-        <span class="row"><button type="button" class="step" id="plus-minus" aria-label="No plus-one">−</button><output id="plus">0</output><button type="button" class="step" id="plus-plus" aria-label="Add a plus-one">+</button></span>
+        <span id="plus-label">Bringing guests?</span>
+        <span class="row"><button type="button" class="step" id="plus-minus" aria-label="One guest fewer">−</button><output id="plus">0</output><button type="button" class="step" id="plus-plus" aria-label="One guest more">+</button></span>
+      </div>
+      <div id="kids-row" class="stepper" hidden>
+        <span>How many kids?</span>
+        <span class="row"><button type="button" class="step" id="kids-minus" aria-label="One kid fewer">−</button><output id="kids">0</output><button type="button" class="step" id="kids-plus" aria-label="One kid more">+</button></span>
       </div>
       <p class="lbl">Bringing anything?</p>
       <div class="chips" id="bring" role="radiogroup" aria-label="Bringing">
         <button type="button" role="radio" data-b="none">Just me</button>
-        <button type="button" role="radio" data-b="bottle">A bottle</button>
         <button type="button" role="radio" data-b="mixers">Mixers</button>
         <button type="button" role="radio" data-b="ice">Ice and cups</button>
       </div>
-      <label class="lbl" for="suggest">Suggest a drink (optional)</label>
-      <input id="suggest" maxlength="80" placeholder="Like Topo Chico or a cider">
     </div>
-    <label class="lbl" for="note">Note for the host (optional)</label>
-    <input id="note" maxlength="200">
+    <label class="lbl" for="note">Note (optional). Everyone on the invite can see it.</label>
+    <input id="note" maxlength="200" placeholder="Can't wait!">
+    <label class="lbl" for="email">Email for notes from the host (optional)</label>
+    <input id="email" type="email" maxlength="200" autocomplete="email">
     <p class="err" id="err" role="alert"></p>
     <button class="btn wide" id="send" type="submit">Send my answer</button>
     <button class="btn ghost wide" id="cancel" type="button">Cancel</button>
+    <button class="link wide" id="leave" type="button" hidden>Leave this invite</button>
   </form>
+</div>
+
+<div class="sheet-back" id="claim-sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="claim-title">
+    <div class="grab" aria-hidden="true"></div>
+    <p class="over" id="claim-over">Drink registry</p>
+    <h2 class="serif" id="claim-title">Claim it in Drinkpicks</h2>
+    <p class="muted" id="claim-body"></p>
+    <a class="btn wide" id="claim-get" target="_blank" rel="noopener">Download Drinkpicks</a>
+    <a class="btn ghost wide" id="claim-open">Already have it? Open in Drinkpicks</a>
+    <button class="link wide plain" id="claim-later" type="button">Not now, you can still answer here</button>
+    <p class="small">Free. The app holds your bottle, shows the store links and reminds you before the party.</p>
+  </div>
 </div>
 
 <script src="../p/config.js"></script>
