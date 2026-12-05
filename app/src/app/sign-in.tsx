@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
 import { Field } from '@/design/components/Field';
+import { GoogleButton } from '@/design/components/GoogleButton';
 import { Segmented } from '@/design/components/Segmented';
 import { BackLink, Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
@@ -13,7 +14,6 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { successHaptic, warnHaptic } from '@/lib/feel';
 import { authErrorText, EMAIL_RE, googleSignInOn, isSupabaseOn, MIN_PASSWORD, signInWithApple, signInWithGoogle, supabase } from '@/lib/supabase';
-import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import { providerErrorText } from '@/lib/sign-in-errors';
 import { useStore } from '@/state/store';
 
@@ -28,6 +28,11 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [noteDetail, setNoteDetail] = useState<string | null>(null);
+  // Apple and Google errors show under their buttons, email errors under the form: next to what was tapped.
+  const [noteAt, setNoteAt] = useState<'social' | 'email'>('email');
+  useEffect(() => {
+    if (note) AccessibilityInfo.announceForAccessibility(note);
+  }, [note]);
 
   const valid = EMAIL_RE.test(email.trim()) && password.length >= MIN_PASSWORD;
   const [appleOk, setAppleOk] = useState(false);
@@ -47,6 +52,7 @@ export default function SignIn() {
     } catch (e) {
       warnHaptic();
       const err = providerErrorText('Google', e);
+      setNoteAt('social');
       setNote(err.text);
       setNoteDetail(err.detail);
     }
@@ -64,6 +70,7 @@ export default function SignIn() {
     } catch (e) {
       warnHaptic();
       const err = providerErrorText('Apple', e);
+      setNoteAt('social');
       setNote(err.text);
       setNoteDetail(err.detail);
     }
@@ -87,6 +94,7 @@ export default function SignIn() {
         const { data, error } = await sb.auth.signUp({ ...creds, options: { emailRedirectTo: 'drinkpicks://sign-in' } });
         if (error) throw error;
         if (!data.session) {
+          setNoteAt('email');
           setNote('Check your email and tap the link to confirm. Then come back here and sign in.');
           setMode('signin');
           return;
@@ -100,11 +108,25 @@ export default function SignIn() {
       await enterApp(creds.email.split('@')[0]);
     } catch (e) {
       warnHaptic();
+      setNoteAt('email');
       setNote(authErrorText(e instanceof Error ? e.message : String(e)));
     } finally {
       setBusy(false);
     }
   }
+
+  const noteBox = (
+    <View style={styles.note} accessibilityLiveRegion="polite">
+      <Text variant="body" style={{ color: colors.wineRose }}>
+        {note}
+      </Text>
+      {noteDetail ? (
+        <Text variant="caption" selectable>
+          {noteDetail}
+        </Text>
+      ) : null}
+    </View>
+  );
 
   if (!isSupabaseOn()) {
     return (
@@ -140,14 +162,9 @@ export default function SignIn() {
         />
       ) : null}
       {googleSignInOn ? (
-        <GoogleSigninButton
-          size={GoogleSigninButton.Size.Wide}
-          color={GoogleSigninButton.Color.Light}
-          style={styles.google}
-          onPress={google}
-          accessibilityLabel="Continue with Google"
-        />
+        <GoogleButton onPress={google} />
       ) : null}
+      {note && noteAt === 'social' ? noteBox : null}
       {appleOk || googleSignInOn ? <Text variant="caption" style={styles.center}>or use your email</Text> : null}
       <Segmented options={['signin', 'signup'] as const} value={mode} onChange={setMode} labels={{ signin: 'Sign in', signup: 'New account' }} />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
@@ -161,21 +178,10 @@ export default function SignIn() {
         textContentType={mode === 'signin' ? 'password' : 'newPassword'}
         onSubmitEditing={submit}
       />
-      {note ? (
-        <View style={styles.note} accessibilityLiveRegion="polite">
-          <Text variant="body" style={{ color: colors.wineRose }}>
-            {note}
-          </Text>
-          {noteDetail ? (
-            <Text variant="caption" selectable>
-              {noteDetail}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
+      {note && noteAt === 'email' ? noteBox : null}
       <Text variant="caption">By continuing you agree to the Terms, which ban abuse, hate and harassment. See Settings for the Terms and Privacy Policy.</Text>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, google: { height: 52, width: '100%' }, center: { textAlign: 'center' }, note: { gap: 4 } });
+const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, center: { textAlign: 'center' }, note: { gap: 4 } });
