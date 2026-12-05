@@ -27,6 +27,8 @@ Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this 
 | Add a bottle form | OK | Opens on "Snap the bottle". "Scan the barcode instead" link below it. |
 | Photo scan, local match | OK (Pro Max) | Don Julio Reposado label photo: found, selected, 750 ml set. Text read in about 1.5 s. |
 | Photo scan, online match | OK (Pro Max) | Crown Royal Regal Apple label photo: found in our Supabase drinks list, Whiskey and 1.75 L set, added to My Bar. |
+| Photo scan, sideways photo | OK (Pro Max) | Tito's label stored sideways with a rotate tag (like real iPhone photos): read upright, found and selected. |
+| Photo scan, slow shrink step | FIXED | The separate photo shrink step sometimes stalled for over 8 s. Removed. The text reader now shrinks and turns the photo itself (patches/expo-text-extractor). |
 | Photo scan, choose a photo | FIXED | Apple's photo picker opened behind the camera screen and the app froze. The camera screen now closes first. "Looking it up" now shows only after a photo is chosen. |
 | Parties tab | OK | Plan the drinks, Crowd lists, Trending, my parties, invited, friends' past parties |
 | Party detail (host) | FIXED | "Only guests can see this list" toggle did nothing. Removed. |

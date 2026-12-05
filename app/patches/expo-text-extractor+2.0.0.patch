@@ -1,0 +1,30 @@
+diff --git a/node_modules/expo-text-extractor/ios/ExpoTextExtractorModule.swift b/node_modules/expo-text-extractor/ios/ExpoTextExtractorModule.swift
+index 102a7a0..f27fa72 100644
+--- a/node_modules/expo-text-extractor/ios/ExpoTextExtractorModule.swift
++++ b/node_modules/expo-text-extractor/ios/ExpoTextExtractorModule.swift
+@@ -1,4 +1,5 @@
+ import ExpoModulesCore
++import ImageIO
+ import Vision
+ 
+ public class ExpoTextExtractorModule: Module {
+@@ -11,10 +12,15 @@ public class ExpoTextExtractorModule: Module {
+ 
+         AsyncFunction("extractTextFromImage") { (url: URL, promise: Promise) in
+             do {
+-                let imageData = try Data(contentsOf: url)
+-                let image = UIImage(data: imageData)
+-                guard let cgImage = image?.cgImage else {
+-                    throw Exception.init(name: "err", description: "err")
++                // Drinkpicks patch: decode a smaller copy that is already turned the right way up
++                // (EXIF orientation applied), so phone photos read correctly without a separate resize step.
++                guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
++                      let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, [
++                          kCGImageSourceCreateThumbnailFromImageAlways: true,
++                          kCGImageSourceCreateThumbnailWithTransform: true,
++                          kCGImageSourceThumbnailMaxPixelSize: 2048,
++                      ] as CFDictionary) else {
++                    throw Exception.init(name: "err", description: "Could not read the image")
+                 }
+ 
+                 let requestHandler = VNImageRequestHandler(cgImage: cgImage)

@@ -1,6 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { File } from 'expo-file-system';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { extractTextFromImage, isSupported } from 'expo-text-extractor';
 import { useRef, useState } from 'react';
@@ -40,17 +39,15 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-/** Reads the text on a bottle label, on the phone. Returns the lines it found. */
+/**
+ * Reads the text on a bottle label, on the phone. Returns the lines it found.
+ * The reader shrinks the photo and turns it the right way up itself (see patches/expo-text-extractor).
+ */
 async function readLabel(uri: string, ownFile: boolean): Promise<string[]> {
-  let small: string | null = null;
   try {
-    // Shrink (never enlarge) and turn the photo the right way up first. The text reader is faster and more accurate.
-    const image = await withTimeout(ImageManipulator.manipulate(uri).resize({ width: 1280 }).renderAsync(), 8000);
-    small = (await withTimeout(image.saveAsync({ compress: 0.85, format: SaveFormat.JPEG }), 8000)).uri;
-    const lines = await withTimeout(extractTextFromImage(small), 15000);
+    const lines = await withTimeout(extractTextFromImage(uri), 15000);
     return lines.map((l) => l.trim()).filter(Boolean);
   } finally {
-    forget(small);
     if (ownFile) forget(uri);
   }
 }
