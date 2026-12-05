@@ -57,6 +57,14 @@ export async function signOut(): Promise<void> {
   await supabase()?.auth.signOut();
 }
 
+/** Signs out on every phone and computer this account is signed in on, this one too. */
+export async function signOutEverywhere(): Promise<void> {
+  const sb = supabase();
+  if (!sb) return;
+  const { error } = await sb.auth.signOut({ scope: 'global' });
+  if (error) throw error;
+}
+
 /** Deletes the account on the server (every row cascades), then signs out on this phone. */
 export async function deleteMyAccount(): Promise<void> {
   const sb = supabase();

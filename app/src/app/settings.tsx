@@ -17,11 +17,12 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { ToggleRow } from '@/design/components/Toggle';
 import { BackupSection } from '@/features/backup/BackupSection';
+import { LockSection } from '@/features/lock/LockSection';
 import { colors } from '@/design/tokens';
 import { hhmmLabel, NOTIFY_DAY_NAMES, shortDate } from '@/lib/format';
 import { askReminderPermission, claimRemindersOn, setClaimRemindersOn } from '@/lib/notifications';
 import { pushPermission, type PushPermission } from '@/lib/push';
-import { deleteMyAccount, isSupabaseOn, signOut, useSession } from '@/lib/supabase';
+import { deleteMyAccount, isSupabaseOn, signOut, signOutEverywhere, useSession } from '@/lib/supabase';
 import { useStore } from '@/state/store';
 import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
 import { isDemoAI } from '@/lib/ai-client';
@@ -194,6 +195,24 @@ export default function Settings() {
     toast('Signed out. Your bar stays on this phone.');
   }
 
+  function signOutAll() {
+    Alert.alert('Sign out everywhere?', 'Every phone, iPad and browser signed in to your account is signed out, this one too. Your bar stays on each phone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign out everywhere',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await signOutEverywhere();
+            toast('Signed out everywhere.');
+          } catch {
+            toast('Could not sign out everywhere. Check your connection and try again.', 'warn');
+          }
+        },
+      },
+    ]);
+  }
+
   return (
     <Screen>
       <BackLink label="My Bar" />
@@ -218,6 +237,7 @@ export default function Settings() {
             </Group>
             <BackupSection />
             <Button kind="secondary" label="Sign out" onPress={doSignOut} />
+            <Button kind="ghost" small label="Sign out on all devices" onPress={signOutAll} accessibilityHint="Signs out every phone and browser on your account" />
             <Button kind="ghost" small icon="trash" label="Delete my account" onPress={deleteAccount} disabled={busy} />
           </>
         ) : (
@@ -229,6 +249,9 @@ export default function Settings() {
       ) : (
         <Text variant="secondary">Accounts are coming. Your bar is saved on this phone.</Text>
       )}
+
+      <SectionTitle title="Privacy and security" />
+      <LockSection />
 
       <SectionTitle title="Weekend bar check" />
       <Group>

@@ -20,6 +20,7 @@ import { Button } from '@/design/components/Button';
 import { Text } from '@/design/components/Text';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useCloudBackup } from '@/features/backup/useCloudBackup';
+import { AppLock } from '@/features/lock/AppLock';
 import { rescheduleWeekendReminder, scheduleHolidayReminders, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 
@@ -141,6 +142,7 @@ export default function RootLayout() {
           <Stack.Screen name="paywall" />
         </Stack.Protected>
       </Stack>
+      <AppLock enabled={allowed} />
       <ToastHost />
     </ThemeProvider>
   );
