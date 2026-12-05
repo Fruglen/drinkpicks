@@ -61,6 +61,6 @@ test('guest invite web page: registry claims happen in the app, stores are linke
   expect(html).toContain('You pay the store, not Drinkpicks');
   // The web page never claims a bottle itself; the claim sheet sends the guest to the app.
   expect(js).not.toMatch(/reg\('claim'/);
-  expect(js).toContain("'?claim='");
+  expect(js).toContain("'&claim='");
   expect(html + js).not.toMatch(/\$\d+(\.\d\d)? (a bottle|per bottle)|add to cart|checkout/i);
 });

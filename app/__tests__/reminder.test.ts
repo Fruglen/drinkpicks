@@ -1,4 +1,4 @@
-import { nextReminderAt } from '@/lib/reminder';
+import { claimReminderAt, nextReminderAt } from '@/lib/reminder';
 
 // Local-time dates. 2026-12-01 is a Tuesday.
 const tue = new Date(2026, 11, 1, 9, 0);
@@ -34,5 +34,33 @@ describe('nextReminderAt', () => {
   it('handles Sunday (1) and Saturday (7)', () => {
     expect(nextReminderAt(tue, 1, '10:30', null).getDay()).toBe(0);
     expect(nextReminderAt(tue, 7, '10:30', null).getDay()).toBe(6);
+  });
+});
+
+describe('claimReminderAt', () => {
+  // 2026-12-12 is a Saturday.
+  const sat = new Date(2026, 11, 12, 20, 0).toISOString();
+
+  it('reminds on the Friday before a Saturday party, at 10 AM', () => {
+    const at = claimReminderAt(sat, tue)!;
+    expect(at.getDay()).toBe(5);
+    expect(at.getDate()).toBe(11);
+    expect(at.getHours()).toBe(10);
+  });
+
+  it('uses the party day when that Friday has passed', () => {
+    const at = claimReminderAt(sat, new Date(2026, 11, 11, 18, 0))!;
+    expect(at.getDate()).toBe(12);
+    expect(at.getHours()).toBe(10);
+  });
+
+  it('a Friday-night party gets its reminder that morning', () => {
+    const fri = new Date(2026, 11, 11, 20, 0).toISOString();
+    expect(claimReminderAt(fri, tue)!.getDate()).toBe(11);
+  });
+
+  it('nothing when it is too late', () => {
+    expect(claimReminderAt(sat, new Date(2026, 11, 12, 15, 0))).toBeNull();
+    expect(claimReminderAt('not a date', tue)).toBeNull();
   });
 });

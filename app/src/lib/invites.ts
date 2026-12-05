@@ -13,7 +13,7 @@ import { supabase } from './supabase';
 export const APP_STORE_ID = '6843288485';
 export const BUCKET = 'invite-photos';
 
-export type CoverKind = 'party' | 'bar' | 'classic' | 'upload';
+export type CoverKind = 'party' | 'bar' | 'classic' | 'upload' | 'color' | 'emoji';
 export type Answer = 'going' | 'maybe' | 'cant';
 export type Bringing = 'none' | 'bottle' | 'mixers' | 'ice';
 

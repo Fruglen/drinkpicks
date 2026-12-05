@@ -1,8 +1,9 @@
+import { ClipboardPasteButton, type PasteEventPayload } from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sceneImages } from '@/data/images';
 import * as repo from '@/data/repos';
@@ -13,9 +14,11 @@ import { Icon, IconName } from '@/design/components/Icon';
 import { Press } from '@/design/components/Press';
 import { BackLink, Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
+import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { AGE_BLOCK_KEY, blockedUntil, checkAge, MIN_AGE } from '@/lib/age';
 import { successHaptic, warnHaptic } from '@/lib/feel';
+import { adoptGuest, parseInviteLink, type InviteLink } from '@/lib/inviteGuest';
 import { useStore } from '@/state/store';
 
 type Step = 'hello' | 'age' | 'under' | 'name' | 'start';
@@ -37,6 +40,31 @@ export default function Welcome() {
   const [year, setYear] = useState('');
   const [ageNote, setAgeNote] = useState<string | null>(null);
   const db = useStore((s) => s.db);
+  // An invite link that opened the app before setup. It opens right after the last step.
+  const [invite, setInvite] = useState<InviteLink | null>(null);
+
+  useEffect(() => {
+    const take = (url: string | null | undefined) => {
+      const found = url ? parseInviteLink(url) : null;
+      if (found) setInvite(found);
+    };
+    Linking.getInitialURL().then(take).catch(() => {});
+    const sub = Linking.addEventListener('url', (e) => take(e.url));
+    return () => sub.remove();
+  }, []);
+
+  // A fresh install can't see the link it came from. The web page put it on the clipboard, and
+  // iOS's own Paste button reads it only when the guest taps it (no paste prompt pops up by itself).
+  const onPaste = (data: PasteEventPayload) => {
+    const found = data.type === 'text' ? parseInviteLink(data.text) : null;
+    if (!found) {
+      warnHaptic();
+      toast('That is not an invite link. Tap the link in your messages again.', 'warn');
+      return;
+    }
+    successHaptic();
+    setInvite(found);
+  };
 
   // Someone who said they are under 21 sees the "sorry" screen for a day.
   useEffect(() => {
@@ -76,6 +104,11 @@ export default function Welcome() {
       await repo.updateProfile(db, { name: name.trim(), onboarded: true });
     });
     successHaptic();
+    if (invite) {
+      await adoptGuest(invite.token, invite);
+      router.replace({ pathname: '/invite/[token]', params: { token: invite.token, welcome: '1', ...(invite.claim ? { claim: invite.claim } : {}) } });
+      return;
+    }
     router.replace(start === 'scan' ? { pathname: '/add-bottle', params: { scan: 'photo' } } : '/bar');
   };
 
@@ -110,6 +143,17 @@ export default function Welcome() {
             <Feature icon="truck" title="Never run dry" body="Get a heads-up before a bottle runs out. Order from a local store you pick." />
             <Feature icon="glass" title="Plan parties together" body="Picks builds the drink list. Friends bring or gift a bottle." />
           </View>
+          {invite ? (
+            <View style={styles.invite} accessible accessibilityLabel="You opened an invite. Tap Get started. After two quick steps it opens.">
+              <Icon name="gift" size={22} color={colors.brass} />
+              <Text variant="bodySm" style={{ flex: 1 }}>You opened an invite. Tap Get started. After two quick steps it opens.</Text>
+            </View>
+          ) : (
+            <View style={styles.invite}>
+              <Text variant="bodySm" style={{ flex: 1, color: colors.mist }}>Opened an invite? Paste the link, or tap it again in your messages.</Text>
+              <ClipboardPasteButton onPress={onPaste} acceptedContentTypes={['plain-text', 'url']} displayMode="iconAndLabel" cornerStyle="capsule" style={styles.paste} />
+            </View>
+          )}
         </Screen>
       </View>
     );
@@ -153,7 +197,7 @@ export default function Welcome() {
   if (step === 'name') {
     return (
       <Screen
-        footer={<Button label="Next" onPress={() => setStep('start')} disabled={!name.trim()} />}>
+        footer={<Button label={invite ? 'Open the invite' : 'Next'} onPress={() => (invite ? finish() : setStep('start'))} loading={busy} disabled={!name.trim()} />}>
         <StepDots at={1} />
         <Text variant="title" accessibilityRole="header">What should we call you?</Text>
         <Text variant="secondary">Your name shows on My Bar and on party lists you share.</Text>
@@ -166,7 +210,7 @@ export default function Welcome() {
           autoCapitalize="words"
           textContentType="givenName"
           returnKeyType="next"
-          onSubmitEditing={() => name.trim() && setStep('start')}
+          onSubmitEditing={() => name.trim() && (invite ? finish() : setStep('start'))}
         />
       </Screen>
     );
@@ -228,6 +272,8 @@ function StepDots({ at }: { at: number }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.ink },
   hero: { marginHorizontal: -20, overflow: 'hidden' },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.raised },
+  paste: { width: 110, height: 44 },
   titleBlock: { gap: 8, marginTop: -56 },
   feature: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   featureIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.iconTile, borderWidth: 1, borderColor: colors.oxbloodDark, alignItems: 'center', justifyContent: 'center' },

@@ -22,3 +22,25 @@ export function nextReminderAt(now: Date, weekday: number, hhmm: string, lastUpd
   }
   return at;
 }
+
+/**
+ * When to remind a guest to buy the bottle they claimed: the Friday before the party at 10 am
+ * (or the party day at 10 am when the party is on a Friday or sooner than that Friday).
+ * Null when that time has passed or is under an hour away.
+ */
+export function claimReminderAt(startsAt: string, now: Date): Date | null {
+  const party = new Date(startsAt);
+  if (Number.isNaN(party.getTime())) return null;
+  const at = new Date(party);
+  at.setHours(10, 0, 0, 0);
+  // Back to the Friday on or before the party day.
+  at.setDate(at.getDate() - ((at.getDay() - 5 + 7) % 7));
+  const soon = now.getTime() + 60 * 60 * 1000;
+  if (at.getTime() < soon) {
+    const day = new Date(party);
+    day.setHours(10, 0, 0, 0);
+    if (day.getTime() >= soon && day.getTime() < party.getTime()) return day;
+    return null;
+  }
+  return at.getTime() < party.getTime() ? at : null;
+}

@@ -33,6 +33,6 @@ describe('store hand-off links', () => {
       const { pathname, search } = new URL(storeUrl(s.id, items));
       expect(pathname + search).not.toMatch(/checkout|cart|price|order/i);
     }
-    expect(ID_LINE).toBe('The store sells and delivers. Someone 21+ must show ID at the door.');
+    expect(ID_LINE).toBe('The store checks ID. Someone 21+ shows it at pickup or at the door.');
   });
 });

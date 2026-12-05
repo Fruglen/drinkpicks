@@ -49,6 +49,17 @@
     for (var k in extra) body[k] = extra[k];
     return body;
   }
+  // Who this guest is, for links into the app, so the app answers as the same guest and not a new one.
+  function handoff() {
+    var q = '', e = editToken();
+    if (e) q += '&e=' + encodeURIComponent(e);
+    if (personal) q += '&g=' + encodeURIComponent(personal);
+    return q;
+  }
+  function appLinkFor(claimId) {
+    var q = (claimId ? '&claim=' + encodeURIComponent(claimId) : '') + handoff();
+    return 'drinkpicks://invite/' + encodeURIComponent(token) + (q ? '?' + q.slice(1) : '');
+  }
   function act(action, extra) { extra = extra || {}; extra.action = action; return call('rsvp-submit', who(extra)); }
   function reg(action, extra) { extra = extra || {}; extra.action = action; return call('registry-claim', who(extra)); }
 
@@ -173,7 +184,7 @@
     renderLinks();
 
     var appStore = 'https://apps.apple.com/app/apple-store/id' + APP_ID + '?ct=invite';
-    var appLink = 'drinkpicks://invite/' + encodeURIComponent(token);
+    var appLink = appLinkFor(null);
     $('get-app').href = appStore; $('get-app-2').href = appStore;
     $('open-app').href = appLink; $('open-app-2').href = appLink;
 
@@ -407,13 +418,13 @@
   function busy(btn, p) { btn.disabled = true; return p.then(applyRegistry).catch(showError).then(function () { btn.disabled = false; }); }
   // Claims finish in the app: the guest gets Drinkpicks, and the link carries the bottle (?claim=…).
   // Answering and voting stay here in the browser.
-  function claimLink(id) { return location.origin + location.pathname + '?t=' + token + '&claim=' + id; }
+  function claimLink(id) { return location.origin + location.pathname + '?t=' + token + '&claim=' + id + handoff(); }
   function claim(d) {
     var host = data.invite.host_name || 'the host';
     $('claim-over').textContent = d.name;
     $('claim-body').textContent = 'Claim your ' + d.name + ' in the free Drinkpicks app. It holds the bottle for you, and ' + host + ' sees it right away. Then buy it at Total Wine or Spec’s.';
     $('claim-get').href = 'https://apps.apple.com/app/apple-store/id' + APP_ID + '?ct=claim';
-    $('claim-open').href = 'drinkpicks://invite/' + encodeURIComponent(token) + '?claim=' + encodeURIComponent(d.id);
+    $('claim-open').href = appLinkFor(d.id);
     // A fresh install can't read the link it came from, so keep it on the clipboard: the app offers to paste it.
     $('claim-get').onclick = function () { try { navigator.clipboard.writeText(claimLink(d.id)); } catch (e) {} };
     lastFocus = document.activeElement;

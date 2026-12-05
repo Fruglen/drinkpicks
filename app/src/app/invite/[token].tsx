@@ -1,11 +1,12 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { Avatar } from '@/design/components/Avatar';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
 import { ChipRow } from '@/design/components/Chip';
 import { Field } from '@/design/components/Field';
+import { Glass } from '@/design/components/Glass';
 import { InviteCover } from '@/design/components/InviteCover';
 import { SectionTitle } from '@/design/components/Rows';
 import { BackLink, Screen } from '@/design/components/Screen';
@@ -16,41 +17,157 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { successHaptic, tapHaptic, warnHaptic } from '@/lib/feel';
-import { dayDate, time, weekday } from '@/lib/format';
-import { answerInvite, InviteError, openInvite, TOKEN_RE, voteDrink, type GuestView } from '@/lib/inviteGuest';
+import { weekday } from '@/lib/format';
+import {
+  adoptGuest,
+  answerInvite,
+  claimBottle,
+  InviteError,
+  ITEM_RE,
+  leaveInvite,
+  openInvite,
+  storeLink,
+  suggestDrink,
+  TOKEN_RE,
+  unclaimBottle,
+  voteDrink,
+  type GuestView,
+  type Registry,
+  type RegistryItem,
+  type Store,
+} from '@/lib/inviteGuest';
 import { inviteLink, type Answer, type Bringing } from '@/lib/invites';
+import { NO_SALE_LINE, storeUrl } from '@/lib/links';
+import { cancelClaimReminder, scheduleClaimReminder } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 
 const ANSWERS = ['going', 'maybe', 'cant'] as const;
-const ANSWER_LABEL: Record<Answer, string> = { going: 'Going', maybe: 'Maybe', cant: "Can't go" };
-const BRINGS = ['none', 'bottle', 'mixers', 'ice'] as const;
-const BRING_LABEL: Record<Bringing, string> = { none: 'Just me', bottle: 'A bottle', mixers: 'Mixers', ice: 'Ice and cups' };
+const ANSWER_LABEL: Record<Answer, string> = { going: 'Going', maybe: 'Maybe', cant: 'Not going' };
+// Bottles come from the registry now, so "bringing" is only the extras.
+const BRINGS = ['none', 'mixers', 'ice'] as const;
+const BRING_LABEL: Record<Exclude<Bringing, 'bottle'>, string> = { none: 'Nothing else', mixers: 'Mixers', ice: 'Ice and cups' };
+const STORE_NAME: Record<Store, string> = { totalwine: 'Total Wine', specs: 'Spec’s' };
 
-/** An invite someone sent you, opened in the app. Answer here or on the web page: it's the same answer. */
+/** "Saturday, Dec 12 · 8 PM to 11 PM", in the party's own time zone. */
+function whenLine(inv: GuestView['invite']): string {
+  const tz = inv.time_zone || undefined;
+  const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => {
+    try {
+      return new Date(iso).toLocaleString('en-US', { ...o, timeZone: tz });
+    } catch {
+      return new Date(iso).toLocaleString('en-US', o);
+    }
+  };
+  const day = fmt(inv.starts_at, { weekday: 'long', month: 'short', day: 'numeric' });
+  if (inv.all_day) return `${day} · All day`;
+  const t = (iso: string) => fmt(iso, { hour: 'numeric', minute: '2-digit' }).replace(':00', '');
+  return `${day} · ${t(inv.starts_at)}${inv.ends_at ? ` to ${t(inv.ends_at)}` : ''}`;
+}
+
+/**
+ * An invite someone sent you, opened in the app. Answer here or on the web page: it's the same answer.
+ * Claiming a bottle happens here: the link from the web page carries the bottle (?claim=…).
+ */
 export default function GuestInvite() {
-  const { token = '' } = useLocalSearchParams<{ token: string }>();
-  const t = token.toLowerCase();
+  const params = useLocalSearchParams<{ token: string; claim?: string; e?: string; g?: string; welcome?: string }>();
+  const t = (params.token ?? '').toLowerCase();
   const profile = useStore((s) => s.profile);
   const [view, setView] = useState<GuestView | null>(null);
   const [problem, setProblem] = useState<string | null>(TOKEN_RE.test(t) ? null : 'This link is not complete. Ask the host to send it again.');
+  const [welcome, setWelcome] = useState(!!params.claim || params.welcome === '1');
   const [sheet, setSheet] = useState(false);
   const [answer, setAnswer] = useState<Answer>('going');
   const [name, setName] = useState('');
   const [plus, setPlus] = useState(0);
+  const [kids, setKids] = useState(0);
   const [bring, setBring] = useState<Bringing>('none');
-  const [suggest, setSuggest] = useState('');
+  const [note, setNote] = useState('');
+  const [email, setEmail] = useState('');
+  const [idea, setIdea] = useState('');
   const [sending, setSending] = useState(false);
+  const [busyItem, setBusyItem] = useState<string | null>(null);
+  // The bottle the link asked for. Claimed once, after the guest has answered.
+  const first = params.claim && ITEM_RE.test(params.claim) ? params.claim : null;
+  const pending = useRef<string | null>(first);
+  const [pendingId, setPendingId] = useState<string | null>(first);
+  const hold = useCallback((id: string | null) => {
+    pending.current = id;
+    setPendingId(id);
+  }, []);
+  const adopted = useRef(false);
+
+  const applyRegistry = useCallback(
+    (registry: Registry, current: GuestView) => {
+      const next = { ...current, registry };
+      setView(next);
+      const mine = registry.items.filter((i) => i.mine > 0).map((i) => (i.mine > 1 ? `${i.mine} ${i.name}` : i.name));
+      if (mine.length) scheduleClaimReminder(t, { title: current.invite.title, startsAt: current.invite.starts_at }, mine).catch(() => {});
+      else cancelClaimReminder(t).catch(() => {});
+    },
+    [t, setView],
+  );
+
+  const claim = useCallback(
+    async (item: RegistryItem, current: GuestView) => {
+      setBusyItem(item.id);
+      try {
+        const registry = await claimBottle(t, item.id);
+        successHaptic();
+        toast(`You're bringing ${item.name}. ${current.invite.host_name || 'The host'} can see it.`);
+        applyRegistry(registry, current);
+      } catch (e) {
+        warnHaptic();
+        toast(e instanceof Error ? e.message : 'Could not claim it. Try again.', 'warn');
+      } finally {
+        setBusyItem(null);
+      }
+    },
+    [t, applyRegistry],
+  );
+
+  const openSheet = useCallback(
+    (a: Answer, current: GuestView) => {
+      const me = current.me;
+      setAnswer(a);
+      setName(me?.name ?? profile?.name ?? '');
+      setPlus(me?.plus_ones ?? 0);
+      setKids(me?.kids ?? 0);
+      setBring(me?.bringing === 'bottle' ? 'none' : (me?.bringing ?? 'none'));
+      setNote(me?.note ?? '');
+      setEmail(me?.email ?? '');
+      setSheet(true);
+    },
+    [profile?.name],
+  );
 
   const load = useCallback(async () => {
     if (!TOKEN_RE.test(t)) return;
     try {
+      if (!adopted.current) {
+        adopted.current = true;
+        await adoptGuest(t, { edit: params.e, personal: params.g });
+      }
       const next = await openInvite(t);
       setView(next);
       setProblem(null);
+      // The bottle from the link: claim it now if the guest is in, or ask for an answer first.
+      const want = pending.current && next.registry?.items.find((i) => i.id === pending.current);
+      if (want && next.invite.status === 'active' && !next.invite.replies_paused) {
+        const me = next.me;
+        if (me && me.answer !== 'invited' && me.answer !== 'cant' && me.approval === 'approved') {
+          hold(null);
+          if (want.open > 0) await claim(want, next);
+          else toast(`${want.name} is covered already. Pick another bottle below.`);
+        } else if (!me || me.answer === 'invited') {
+          openSheet('going', next);
+        }
+      }
     } catch (e) {
-      setProblem(e instanceof InviteError && e.status === 404 ? 'This invite is closed. Ask the host for a new link.' : 'Could not open the invite. Check your connection.');
+      if (e instanceof InviteError && e.body.need_email) setProblem('This host asks guests to confirm their email. Open the invite link in Safari to do that, then come back.');
+      else setProblem(e instanceof InviteError && e.status === 404 ? 'This invite is closed. Ask the host for a new link.' : 'Could not open the invite. Check your connection.');
     }
-  }, [t, setView]);
+  }, [t, params.e, params.g, claim, openSheet, hold, setView]);
+
   useFocusEffect(
     useCallback(() => {
       load();
@@ -69,27 +186,23 @@ export default function GuestInvite() {
 
   const inv = view.invite;
   const me = view.me;
-
-  function openSheet(a: Answer) {
-    tapHaptic();
-    setAnswer(a);
-    setName(me?.name ?? profile?.name ?? '');
-    setPlus(me?.plus_ones ?? 0);
-    setBring(me?.bringing ?? 'none');
-    setSuggest(me?.suggestion ?? '');
-    setSheet(true);
-  }
+  const replied = !!me && me.answer !== 'invited';
+  const closed = inv.status === 'canceled' || inv.replies_paused;
+  const reg = view.registry;
+  const pendingItem = pendingId ? reg?.items.find((i) => i.id === pendingId) : null;
 
   async function send() {
+    if (!view) return;
     if (!name.trim()) {
       toast('Add your name so the host knows who you are.', 'warn');
       return;
     }
     setSending(true);
     try {
-      await answerInvite(t, { name, answer, plusOnes: plus, bringing: bring, suggestion: suggest, note: '' });
+      await answerInvite(t, { name, answer, plusOnes: plus, kids, bringing: bring, note, email });
       successHaptic();
       setSheet(false);
+      if (answer === 'cant') hold(null);
       await load();
     } catch (e) {
       warnHaptic();
@@ -99,41 +212,149 @@ export default function GuestInvite() {
     }
   }
 
-  async function vote(id: string, on: boolean) {
+  async function leave() {
+    setSending(true);
     try {
-      await voteDrink(t, id, on);
-      tapHaptic();
+      await leaveInvite(t);
+      await cancelClaimReminder(t);
+      setSheet(false);
+      toast('You left the invite. Your bottles went back on the list.');
       await load();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not leave. Try again.', 'warn');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function onClaim(item: RegistryItem) {
+    if (!view) return;
+    tapHaptic();
+    if (!replied || me?.answer === 'cant') {
+      hold(item.id);
+      openSheet('going', view);
+      return;
+    }
+    await claim(item, view);
+  }
+
+  async function onUnclaim(item: RegistryItem) {
+    if (!view) return;
+    setBusyItem(item.id);
+    try {
+      applyRegistry(await unclaimBottle(t, item.id), view);
+      tapHaptic();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not give it back. Try again.', 'warn');
+    } finally {
+      setBusyItem(null);
+    }
+  }
+
+  async function onVote(item: { id: string; voted: boolean }) {
+    if (!view) return;
+    try {
+      applyRegistry(await voteDrink(t, item.id, !item.voted), view);
+      tapHaptic();
     } catch {
       toast('Could not save the vote.', 'warn');
     }
   }
 
-  const doneTitle = me ? { going: `See you ${weekday(inv.starts_at)}`, maybe: 'Got it, maybe', cant: 'Thanks for answering' }[me.answer] : '';
-  const counts = view.counts.going || view.counts.maybe ? `${view.counts.going} going${view.counts.maybe ? ` · ${view.counts.maybe} maybe` : ''}` : 'Be the first to answer.';
+  async function onSuggest() {
+    if (!view || !idea.trim()) return;
+    try {
+      applyRegistry(await suggestDrink(t, idea.trim()), view);
+      setIdea('');
+      successHaptic();
+      toast('Sent to the host.');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not send it.', 'warn');
+    }
+  }
+
+  async function buy(item: RegistryItem, store: Store) {
+    tapHaptic();
+    let url = storeUrl(store, [{ name: item.name, qty: 1, barItemId: null }]);
+    try {
+      url = await storeLink(t, store, item.id);
+    } catch {
+      // The tap count is a nice-to-have. The store page still opens.
+    }
+    Linking.openURL(url);
+  }
+
+  const counts = [view.counts.going ? `${view.counts.going} going` : '', view.counts.maybe ? `${view.counts.maybe} maybe` : ''].filter(Boolean).join(' · ') || 'Be the first to answer.';
+  const doneTitle = !me
+    ? ''
+    : me.approval === 'pending'
+      ? `${inv.host_name || 'The host'} will look at your answer`
+      : me.approval === 'denied'
+        ? 'The host could not add you this time'
+        : ({ going: `See you ${weekday(inv.starts_at)}`, maybe: 'Got it, maybe', cant: 'Thanks for answering', invited: 'You’re on the list' } as const)[me.answer];
+  const going = view.guests.filter((g) => g.answer === 'going');
+  const openLeft = reg ? reg.items.reduce((n, i) => n + i.open, 0) : 0;
 
   return (
     <Screen
       footer={
-        <View style={styles.answers}>
-          {ANSWERS.map((a) => (
-            <Button key={a} small kind={a === 'going' ? 'primary' : 'secondary'} label={ANSWER_LABEL[a]} onPress={() => openSheet(a)} accessibilityLabel={me?.answer === a ? `${ANSWER_LABEL[a]}, your answer` : ANSWER_LABEL[a]} style={{ flex: 1 }} />
-          ))}
-        </View>
+        closed ? null : (
+          <Glass style={styles.bar} interactive>
+            {ANSWERS.map((a) => (
+              <Button
+                key={a}
+                small
+                kind={me?.answer === a || (!replied && a === 'going') ? 'primary' : 'secondary'}
+                label={ANSWER_LABEL[a]}
+                onPress={() => {
+                  tapHaptic();
+                  openSheet(a, view);
+                }}
+                accessibilityLabel={me?.answer === a ? `${ANSWER_LABEL[a]}, your answer` : ANSWER_LABEL[a]}
+                style={{ flex: 1 }}
+              />
+            ))}
+          </Glass>
+        )
       }
     >
       <BackLink label="Back" />
+
+      {welcome ? (
+        <Card tinted>
+          <Text variant="overline" style={{ color: colors.brass }}>
+            Welcome to Drinkpicks
+          </Text>
+          <Text variant="body">
+            {pendingItem
+              ? `${inv.host_name || 'Your host'} invited you. Answer once and your ${pendingItem.name} is held for you.`
+              : `${inv.host_name || 'Your host'} invited you. Answer here, then claim a bottle to bring.`}
+          </Text>
+          <Button small kind="ghost" label="Got it" onPress={() => setWelcome(false)} />
+        </Card>
+      ) : null}
+
+      {inv.status === 'canceled' ? <Text variant="label" style={styles.banner}>This party was canceled.</Text> : inv.replies_paused ? <Text variant="label" style={styles.banner}>{inv.host_name || 'The host'} paused replies for now.</Text> : null}
+
       <InviteCover
         cover={inv.cover_kind === 'upload' && !inv.cover_url ? 'classic' : inv.cover_kind}
         photoUri={inv.cover_url}
+        value={inv.cover_value}
+        canceled={inv.status === 'canceled'}
         title={inv.title}
         startsAt={inv.starts_at}
-        place={inv.place_name}
+        place={[inv.place_label, inv.place_name].filter(Boolean).join(' · ')}
         overline={inv.host_name ? `${inv.host_name} invited you` : "You're invited"}
         height={340}
       />
+      {inv.cover_alt ? <Text variant="captionSm" accessibilityElementsHidden>{inv.cover_alt}</Text> : null}
 
-      {me ? (
+      <Text variant="body">{whenLine(inv)}</Text>
+      {inv.forecast ? <Text variant="secondary">{`${inv.forecast.temp}°${inv.forecast.unit} · ${inv.forecast.short}`}</Text> : null}
+
+      {me?.host_changed_at ? <Text variant="caption">{inv.host_name || 'The host'} changed your answer. Check it below.</Text> : null}
+
+      {replied && me ? (
         <Card tinted>
           <Text variant="caption">Your answer</Text>
           <Text variant="h2">{doneTitle}</Text>
@@ -143,12 +364,12 @@ export default function GuestInvite() {
               <Button small kind="secondary" icon="pin" label="Directions" onPress={() => Linking.openURL(`https://maps.apple.com/?q=${encodeURIComponent(inv.address!)}`)} />
             </>
           ) : null}
-          <Button small kind="secondary" label="Change my answer" onPress={() => openSheet(me.answer)} />
+          {!closed ? <Button small kind="secondary" label="Change my answer" onPress={() => openSheet(me.answer === 'invited' ? 'going' : me.answer, view)} /> : null}
         </Card>
       ) : null}
 
       <View style={styles.people}>
-        {view.faces.slice(0, 5).map((f, i) => (
+        {going.slice(0, 5).map((f, i) => (
           <View key={`${f.ini}-${i}`} style={i > 0 ? { marginLeft: -8 } : undefined}>
             <Avatar initials={f.ini} size={32} />
           </View>
@@ -157,70 +378,115 @@ export default function GuestInvite() {
           {counts}
         </Text>
       </View>
-      <Text variant="secondary">
-        {dayDate(inv.starts_at)} · {time(inv.starts_at)} · {inv.place_name}
-      </Text>
       {inv.description ? <Text variant="body">{inv.description}</Text> : null}
       {inv.has_address && !inv.address ? <Text variant="caption">The address shows after you answer Going or Maybe.</Text> : null}
 
-      {view.messages.length ? (
+      {view.notes.length ? (
         <>
           <SectionTitle title="From the host" />
-          {view.messages.map((m) => (
+          {view.notes.map((m) => (
             <Card key={m.created_at}>
               <Text variant="body">{m.body}</Text>
+              <Text variant="captionSm">{m.author_name || inv.host_name}</Text>
             </Card>
           ))}
         </>
       ) : null}
 
-      {view.drinks.length ? (
+      {reg && reg.items.length ? (
         <>
-          <SectionTitle title="Drinks" />
+          <SectionTitle title="Drinks to bring" />
           <Card>
-            {view.drinks.map((d, i) => (
-              <View key={d.id} style={[styles.row, i > 0 && styles.line]}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="body">{d.name}</Text>
-                  <Text variant="caption">{[d.qty > 1 ? `${d.qty}${d.unit ? ` ${d.unit}` : ''}` : '', d.category ?? '', d.covered ? 'Covered' : ''].filter(Boolean).join(' · ')}</Text>
+            <Text variant="label">{`${reg.covered} of ${reg.total} covered`}</Text>
+            <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: reg.total, now: reg.covered }}>
+              <View style={[styles.fill, { width: `${reg.total ? Math.round((reg.covered / reg.total) * 100) : 0}%` }]} />
+            </View>
+            <Text variant="caption">{openLeft ? 'Tap Claim to bring one. You buy it at the store and bring it to the party.' : 'Every bottle is covered. Thank you!'}</Text>
+            {reg.items.map((d) => (
+              <View key={d.id} style={[styles.item, styles.line]}>
+                <View style={styles.row}>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="body">{d.name}</Text>
+                    <Text variant="caption">
+                      {[d.open ? `${d.open} still needed` : 'Covered', d.claimers.length ? `Bringing: ${d.claimers.join(', ')}` : ''].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  <Button small kind={d.voted ? 'primary' : 'ghost'} label={`${d.voted ? '♥' : '♡'} ${d.votes}`} accessibilityLabel={`${d.voted ? 'Take back your vote for' : 'Vote for'} ${d.name}. ${d.votes} ${d.votes === 1 ? 'vote' : 'votes'}.`} onPress={() => onVote(d)} />
+                  {d.open > 0 && !closed ? <Button small label="Claim" loading={busyItem === d.id} onPress={() => onClaim(d)} accessibilityLabel={`Claim one ${d.name}`} /> : null}
                 </View>
-                <Button
-                  small
-                  kind={d.voted ? 'primary' : 'secondary'}
-                  label={`${d.voted ? '♥' : '♡'} ${d.votes}`}
-                  accessibilityLabel={`${d.voted ? 'Take back your vote for' : 'Vote for'} ${d.name}. ${d.votes} ${d.votes === 1 ? 'vote' : 'votes'}.`}
-                  onPress={() => vote(d.id, !d.voted)}
-                />
+                {d.mine > 0 ? (
+                  <View style={styles.mine}>
+                    <Text variant="label" style={{ color: colors.brass }}>{d.mine > 1 ? `You're bringing ${d.mine}` : "You're bringing 1"}</Text>
+                    <View style={styles.buyRow}>
+                      {(['totalwine', 'specs'] as const).map((s) => (
+                        <Button key={s} small kind="secondary" icon="bag" label={`Buy at ${STORE_NAME[s]}`} onPress={() => buy(d, s)} style={{ flex: 1 }} />
+                      ))}
+                    </View>
+                    <Button small kind="ghost" label="Give 1 back" loading={busyItem === d.id} onPress={() => onUnclaim(d)} accessibilityLabel={`Give one ${d.name} back`} />
+                  </View>
+                ) : null}
               </View>
             ))}
           </Card>
-          <Text variant="caption">Please drink responsibly.</Text>
+          {reg.suggestions.length ? (
+            <>
+              <SectionTitle title="Ideas from guests" />
+              <Card>
+                {reg.suggestions.map((s, i) => (
+                  <View key={s.id} style={[styles.row, i > 0 && styles.line]}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="body">{s.name}</Text>
+                      <Text variant="caption">{`From ${s.by}`}</Text>
+                    </View>
+                    <Button small kind={s.voted ? 'primary' : 'ghost'} label={`${s.voted ? '♥' : '♡'} ${s.votes}`} accessibilityLabel={`${s.voted ? 'Take back your vote for' : 'Vote for'} ${s.name}`} onPress={() => onVote(s)} />
+                  </View>
+                ))}
+              </Card>
+            </>
+          ) : null}
+          {!closed ? (
+            <View style={styles.row}>
+              <Field label="Suggest a drink" value={idea} onChangeText={setIdea} maxLength={80} placeholder="Like a rosé or a mezcal" style={{ flex: 1 }} returnKeyType="send" onSubmitEditing={onSuggest} />
+            </View>
+          ) : null}
+          <Text variant="caption">{`${NO_SALE_LINE} Please drink responsibly.`}</Text>
         </>
       ) : null}
 
+      {inv.chip_in_links.length ? <Text variant="caption">The host added Chip in links for extras like ice and snacks. Open the full invite to see them.</Text> : null}
       {inv.playlist ? <Button kind="secondary" label={inv.playlist.title} onPress={() => Linking.openURL(inv.playlist!.url)} /> : null}
       <Button kind="ghost" label="See the full invite (album, polls, links)" onPress={() => Linking.openURL(inviteLink(t))} />
 
-      <Sheet visible={sheet} onClose={() => setSheet(false)} title={me ? 'Change your answer' : 'Your answer'}>
+      <Sheet visible={sheet} onClose={() => setSheet(false)} title={replied ? 'Change your answer' : 'Your answer'}>
+        {pendingItem && answer !== 'cant' ? <Text variant="caption">{`After you send this, your ${pendingItem.name} is held for you.`}</Text> : null}
         <Segmented options={ANSWERS} value={answer} onChange={setAnswer} labels={ANSWER_LABEL} />
         <Field label="Your name" value={name} onChangeText={setName} maxLength={60} autoComplete="name" placeholder="First and last name" />
         {answer !== 'cant' ? (
           <>
-            {inv.plus_ones > 0 ? <Stepper label="Plus-one" value={plus} onChange={setPlus} min={0} max={inv.plus_ones} /> : null}
-            <Text variant="caption">Bringing anything?</Text>
-            <ChipRow options={BRINGS} value={bring} onChange={setBring} labels={BRING_LABEL} scroll={false} />
-            <Field label="Suggest a drink (optional)" value={suggest} onChangeText={setSuggest} maxLength={80} />
+            {inv.extra_guests_max > 0 ? <Stepper label="Extra guests" value={plus} onChange={setPlus} min={0} max={inv.extra_guests_max} /> : null}
+            {inv.ask_kids ? <Stepper label="Kids" value={kids} onChange={setKids} min={0} max={20} /> : null}
+            <Text variant="caption">Bringing anything else?</Text>
+            <ChipRow options={BRINGS} value={bring === 'bottle' ? 'none' : bring} onChange={setBring} labels={BRING_LABEL} scroll={false} />
           </>
         ) : null}
+        <Field label="Note (others on the invite see it)" value={note} onChangeText={setNote} maxLength={200} placeholder="Can't wait!" />
+        <Field label="Email (optional, for notes from the host)" value={email} onChangeText={setEmail} maxLength={200} autoComplete="email" keyboardType="email-address" autoCapitalize="none" />
         <Button label="Send my answer" onPress={send} loading={sending} />
+        {replied ? <Button kind="danger" label="Leave this invite" onPress={leave} disabled={sending} /> : null}
       </Sheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  answers: { flexDirection: 'row', gap: 8 },
+  bar: { flexDirection: 'row', gap: 8, padding: 8 },
+  banner: { color: colors.brass, textAlign: 'center' },
   people: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  item: { paddingVertical: 4 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  mine: { gap: 6, paddingBottom: 8 },
+  buyRow: { flexDirection: 'row', gap: 8 },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.raised, overflow: 'hidden', marginVertical: 8 },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.brass },
 });

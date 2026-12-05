@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import type { Db } from '@/data/db';
 import * as repo from '@/data/repos';
-import { nextReminderAt, REMINDER_BODY, REMINDER_ID } from './reminder';
+import { claimReminderAt, nextReminderAt, REMINDER_BODY, REMINDER_ID } from './reminder';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -46,6 +46,33 @@ export function useReminderRouting(enabled: boolean) {
     if (url === '/weekend-check') {
       router.push('/weekend-check');
       Notifications.clearLastNotificationResponse();
+    } else if (typeof url === 'string' && /^\/invite\/[0-9a-f]{32}$/.test(url)) {
+      router.push(url as `/invite/${string}`);
+      Notifications.clearLastNotificationResponse();
     }
   }, [enabled, response]);
+}
+
+const claimId = (token: string) => `claim-${token}`;
+
+/**
+ * A reminder on the Friday before the party to buy the bottles this guest claimed.
+ * Asks for permission (the guest just claimed, so they know why). Replaces any earlier one for this invite.
+ */
+export async function scheduleClaimReminder(token: string, party: { title: string; startsAt: string }, bottles: string[], now = new Date()): Promise<Date | null> {
+  await Notifications.cancelScheduledNotificationAsync(claimId(token)).catch(() => {});
+  if (!bottles.length) return null;
+  const date = claimReminderAt(party.startsAt, now);
+  if (!date || !(await askReminderPermission())) return null;
+  const list = bottles.length > 2 ? `${bottles.slice(0, 2).join(', ')} and ${bottles.length - 2} more` : bottles.join(' and ');
+  await Notifications.scheduleNotificationAsync({
+    identifier: claimId(token),
+    content: { title: party.title || 'Party', body: `You said you'd bring ${list}. Pick it up at Total Wine or Spec's.`, data: { url: `/invite/${token}` }, sound: false },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
+  });
+  return date;
+}
+
+export async function cancelClaimReminder(token: string): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(claimId(token)).catch(() => {});
 }
