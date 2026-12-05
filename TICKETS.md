@@ -256,3 +256,9 @@ Needs Glen before it can be finished:
 - [ ] Free disk space on the Mac (96% full, swap nearly full): the Simulator stalls until then
 - [ ] Fix the `ai.openclaw.gateway` crash loop (load about 550): run `openclaw doctor --fix` or stop it with `launchctl bootout`
 - [ ] Move the F1 milestone right after M1 in Linear (the Linear tool can't reorder milestones)
+
+## Build 5 (December 5, 2026)
+- [x] **B5-1 Bottle level on the photo.** The level buttons and slider darken the bottle's body above the liquid and ease a soft glowing line to the new level. Reduce Motion: a short plain move.
+- [x] **B5-2 Product photos (free).** 76 of 112 catalog bottles get an Open Food Facts photo, checked by eye. Others keep the label photo.
+- [x] **B5-3 Picks AI with Gemini.** `picks-ai` Edge Function deployed with rate limits. Waits for a Gemini API key (Glen) and `EXPO_PUBLIC_AI_LIVE=1` in a later build.
+
