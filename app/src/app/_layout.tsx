@@ -141,6 +141,7 @@ export default function RootLayout() {
           <Stack.Screen name="friend/[id]" />
           <Stack.Screen name="wishlist" />
           <Stack.Screen name="tried" />
+          <Stack.Screen name="privacy" />
           <Stack.Screen name="paywall" />
         </Stack.Protected>
       </Stack>

@@ -325,6 +325,7 @@ export default function Settings() {
 
       <SectionTitle title="Your data" />
       <Group>
+        <InfoRow label="Privacy at a glance" onPress={() => router.push('/privacy')} />
         {isDemoAI() ? null : <InfoRow label="How Picks AI uses your photos" onPress={() => setInfo('photos')} />}
         <InfoRow label="Privacy" onPress={() => setInfo('privacy')} />
         <ToggleRow label="Share usage and crash stats" value={stats} onChange={toggleStats} hint="Which features get used and crash reports, with no name, email or drink names. Helps us plan updates." />
