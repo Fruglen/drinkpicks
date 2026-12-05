@@ -1,6 +1,6 @@
 // rsvp-submit: every change a guest makes on an invite. No login.
 // POST { token, voter_key, action, edit_token?, ... }
-//   answer        { name, answer, plus_ones?, kids?, bringing?, suggestion?, note?, email?, push_token? }  -> { edit_token? }
+//   answer        { name, answer, plus_ones?, kids?, bringing?, drinks?, suggestion?, note?, email?, push_token? }  -> { edit_token? }
 //                 First answer: the server makes an edit token and returns it once. Later: send it (or the
 //                 personal link code as personal) to change the answer. With Approve guests on, a new answer waits.
 //   push          { push_token }         this phone's Apple push token, so the guest hears about notes and changes
@@ -99,6 +99,8 @@ async function answer(inv: InviteRow, voter: string, b: Body) {
     plus_ones: out ? 0 : Math.min(inv.extra_guests_max, Math.max(0, Math.floor(Number(b.plus_ones) || 0))),
     kids: out || !inv.ask_kids ? 0 : Math.min(20, Math.max(0, Math.floor(Number(b.kids) || 0))),
     bringing: out ? 'none' : BRINGING.find((x) => x === b.bringing) ?? 'none',
+    // What they like to drink. Only kept when sent, so an older app doesn't wipe it.
+    ...(Array.isArray(b.drinks) ? { drinks: out ? [] : drinkPicks(b.drinks) } : {}),
     suggestion: text(b.suggestion, 80) || null,
     note: text(b.note, 200) || null,
     email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null,
@@ -129,6 +131,13 @@ async function answer(inv: InviteRow, voter: string, b: Body) {
   if (error) return json({ error: 'Could not save. Try again.' }, 500);
   await pushTo(inv.host_push_token, inv.title, approval === 'pending' ? `${shortName(name)} asks to come` : said, { url: hostUrl(inv) });
   return json({ ok: true, edit_token: editToken, approval });
+}
+
+const DRINKS = ['beer', 'wine', 'bubbly', 'cocktails', 'whiskey', 'tequila', 'vodka', 'rum', 'gin', 'seltzer', 'na'];
+
+/** Known drink kinds only, each once. */
+function drinkPicks(list: unknown[]): string[] {
+  return DRINKS.filter((d) => list.includes(d));
 }
 
 async function savePush(inv: InviteRow, b: Body) {

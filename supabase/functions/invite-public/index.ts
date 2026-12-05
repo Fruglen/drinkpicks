@@ -152,6 +152,7 @@ Deno.serve(async (req) => {
           plus_ones: me.plus_ones,
           kids: me.kids,
           bringing: me.bringing,
+          drinks: me.drinks ?? [],
           suggestion: me.suggestion,
           note: me.note,
           email: me.email,

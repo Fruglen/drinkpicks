@@ -87,7 +87,7 @@
 
   // ------------------------------------------------------------ state
   var data = null;
-  var choice = { answer: 'going', plus: 0, kids: 0, bring: 'none' };
+  var choice = { answer: 'going', plus: 0, kids: 0, bring: 'none', drinks: [] };
   var pendingClaim = null;
 
   // Confirm guest email (when the host turns it on): a 6-digit code from Supabase Auth.
@@ -684,6 +684,10 @@
     choice.bring = b;
     document.querySelectorAll('#bring button').forEach(function (x) { x.setAttribute('aria-checked', String(x.dataset.b === b)); });
   }
+  function setDrinks(list) {
+    choice.drinks = list.slice();
+    document.querySelectorAll('#drinks button').forEach(function (x) { x.setAttribute('aria-pressed', String(choice.drinks.indexOf(x.dataset.d) >= 0)); });
+  }
   function openSheet(a, hint) {
     if (closed()) { showError(new Error($('status-banner').textContent)); return; }
     var me = data.me;
@@ -694,6 +698,7 @@
     choice.plus = (me && me.plus_ones) || 0;
     choice.kids = (me && me.kids) || 0;
     setBring((me && me.bringing !== 'bottle' && me.bringing) || 'none');
+    setDrinks((me && me.drinks) || []);
     setAnswer(a);
     $('err').textContent = hint || '';
     var answered = me && me.answer !== 'invited';
@@ -710,6 +715,14 @@
   document.querySelectorAll('.ans').forEach(function (b) { b.onclick = function () { openSheet(b.dataset.a); }; });
   document.querySelectorAll('#seg button').forEach(function (b) { b.onclick = function () { setAnswer(b.dataset.a); }; });
   document.querySelectorAll('#bring button').forEach(function (b) { b.onclick = function () { setBring(b.dataset.b); }; });
+  document.querySelectorAll('#drinks button').forEach(function (b) {
+    b.onclick = function () {
+      var d = b.dataset.d;
+      var i = choice.drinks.indexOf(d);
+      if (i >= 0) choice.drinks.splice(i, 1); else choice.drinks.push(d);
+      setDrinks(choice.drinks);
+    };
+  });
   $('plus-minus').onclick = function () { choice.plus = Math.max(0, choice.plus - 1); setAnswer(choice.answer); };
   $('plus-plus').onclick = function () { choice.plus = Math.min(data.invite.extra_guests_max, choice.plus + 1); setAnswer(choice.answer); };
   $('kids-minus').onclick = function () { choice.kids = Math.max(0, choice.kids - 1); setAnswer(choice.answer); };
@@ -743,6 +756,7 @@
       plus_ones: cant ? 0 : choice.plus,
       kids: cant ? 0 : choice.kids,
       bringing: cant ? 'none' : choice.bring,
+      drinks: cant ? [] : choice.drinks,
       note: $('note').value.trim(),
       email: $('email').value.trim(),
     }).then(function (r) {

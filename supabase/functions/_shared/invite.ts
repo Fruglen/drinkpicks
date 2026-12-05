@@ -145,6 +145,7 @@ export type RsvpRow = {
   plus_ones: number;
   kids: number;
   bringing: string;
+  drinks: string[] | null;
   suggestion: string | null;
   note: string | null;
   email: string | null;
@@ -158,7 +159,7 @@ export type RsvpRow = {
 };
 
 const RSVP_COLS =
-  'id,invite_id,voter_key,name,display_name,answer,approval,plus_ones,kids,bringing,suggestion,note,email,avatar_path,can_invite_others,added_by_host,host_changed_at,album_request,album_allowed,personal_code';
+  'id,invite_id,voter_key,name,display_name,answer,approval,plus_ones,kids,bringing,suggestion,note,email,avatar_path,can_invite_others,added_by_host,host_changed_at,album_request,album_allowed,personal_code,drinks';
 export const PERSONAL_RE = /^[A-Za-z0-9_-]{20,40}$/;
 
 export async function rsvpByEditToken(inviteId: string, editToken: unknown): Promise<RsvpRow | null> {
