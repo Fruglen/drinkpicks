@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import type { Db } from '@/data/db';
 import * as repo from '@/data/repos';
-import { claimReminderAt, nextReminderAt, REMINDER_BODY, REMINDER_ID } from './reminder';
+import { claimReminderAt, nextReminderAt, REMINDER_ID, weekendBody } from './reminder';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -31,19 +31,23 @@ export async function rescheduleWeekendReminder(db: Db, now = new Date()): Promi
   const date = nextReminderAt(now, profile.weekendCheckDay, profile.weekendCheckTime, await repo.lastBarUpdate(db));
   await Notifications.scheduleNotificationAsync({
     identifier: REMINDER_ID,
-    content: { title: 'Drinkpicks', body: REMINDER_BODY, data: { url: '/weekend-check' }, sound: false },
+    content: { title: 'Weekend bar check', body: weekendBody(await repo.listBar(db)), data: { url: '/weekend-check' }, sound: false },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
   });
   return date;
 }
 
-/** Tapping the reminder opens the Weekend bar check. */
+/** Tapping a notification opens the right screen: the Weekend bar check, an invite, or Who's coming. */
 export function useReminderRouting(enabled: boolean) {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
     if (!enabled || !response) return;
-    const url = response.notification.request.content.data?.url;
-    if (url === '/weekend-check') {
+    const data = response.notification.request.content.data as { url?: unknown; body?: { url?: unknown } } | undefined;
+    const url = data?.url ?? data?.body?.url;
+    if (typeof url === 'string' && (/^\/party\/[A-Za-z0-9_-]{1,64}\/invite\/guests$/.test(url) || url === '/parties')) {
+      router.push(url as '/parties');
+      Notifications.clearLastNotificationResponse();
+    } else if (url === '/weekend-check') {
       router.push('/weekend-check');
       Notifications.clearLastNotificationResponse();
     } else if (typeof url === 'string' && /^\/invite\/[0-9a-f]{32}$/.test(url)) {

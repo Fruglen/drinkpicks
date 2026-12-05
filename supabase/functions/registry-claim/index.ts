@@ -6,7 +6,7 @@
 //   vote     { item_id, on }
 // A guest must have answered (not Not going) to claim. Drinkpicks never sells alcohol: a claim only says
 // "I'll buy this one at the store and bring it". No price, order or money is ever stored.
-import { closedReason, currentGuest, db, inviteByToken, json, KEY_RE, preflight, pushTo, shortName, underInviteLimit, underLimit, UUID_RE, type InviteRow } from '../_shared/invite.ts';
+import { closedReason, currentGuest, db, inviteByToken, json, KEY_RE, preflight, pushTo, hostUrl, shortName, underInviteLimit, underLimit, UUID_RE, type InviteRow } from '../_shared/invite.ts';
 import { loadRegistry } from '../_shared/registry.ts';
 
 type Body = Record<string, unknown>;
@@ -68,7 +68,7 @@ async function claim(inv: InviteRow, me: Awaited<ReturnType<typeof currentGuest>
   if (data === -2) return json({ error: 'That drink is not on this registry.' }, 404);
   if (data === -3) return json({ error: 'You already claimed 6 of these.' }, 409);
   const item = await db.from('registry_items').select('name').eq('id', id).maybeSingle();
-  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} claimed ${item.data?.name ?? 'a bottle'}`, { invite: inv.id });
+  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} claimed ${item.data?.name ?? 'a bottle'}`, { url: hostUrl(inv) });
   return null;
 }
 
@@ -78,7 +78,13 @@ async function unclaim(inv: InviteRow, voter: string, b: Body) {
   const one = await db.from('registry_claims').select('id').eq('invite_id', inv.id).eq('item_id', id).eq('voter_key', voter).order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (!one.data) return json({ error: 'You have not claimed this one.' }, 404);
   const { error } = await db.from('registry_claims').delete().eq('id', one.data.id);
-  return error ? json({ error: 'Could not give it back. Try again.' }, 500) : null;
+  if (error) return json({ error: 'Could not give it back. Try again.' }, 500);
+  const [item, who] = await Promise.all([
+    db.from('registry_items').select('name').eq('id', id).maybeSingle(),
+    db.from('invite_rsvps').select('name').eq('invite_id', inv.id).eq('voter_key', voter).maybeSingle(),
+  ]);
+  await pushTo(inv.host_push_token, inv.title, `${shortName(who.data?.name ?? 'A guest')} gave back ${item.data?.name ?? 'a bottle'}. It's open again.`, { url: hostUrl(inv) });
+  return null;
 }
 
 async function suggest(inv: InviteRow, voter: string, by: string, b: Body) {
@@ -103,7 +109,7 @@ async function suggest(inv: InviteRow, voter: string, by: string, b: Body) {
     .single();
   if (ins.error) return json({ error: 'Could not add it. Try again.' }, 500);
   await db.from('registry_votes').insert({ item_id: ins.data.id, invite_id: inv.id, voter_key: voter });
-  await pushTo(inv.host_push_token, inv.title, `New drink idea: ${name}`, { invite: inv.id });
+  await pushTo(inv.host_push_token, inv.title, `New drink idea: ${name}`, { url: hostUrl(inv) });
   return null;
 }
 

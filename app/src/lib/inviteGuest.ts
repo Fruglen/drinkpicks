@@ -6,6 +6,7 @@
 import Storage from 'expo-sqlite/kv-store';
 import { deviceKey } from './community';
 import type { Answer, Bringing } from './invites';
+import { currentPushToken, enablePush } from './push';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -79,6 +80,7 @@ export type GuestView = {
     note: string | null;
     email: string | null;
     host_changed_at: string | null;
+    can_invite_others?: boolean;
   } | null;
   need_email?: boolean;
 };
@@ -172,8 +174,21 @@ export async function answerInvite(token: string, a: AnswerInput): Promise<void>
     bringing: out ? 'none' : a.bringing,
     note: a.note.trim(),
     email: a.email.trim(),
+    // Already allowed on this phone: the host's notes and changes reach this guest too.
+    push_token: (await currentPushToken()) ?? undefined,
   });
   if (r.edit_token) await Storage.setItem(editKey(token), r.edit_token);
+}
+
+/**
+ * After a guest answers Going or Maybe: ask once to hear about notes, changes and the party being canceled.
+ * Returns true when this phone will get pushes for this invite.
+ */
+export async function followInvite(token: string): Promise<boolean> {
+  const push = await enablePush();
+  if (!push) return false;
+  await call('rsvp-submit', { ...(await base(token)), action: 'push', push_token: push });
+  return true;
 }
 
 /** Takes this guest off the invite. Their bottles go back on the registry. */

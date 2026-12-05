@@ -3,6 +3,7 @@
 //   answer        { name, answer, plus_ones?, kids?, bringing?, suggestion?, note?, email?, push_token? }  -> { edit_token? }
 //                 First answer: the server makes an edit token and returns it once. Later: send it (or the
 //                 personal link code as personal) to change the answer. With Approve guests on, a new answer waits.
+//   push          { push_token }         this phone's Apple push token, so the guest hears about notes and changes
 //   leave         {}                     takes the guest off the invite, with their claims and votes
 //   profile       { display_name?, avatar: 'start' | 'done' | 'remove', path? }  the name and photo other guests see
 //   album_request {}                     asks the host for album access (album set to chosen guests)
@@ -25,6 +26,8 @@ import {
   newEditToken,
   preflight,
   pushTo,
+  hostUrl,
+  isPushToken,
   sha256,
   shortName,
   underInviteLimit,
@@ -60,6 +63,8 @@ Deno.serve(async (req) => {
   switch (b.action) {
     case 'answer':
       return answer(inv, voter, b);
+    case 'push':
+      return savePush(inv, b);
     case 'leave':
       return leave(inv, b);
     case 'profile':
@@ -97,15 +102,17 @@ async function answer(inv: InviteRow, voter: string, b: Body) {
     suggestion: text(b.suggestion, 80) || null,
     note: text(b.note, 200) || null,
     email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null,
-    push_token: typeof b.push_token === 'string' && b.push_token.length <= 200 ? b.push_token : null,
+    // Only set when sent, so answering from the web page doesn't wipe the app's token.
+    ...(isPushToken(b.push_token) ? { push_token: b.push_token } : {}),
   };
+  const said = `${shortName(name)}: ${label(ans)}${row.plus_ones ? ` +${row.plus_ones}` : ''}`;
 
   const mine = await currentGuest(inv.id, b);
   if (mine) {
     if (mine.approval === 'denied') return json({ error: 'The host can’t take more guests on this invite.' }, 403);
     const { error } = await db.from('invite_rsvps').update({ ...row, host_changed_at: null }).eq('id', mine.id);
     if (error) return json({ error: 'Could not save. Try again.' }, 500);
-    if (mine.answer !== ans) await pushTo(inv.host_push_token, inv.title, `${shortName(name)}: ${label(ans)}`, { invite: inv.id });
+    if (mine.answer !== ans || mine.plus_ones !== row.plus_ones) await pushTo(inv.host_push_token, inv.title, said, { url: hostUrl(inv) });
     // A guest who said Not going gives their bottles back, so someone else can claim them.
     if (out) await db.from('registry_claims').delete().eq('invite_id', inv.id).eq('voter_key', mine.voter_key);
     return json({ ok: true });
@@ -120,8 +127,16 @@ async function answer(inv: InviteRow, voter: string, b: Body) {
   const approval = inv.approve_guests ? 'pending' : 'approved';
   const { error } = await db.from('invite_rsvps').insert({ ...row, ...(confirmed ? { email: confirmed, email_confirmed: true } : {}), approval, invite_id: inv.id, voter_key: voter, edit_token_hash: await sha256(editToken) });
   if (error) return json({ error: 'Could not save. Try again.' }, 500);
-  await pushTo(inv.host_push_token, inv.title, approval === 'pending' ? `${shortName(name)} asks to come` : `${shortName(name)}: ${label(ans)}`, { invite: inv.id });
+  await pushTo(inv.host_push_token, inv.title, approval === 'pending' ? `${shortName(name)} asks to come` : said, { url: hostUrl(inv) });
   return json({ ok: true, edit_token: editToken, approval });
+}
+
+async function savePush(inv: InviteRow, b: Body) {
+  const me = await currentGuest(inv.id, b);
+  if (!me) return json({ error: 'Answer the invite first.' }, 403);
+  if (!isPushToken(b.push_token)) return json({ error: 'Bad push token' }, 400);
+  await db.from('invite_rsvps').update({ push_token: b.push_token }).eq('id', me.id);
+  return json({ ok: true });
 }
 
 async function leave(inv: InviteRow, b: Body) {
@@ -135,7 +150,7 @@ async function leave(inv: InviteRow, b: Body) {
   if (me.avatar_path) await db.storage.from(BUCKET).remove([me.avatar_path]);
   const { error } = await db.from('invite_rsvps').delete().eq('id', me.id);
   if (error) return json({ error: 'Could not leave. Try again.' }, 500);
-  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} left the invite`, { invite: inv.id });
+  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} left the invite`, { url: hostUrl(inv) });
   return json({ ok: true });
 }
 
@@ -171,7 +186,7 @@ async function albumRequest(inv: InviteRow, b: Body) {
   const me = await currentGuest(inv.id, b);
   if (!me || me.answer !== 'going') return json({ error: 'Answer Going to ask for the album.' }, 403);
   await db.from('invite_rsvps').update({ album_request: true }).eq('id', me.id);
-  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} asks to join the album`, { invite: inv.id });
+  await pushTo(inv.host_push_token, inv.title, `${shortName(me.name)} asks to join the album`, { url: hostUrl(inv) });
   return json({ ok: true });
 }
 

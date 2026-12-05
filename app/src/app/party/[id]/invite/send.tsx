@@ -22,7 +22,8 @@ import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
 import { successHaptic, tapHaptic, warnHaptic } from '@/lib/feel';
 import { time, weekday } from '@/lib/format';
-import { addGuest, coverUrl, getInvite, inviteEmail, inviteLine, inviteLink, inviteMessage, personalLink, publishInvite, setLinkEnabled, type Invite } from '@/lib/invites';
+import { addGuest, coverUrl, getInvite, inviteEmail, inviteLine, inviteLink, inviteMessage, personalLink, publishInvite, saveHostPushToken, setLinkEnabled, type Invite } from '@/lib/invites';
+import { offerPush } from '@/lib/push';
 import { useStore } from '@/state/store';
 
 type Way = { id: 'messages' | 'copy' | 'qr' | 'email' | 'name' | 'more'; label: string; icon: IconName };
@@ -51,6 +52,7 @@ export default function SendInvite() {
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const card = useRef<ComponentRef<typeof View>>(null);
+  const askedPush = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -92,6 +94,16 @@ export default function SendInvite() {
     setInvite({ ...invite!, status: 'active' });
   }
 
+  // After the first send (when the host comes back from Messages or Mail), offer to tell them when guests answer.
+  function offerHostAlerts() {
+    if (askedPush.current || !invite) return;
+    askedPush.current = true;
+    const id = invite.id;
+    offerPush('Know when guests answer?', "We'll tell you when someone answers, claims a bottle, suggests a drink or asks to come.")
+      .then((token) => (token ? saveHostPushToken(id, token) : undefined))
+      .catch(() => {});
+  }
+
   async function send(way: Way['id']) {
     tapHaptic();
     const message = inviteMessage(d, link);
@@ -125,6 +137,7 @@ export default function SendInvite() {
       }
       successHaptic();
       setSheet(false);
+      offerHostAlerts();
     } catch {
       warnHaptic();
       toast('Could not open that. Try Copy link.', 'warn');
@@ -144,6 +157,7 @@ export default function SendInvite() {
       setGuestName('');
       setByName(false);
       setSent(`Invited ${guestName.trim()}`);
+      offerHostAlerts();
     } catch (e) {
       warnHaptic();
       toast(e instanceof Error ? e.message : 'Could not add them. Try again.', 'warn');

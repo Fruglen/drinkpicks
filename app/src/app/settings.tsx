@@ -19,6 +19,7 @@ import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
 import { hhmmLabel, NOTIFY_DAY_NAMES, shortDate } from '@/lib/format';
 import { askReminderPermission, claimRemindersOn, setClaimRemindersOn } from '@/lib/notifications';
+import { pushPermission, type PushPermission } from '@/lib/push';
 import { deleteMyAccount, isSupabaseOn, signOut, useSession } from '@/lib/supabase';
 import { useStore } from '@/state/store';
 import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
@@ -48,6 +49,19 @@ export default function Settings() {
   const [stats, setStats] = useState(true);
   const [fbText, setFbText] = useState('');
   const [partyReminders, setPartyReminders] = useState(true);
+  // Party alerts: guests answering, bottles claimed, host notes. iOS owns the switch once asked.
+  const [alerts, setAlerts] = useState<PushPermission | null>(null);
+  useEffect(() => {
+    pushPermission().then(setAlerts).catch(() => {});
+  }, []);
+  async function turnOnAlerts() {
+    if (alerts === 'denied') {
+      Linking.openSettings();
+      return;
+    }
+    await askReminderPermission();
+    setAlerts(await pushPermission());
+  }
   useEffect(() => {
     claimRemindersOn().then(setPartyReminders).catch(() => {});
   }, []);
@@ -240,6 +254,13 @@ export default function Settings() {
       ) : null}
 
       <SectionTitle title="Party invites" />
+      {alerts && alerts !== 'granted' ? (
+        <Card>
+          <Text variant="h3">Party alerts are off</Text>
+          <Text variant="bodySm">Turn them on to hear when guests answer, claim a bottle or ask to come, and when a host posts a note or changes the party.</Text>
+          <Button small icon="bell" label={alerts === 'denied' ? 'Open iPhone Settings' : 'Turn on'} onPress={turnOnAlerts} />
+        </Card>
+      ) : null}
       <Group>
         <ToggleRow
           label="Bottle reminders"

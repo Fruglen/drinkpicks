@@ -27,6 +27,9 @@ import { isEmpty, isLow, statusText } from '@/lib/levels';
 import { runOutWarnings } from '@/lib/runout';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
+import { toast } from '@/design/components/Toast';
+import { askReminderPermission } from '@/lib/notifications';
+import { pushPermission, type PushPermission } from '@/lib/push';
 import { useQuery } from '@/state/useQuery';
 import { track } from '@/lib/analytics';
 
@@ -50,6 +53,24 @@ export default function MyBar() {
   const refill = bar.filter((b) => isLow(b.level));
 
   const dismissed = useQuery((db) => repo.kvGet(db, 'runout-dismissed'), []);
+
+  // Weekend reminder soft ask: once the bar has bottles, offer it here (not on first launch).
+  const askHidden = useQuery((db) => repo.kvGet(db, 'weekend-ask-hidden'), []);
+  const [perm, setPerm] = useState<PushPermission | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      pushPermission().then(setPerm).catch(() => {});
+    }, []),
+  );
+  const showAsk = bar.length > 0 && !!profile && !profile.weekendCheckOn && !askHidden && perm !== null && perm !== 'denied';
+  async function turnOnWeekend() {
+    const on = await askReminderPermission().catch(() => false);
+    setPerm(await pushPermission());
+    if (!on) return;
+    await mutate((db) => repo.updateProfile(db, { weekendCheckOn: true }));
+    toast("Weekend reminder on. We'll tell you what ran low.");
+  }
+  const hideAsk = () => mutate((db) => repo.kvSet(db, 'weekend-ask-hidden', '1'));
   const warning = useMemo(() => {
     const until: Record<string, string> = dismissed ? JSON.parse(dismissed) : {};
     return runOutWarnings(bar, readings, parties, now).find((w) => !until[w.barItemId] || Date.parse(until[w.barItemId]) < now) ?? null;
@@ -145,6 +166,15 @@ export default function MyBar() {
             </View>
             <Icon name="chevronRight" size={20} color={colors.brass} strokeWidth={2} />
           </View>
+          {showAsk ? (
+            <View style={{ gap: 10 }}>
+              <Text variant="bodySm">Get a reminder each weekend to update your bar. We&apos;ll name the bottles that are low or empty.</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button label="Remind me" small icon="bell" onPress={turnOnWeekend} />
+                <Button label="Not now" small kind="ghost" onPress={hideAsk} />
+              </View>
+            </View>
+          ) : null}
         </Card>
       ) : null}
 

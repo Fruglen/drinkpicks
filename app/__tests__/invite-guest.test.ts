@@ -1,3 +1,4 @@
+jest.mock('@/lib/push', () => ({ currentPushToken: jest.fn(async () => null), enablePush: jest.fn(async () => null) }));
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() } }));
 jest.mock('@/lib/community', () => ({ deviceKey: async () => 'k'.repeat(20) }));
 

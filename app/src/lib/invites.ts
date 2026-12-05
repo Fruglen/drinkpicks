@@ -609,6 +609,7 @@ export async function setGuestAnswer(rsvpId: string, patch: { answer?: Answer | 
   if (error) throw error;
   // A guest moved to Not going gives their bottles back.
   if (patch.answer === 'cant') await sb.from('registry_claims').delete().eq('rsvp_id', rsvpId);
+  if (patch.answer && patch.answer !== 'invited') await notifyGuests({ kind: 'answer', rsvp_id: rsvpId });
 }
 
 export async function setApproval(rsvpId: string, approval: Approval): Promise<void> {
@@ -616,6 +617,7 @@ export async function setApproval(rsvpId: string, approval: Approval): Promise<v
   const { error } = await sb.from('invite_rsvps').update({ approval }).eq('id', rsvpId);
   if (error) throw error;
   if (approval === 'denied') await sb.from('registry_claims').delete().eq('rsvp_id', rsvpId);
+  if (approval === 'approved') await notifyGuests({ kind: 'approved', rsvp_id: rsvpId });
 }
 
 export async function setCanInviteOthers(rsvpId: string, on: boolean): Promise<void> {
@@ -633,6 +635,8 @@ export async function setAlbumAllowed(rsvpId: string, on: boolean): Promise<void
 /** Takes a guest off the invite. Their bottles go back on the registry. */
 export async function removeGuest(rsvpId: string): Promise<void> {
   const sb = await client();
+  // Before the row goes: the push needs the guest's token.
+  await notifyGuests({ kind: 'removed', rsvp_id: rsvpId });
   await sb.from('registry_claims').delete().eq('rsvp_id', rsvpId);
   const { error } = await sb.from('invite_rsvps').delete().eq('id', rsvpId);
   if (error) throw error;
@@ -671,11 +675,30 @@ export async function personalCodeFor(rsvp: Pick<Rsvp, 'id' | 'personalCode'>): 
 
 export type Note = { id: string; body: string; kind: string; authorName: string; createdAt: string };
 
-/** A note to everyone on the invite. It shows on the invite in the browser and in the app. */
+/** A note to everyone on the invite. It shows on the invite in the browser and in the app, and guests get a push. */
 export async function postNote(inviteId: string, body: string, kind: 'note' | 'changed' | 'canceled' | 'restored' = 'note', authorName = ''): Promise<void> {
   const sb = await client();
   const { error } = await sb.from('invite_notes').insert({ invite_id: inviteId, body: body.trim().slice(0, 500), kind, author_name: authorName.trim().slice(0, 60) });
   if (error) throw error;
+  await notifyGuests({ invite_id: inviteId, kind, text: body });
+}
+
+type NotifyKind = 'note' | 'changed' | 'canceled' | 'restored' | 'approved' | 'answer' | 'removed';
+
+/** Tells guests by push (invite-notify). Never fails the host's action: a missed push is fine. */
+async function notifyGuests(body: { kind: NotifyKind; invite_id?: string; rsvp_id?: string; text?: string }): Promise<void> {
+  try {
+    const sb = await client();
+    await sb.functions.invoke('invite-notify', { body });
+  } catch {
+    // The guest still sees it on the invite.
+  }
+}
+
+/** Saves this phone's push token on the host's invite, so the host hears when guests answer or claim. */
+export async function saveHostPushToken(inviteId: string, token: string): Promise<void> {
+  const sb = await client();
+  await sb.from('invites').update({ host_push_token: token }).eq('id', inviteId);
 }
 
 export async function listNotes(inviteId: string): Promise<Note[]> {

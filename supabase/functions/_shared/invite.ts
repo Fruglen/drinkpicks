@@ -101,6 +101,7 @@ export type InviteRow = {
   lon: number | null;
   geo_query: string | null;
   host_push_token: string | null;
+  local_party_id: string;
 };
 
 /** The invite for a token, or null if the token is wrong, the link is off or it is still a draft. Canceled invites still open. */
@@ -188,19 +189,75 @@ export function initials(name: string): string {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
-/** Sends a push through Expo. Quietly does nothing without a token. */
+// ------------------------------------------------------------------ push
+// Free: straight to Apple (APNs) with a token-based .p8 key, no Expo account or paid service.
+// Device tokens look like "apns:prod:<hex>" (TestFlight / App Store) or "apns:dev:<hex>" (debug builds).
+// Without the APNS_* secrets the push is skipped: hosts and guests still see everything in the app.
+const APNS_TOPIC = 'com.futuremk.drinkpicks';
+const APNS_RE = /^apns:(prod|dev):([0-9a-f]{64,200})$/;
+let apnsJwt: { token: string; at: number } | null = null;
+
+const b64url = (buf: ArrayBuffer | Uint8Array) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function apnsAuth(): Promise<string | null> {
+  const pem = Deno.env.get('APNS_KEY');
+  const kid = Deno.env.get('APNS_KEY_ID');
+  const team = Deno.env.get('APNS_TEAM_ID');
+  if (!pem || !kid || !team) return null;
+  const now = Math.floor(Date.now() / 1000);
+  // Apple wants the same token reused for 20 to 60 minutes.
+  if (apnsJwt && now - apnsJwt.at < 40 * 60) return apnsJwt.token;
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const enc = new TextEncoder();
+  const head = b64url(enc.encode(JSON.stringify({ alg: 'ES256', kid })));
+  const claims = b64url(enc.encode(JSON.stringify({ iss: team, iat: now })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${claims}`));
+  apnsJwt = { token: `${head}.${claims}.${b64url(sig)}`, at: now };
+  return apnsJwt.token;
+}
+
+/** Push to one device. Quietly does nothing without a token or without the APNs key. */
 export async function pushTo(token: string | null | undefined, title: string, body: string, data: Record<string, string>) {
-  if (!token || !/^ExponentPushToken\[[A-Za-z0-9_-]+\]$/.test(token)) return;
+  const m = token?.match(APNS_RE);
+  if (!m) return;
   try {
-    await fetch('https://exp.host/--/api/v2/push/send', {
+    const auth = await apnsAuth();
+    if (!auth) return;
+    const host = m[1] === 'prod' ? 'api.push.apple.com' : 'api.sandbox.push.apple.com';
+    const res = await fetch(`https://${host}/3/device/${m[2]}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ to: token, title, body, data, sound: 'default' }),
+      headers: { authorization: `bearer ${auth}`, 'apns-topic': APNS_TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10' },
+      // "body" is where the app's notification library reads custom data.
+      body: JSON.stringify({ aps: { alert: { title: title.slice(0, 80), body: body.slice(0, 180) }, sound: 'default' }, body: data, ...data }),
     });
+    // A dead token (app deleted) is cleared so we stop trying it.
+    if (res.status === 410 || res.status === 400) {
+      const why = (await res.json().catch(() => ({}))) as { reason?: string };
+      if (res.status === 410 || why.reason === 'BadDeviceToken') await forgetToken(token!);
+    }
   } catch {
-    // A missed push is fine: the host sees the answer in the app.
+    // A missed push is fine: the host and guests see everything in the app.
   }
 }
+
+export async function pushMany(tokens: (string | null | undefined)[], title: string, body: string, data: Record<string, string>) {
+  await Promise.all([...new Set(tokens.filter(Boolean))].slice(0, 500).map((t) => pushTo(t, title, body, data)));
+}
+
+async function forgetToken(token: string) {
+  await Promise.all([
+    db.from('invites').update({ host_push_token: null }).eq('host_push_token', token),
+    db.from('invite_rsvps').update({ push_token: null }).eq('push_token', token),
+  ]);
+}
+
+export const isPushToken = (t: unknown): t is string => typeof t === 'string' && APNS_RE.test(t);
+
+/** Where a tap on a host's notification opens: Who's coming for that party. */
+export const hostUrl = (inv: { local_party_id?: string | null }) =>
+  inv.local_party_id ? `/party/${inv.local_party_id}/invite/guests` : '/parties';
 
 /**
  * With Confirm guest email on, a guest on the shared link must show a Supabase session from the email code.

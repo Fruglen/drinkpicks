@@ -1,6 +1,20 @@
 // Weekend bar check reminder timing. Pure, unit tested (no expo imports).
+import { isEmpty, isLow } from './levels';
 export const REMINDER_ID = 'weekend-check';
 export const REMINDER_BODY = 'Weekend bar check: snap one photo or tap what ran low.';
+
+/**
+ * The weekend reminder's text. It names the bottles that are empty or low, so the person knows what to
+ * update or put on their restock list. No "drink more" wording: it is about keeping the bar list right.
+ */
+export function weekendBody(bottles: { name: string; level: number }[]): string {
+  const empty = bottles.filter((b) => isEmpty(b.level)).map((b) => b.name);
+  const low = bottles.filter((b) => isLow(b.level) && !isEmpty(b.level)).map((b) => b.name);
+  const names = (list: string[]) => (list.length > 2 ? `${list.slice(0, 2).join(', ')} and ${list.length - 2} more` : list.join(' and '));
+  if (empty.length) return `${names(empty)} ${empty.length === 1 ? 'is' : 'are'} empty. Update your bar or add ${empty.length === 1 ? 'it' : 'them'} to Restock.`;
+  if (low.length) return `${names(low)} ${low.length === 1 ? 'is' : 'are'} running low. Take a minute to update your bar.`;
+  return REMINDER_BODY;
+}
 const DAY = 24 * 60 * 60 * 1000;
 /** Skip a reminder if the bar was updated this recently before it would fire. */
 export const SKIP_IF_UPDATED_WITHIN = 3 * DAY;

@@ -53,7 +53,9 @@ import {
   type Invite,
   type Note,
   type Rsvp,
+  saveHostPushToken,
 } from '@/lib/invites';
+import { currentPushToken } from '@/lib/push';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 import { useQuery } from '@/state/useQuery';
@@ -115,6 +117,8 @@ export default function Guests() {
       const inv = await getInvite(id);
       setInvite(inv);
       if (inv) {
+        // Keep this phone's push token on the invite fresh (no prompt: only when already allowed).
+        currentPushToken().then((tok) => (tok ? saveHostPushToken(inv.id, tok) : undefined)).catch(() => {});
         const [a, r, c, n] = await Promise.all([listAnswers(inv.id), inv.draft.registryOn ? hostRegistry(inv.id) : Promise.resolve(null), listCohosts(inv.id), listNotes(inv.id)]);
         setAnswers(a);
         setReg(r);

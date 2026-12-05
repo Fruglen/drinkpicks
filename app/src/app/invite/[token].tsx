@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Share, StyleSheet, View } from 'react-native';
 import { Avatar } from '@/design/components/Avatar';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
@@ -22,6 +22,7 @@ import {
   adoptGuest,
   answerInvite,
   claimBottle,
+  followInvite,
   InviteError,
   ITEM_RE,
   leaveInvite,
@@ -40,6 +41,7 @@ import { inviteLink, type Answer, type Bringing } from '@/lib/invites';
 import { addPartyToCalendar } from '@/lib/calendar';
 import { NO_SALE_LINE, storeUrl } from '@/lib/links';
 import { cancelClaimReminder, scheduleClaimReminder } from '@/lib/notifications';
+import { pushPermission } from '@/lib/push';
 import { useStore } from '@/state/store';
 
 const ANSWERS = ['going', 'maybe', 'cant'] as const;
@@ -192,6 +194,28 @@ export default function GuestInvite() {
   const reg = view.registry;
   const pendingItem = pendingId ? reg?.items.find((i) => i.id === pendingId) : null;
 
+  // Right after Going or Maybe is when the reason is clear: the host may post a note or move the time.
+  async function offerUpdates(host: string) {
+    const state = await pushPermission();
+    if (state === 'denied') return;
+    if (state === 'granted') {
+      followInvite(t).catch(() => {});
+      return;
+    }
+    Alert.alert('Get party updates?', `We'll tell you when ${host || 'the host'} posts a note, changes the time or place, or cancels.`, [
+      { text: 'Not now', style: 'cancel' },
+      { text: 'Turn on', onPress: () => followInvite(t).then((on) => on && toast("You'll get updates for this party.")).catch(() => {}) },
+    ]);
+  }
+
+  // Guests can pass the invite on (the host can turn this off per guest). It sends the shared link,
+  // never this guest's own link. With Approve guests on, new people wait for the host.
+  function shareOnward() {
+    if (!view) return;
+    const link = inviteLink(t);
+    Share.share({ message: `${view.invite.title}: ${link}`, url: link }).catch(() => {});
+  }
+
   async function send() {
     if (!view) return;
     if (!name.trim()) {
@@ -205,6 +229,7 @@ export default function GuestInvite() {
       setSheet(false);
       if (answer === 'cant') hold(null);
       await load();
+      if (answer !== 'cant') offerUpdates(view.invite.host_name);
     } catch (e) {
       warnHaptic();
       toast(e instanceof Error ? e.message : 'Could not send. Try again.', 'warn');
@@ -377,6 +402,9 @@ export default function GuestInvite() {
                   .catch(() => toast('Could not open Calendar.', 'warn'))
               }
             />
+          ) : null}
+          {!closed && me.answer !== 'cant' && me.can_invite_others !== false ? (
+            <Button small kind="secondary" icon="share" label="Invite a friend" onPress={shareOnward} accessibilityHint="Shares the invite link. The host sees who answers." />
           ) : null}
           {!closed ? <Button small kind="secondary" label="Change my answer" onPress={() => openSheet(me.answer === 'invited' ? 'going' : me.answer, view)} /> : null}
         </Card>
