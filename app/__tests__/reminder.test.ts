@@ -1,4 +1,4 @@
-import { claimReminderAt, nextRecapAt, nextReminderAt } from '@/lib/reminder';
+import { claimReminderAt, nextRecapAt, nextReminderAt, rsvpNudgeAt } from '@/lib/reminder';
 
 // Local-time dates. 2026-12-01 is a Tuesday.
 const tue = new Date(2026, 11, 1, 9, 0);
@@ -68,4 +68,21 @@ describe('claimReminderAt', () => {
 test('monthly recap goes out at 6 PM on the 1st of next month', () => {
   const at = nextRecapAt(new Date(2026, 11, 5, 14, 0));
   expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours()]).toEqual([2027, 0, 1, 18]);
+});
+
+describe('rsvpNudgeAt', () => {
+  it('asks at 6 PM three days before the party', () => {
+    const at = rsvpNudgeAt('2026-12-19T20:00:00', new Date('2026-12-05T12:00:00'))!;
+    expect(at.getDate()).toBe(16);
+    expect(at.getHours()).toBe(18);
+  });
+  it('waits at least 12 hours after the invite was opened', () => {
+    const now = new Date('2026-12-17T12:00:00');
+    const at = rsvpNudgeAt('2026-12-19T20:00:00', now)!;
+    expect(at.getTime()).toBe(now.getTime() + 12 * 3600_000);
+  });
+  it('gives up when the party is too close', () => {
+    expect(rsvpNudgeAt('2026-12-06T02:00:00', new Date('2026-12-05T12:00:00'))).toBeNull();
+    expect(rsvpNudgeAt('nope', new Date())).toBeNull();
+  });
 });

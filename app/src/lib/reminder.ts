@@ -63,3 +63,19 @@ export function claimReminderAt(startsAt: string, now: Date): Date | null {
 export function nextRecapAt(now = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth() + 1, 1, 18, 0, 0);
 }
+
+/**
+ * When to ask a guest who opened an invite but has not answered: 6 PM three days before the party.
+ * Never sooner than 12 hours from now, never later than 6 hours before the party. Null when there is no room.
+ */
+export function rsvpNudgeAt(startsAt: string, now: Date): Date | null {
+  const party = new Date(startsAt);
+  if (Number.isNaN(party.getTime())) return null;
+  const at = new Date(party);
+  at.setDate(at.getDate() - 3);
+  at.setHours(18, 0, 0, 0);
+  const earliest = now.getTime() + 12 * 3600_000;
+  const latest = party.getTime() - 6 * 3600_000;
+  const when = Math.max(at.getTime(), earliest);
+  return when <= latest ? new Date(when) : null;
+}

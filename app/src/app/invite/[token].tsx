@@ -42,7 +42,7 @@ import { inviteLink, type Answer, type Bringing } from '@/lib/invites';
 import { cleanPrefs, DRINK_PREFS, type DrinkPref } from '@/lib/drink-prefs';
 import { addPartyToCalendar } from '@/lib/calendar';
 import { NO_SALE_LINE, storeUrl } from '@/lib/links';
-import { cancelClaimReminder, scheduleClaimReminder } from '@/lib/notifications';
+import { cancelClaimReminder, cancelRsvpNudge, scheduleClaimReminder, scheduleRsvpNudge } from '@/lib/notifications';
 import { pushPermission } from '@/lib/push';
 import { useStore } from '@/state/store';
 import { useNow } from '@/lib/useNow';
@@ -77,7 +77,9 @@ function whenLine(inv: GuestView['invite']): string {
  * Claiming a bottle happens here: the link from the web page carries the bottle (?claim=…).
  */
 export default function GuestInvite() {
-  const params = useLocalSearchParams<{ token: string; claim?: string; e?: string; g?: string; welcome?: string }>();
+  const params = useLocalSearchParams<{ token: string; claim?: string; e?: string; g?: string; welcome?: string; answer?: string }>();
+  // The answer from a reminder's Going / Maybe / Can't button. Used once.
+  const fromReminder = useRef<Answer | null>(params.answer === 'going' || params.answer === 'maybe' || params.answer === 'cant' ? params.answer : null);
   const t = (params.token ?? '').toLowerCase();
   const profile = useStore((s) => s.profile);
   const now = useNow();
@@ -162,6 +164,16 @@ export default function GuestInvite() {
       const next = await openInvite(t);
       setView(next);
       setProblem(null);
+      const open = next.invite.status === 'active' && !next.invite.replies_paused;
+      if (open && (!next.me || next.me.answer === 'invited')) {
+        scheduleRsvpNudge(t, { title: next.invite.title, startsAt: next.invite.starts_at, host: next.invite.host_name }).catch(() => {});
+      } else cancelRsvpNudge(t).catch(() => {});
+      if (fromReminder.current && open) {
+        const a = fromReminder.current;
+        fromReminder.current = null;
+        openSheet(a, next);
+        return;
+      }
       // The bottle from the link: claim it now if the guest is in, or ask for an answer first.
       const want = pending.current && next.registry?.items.find((i) => i.id === pending.current);
       if (want && next.invite.status === 'active' && !next.invite.replies_paused) {

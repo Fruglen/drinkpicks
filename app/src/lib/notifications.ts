@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import type { Db } from '@/data/db';
 import * as repo from '@/data/repos';
 import { holidayReminders } from './bar-insights';
-import { claimReminderAt, nextRecapAt, nextReminderAt, REMINDER_ID, weekendBody } from './reminder';
+import { claimReminderAt, nextRecapAt, nextReminderAt, REMINDER_ID, rsvpNudgeAt, weekendBody } from './reminder';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -52,7 +52,10 @@ export function useReminderRouting(enabled: boolean) {
       router.push(url);
       Notifications.clearLastNotificationResponse();
     } else if (typeof url === 'string' && /^\/invite\/[0-9a-f]{32}$/.test(url)) {
-      router.push(url as `/invite/${string}`);
+      // Going / Maybe / Can't on the reminder open the invite with that answer ready to send.
+      const act = response.actionIdentifier;
+      const answer = act === 'going' || act === 'maybe' || act === 'cant' ? act : undefined;
+      router.push({ pathname: '/invite/[token]', params: { token: url.slice(8), ...(answer ? { answer } : {}) } });
       Notifications.clearLastNotificationResponse();
     }
   }, [enabled, response]);
@@ -72,7 +75,7 @@ export async function setClaimRemindersOn(on: boolean): Promise<void> {
   await Storage.setItem(CLAIM_REMINDERS_KEY, on ? '0' : '1');
   if (!on) {
     const all = await Notifications.getAllScheduledNotificationsAsync();
-    await Promise.all(all.filter((n) => n.identifier.startsWith('claim-') || n.identifier.startsWith('holiday-')).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+    await Promise.all(all.filter((n) => n.identifier.startsWith('claim-') || n.identifier.startsWith('holiday-') || n.identifier.startsWith('rsvp-')).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   }
 }
 
@@ -135,4 +138,45 @@ export async function scheduleClaimReminder(token: string, party: { title: strin
 
 export async function cancelClaimReminder(token: string): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(claimId(token)).catch(() => {});
+}
+
+const RSVP_CATEGORY = 'rsvp';
+const rsvpId = (token: string) => `rsvp-${token}`;
+
+/** The Going / Maybe / Can't buttons on the reply reminder. Each opens the app with that answer picked. */
+async function ensureRsvpCategory(): Promise<void> {
+  await Notifications.setNotificationCategoryAsync(RSVP_CATEGORY, [
+    { identifier: 'going', buttonTitle: 'Going', options: { opensAppToForeground: true } },
+    { identifier: 'maybe', buttonTitle: 'Maybe', options: { opensAppToForeground: true } },
+    { identifier: 'cant', buttonTitle: "Can't make it", options: { opensAppToForeground: true } },
+  ]);
+}
+
+/**
+ * One reminder for a guest who opened an invite and has not answered yet. Part of "Party reminders".
+ * Never asks for permission: it only runs once notifications are allowed. Replaces any earlier one.
+ */
+export async function scheduleRsvpNudge(token: string, party: { title: string; startsAt: string; host: string | null }, now = new Date()): Promise<Date | null> {
+  await Notifications.cancelScheduledNotificationAsync(rsvpId(token)).catch(() => {});
+  if (!(await claimRemindersOn())) return null;
+  if (!(await Notifications.getPermissionsAsync()).granted) return null;
+  const date = rsvpNudgeAt(party.startsAt, now);
+  if (!date) return null;
+  await ensureRsvpCategory();
+  await Notifications.scheduleNotificationAsync({
+    identifier: rsvpId(token),
+    content: {
+      title: party.title || 'Party',
+      body: `${party.host || 'The host'} is still waiting on your answer. Are you coming?`,
+      data: { url: `/invite/${token}` },
+      categoryIdentifier: RSVP_CATEGORY,
+      sound: false,
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
+  });
+  return date;
+}
+
+export async function cancelRsvpNudge(token: string): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(rsvpId(token)).catch(() => {});
 }
