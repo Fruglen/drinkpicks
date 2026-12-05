@@ -168,7 +168,7 @@ export default function PartyPage() {
           </Text>
         </View>
       ) : party.guestCount ? (
-        <Text variant="secondary">{plural(party.guestCount, 'guest')} invited</Text>
+        <Text variant="secondary">{`Planning for about ${plural(party.guestCount, 'guest')}`}</Text>
       ) : null}
 
       {!isPast(party, now) && !party.isSample ? (
