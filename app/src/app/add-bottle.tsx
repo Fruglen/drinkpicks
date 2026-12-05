@@ -53,6 +53,8 @@ export default function AddBottle() {
   // ?scan=photo opens the label camera straight away, ?scan=1 the barcode camera (both from the Scan tab).
   const [snapping, setSnapping] = useState(params.scan === 'photo');
   const [scanning, setScanning] = useState(params.scan === '1');
+  // What to open once the photo camera has closed.
+  const afterSnap = useRef<'pick' | 'barcode' | null>(null);
   const [looking, setLooking] = useState(false);
   const [scanNote, setScanNote] = useState<string | null>(null);
   const [via, setVia] = useState<'photo' | 'scan' | null>(null);
@@ -274,17 +276,23 @@ export default function AddBottle() {
         onClose={() => setSnapping(false)}
         onShot={onShot}
         onBarcode={() => {
+          // iOS can't show the next screen until this one has fully closed: onClosed opens it.
+          afterSnap.current = 'barcode';
           setSnapping(false);
-          // iOS can't show the next screen until this one has closed.
-          setTimeout(() => setScanning(true), 450);
         }}
         onPick={() => {
+          afterSnap.current = 'pick';
           setSnapping(false);
-          setTimeout(async () => {
+        }}
+        onClosed={async () => {
+          const next = afterSnap.current;
+          afterSnap.current = null;
+          if (next === 'barcode') setScanning(true);
+          if (next === 'pick') {
             const picked = await pickLabelPhoto(() => setLooking(true)).catch(() => null);
             setLooking(false);
             if (picked) onShot(picked);
-          }, 450);
+          }
         }}
       />
       <BarcodeScanner visible={scanning} onClose={() => setScanning(false)} onCode={onCode} />

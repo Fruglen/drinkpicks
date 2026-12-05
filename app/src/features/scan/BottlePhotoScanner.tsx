@@ -73,7 +73,22 @@ export async function pickLabelPhoto(onPicked?: () => void): Promise<LabelShot |
  * (or picks one they already have). The photo is read on the phone. If they add the bottle,
  * the photo becomes its picture and stays on the phone; otherwise it is deleted.
  */
-export function BottlePhotoScanner({ visible, onClose, onShot, onBarcode, onPick }: { visible: boolean; onClose: () => void; onShot: (shot: LabelShot | null) => void; onBarcode: () => void; onPick: () => void }) {
+export function BottlePhotoScanner({
+  visible,
+  onClose,
+  onClosed,
+  onShot,
+  onBarcode,
+  onPick,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  /** Runs once the camera screen has fully gone. Open the next screen (photo picker, barcode) here. */
+  onClosed?: () => void;
+  onShot: (shot: LabelShot | null) => void;
+  onBarcode: () => void;
+  onPick: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const [permission, request] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
@@ -108,7 +123,7 @@ export function BottlePhotoScanner({ visible, onClose, onShot, onBarcode, onPick
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onShow={() => setBusy(false)} onRequestClose={onClose} presentationStyle="fullScreen">
+    <Modal visible={visible} animationType="slide" onShow={() => setBusy(false)} onDismiss={onClosed} onRequestClose={onClose} presentationStyle="fullScreen">
       <View style={styles.root}>
         {permission?.granted ? (
           <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" onCameraReady={() => setReady(true)} />
