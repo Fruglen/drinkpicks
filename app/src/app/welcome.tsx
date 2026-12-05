@@ -2,8 +2,8 @@ import { ClipboardPasteButton, type PasteEventPayload } from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Linking, StyleSheet, useWindowDimensions, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sceneImages } from '@/data/images';
 import * as repo from '@/data/repos';
@@ -38,6 +38,9 @@ export default function Welcome() {
   const [month, setMonth] = useState('');
   const [day, setDay] = useState('');
   const [year, setYear] = useState('');
+  // Typing a full month moves on to the day, and a full day to the year.
+  const dayRef = useRef<TextInputInstance>(null);
+  const yearRef = useRef<TextInputInstance>(null);
   const [ageNote, setAgeNote] = useState<string | null>(null);
   const db = useStore((s) => s.db);
   // An invite link that opened the app before setup. It opens right after the last step.
@@ -167,13 +170,13 @@ export default function Welcome() {
         <Text variant="secondary">Drinkpicks is for adults {MIN_AGE} and older. We only save that you confirmed, not your birth date.</Text>
         <View style={styles.dateRow}>
           <View style={{ flex: 1 }}>
-            <Field label="Month" value={month} onChangeText={(t) => { setMonth(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="MM" keyboardType="number-pad" maxLength={2} accessibilityLabel="Birth month, number" />
+            <Field label="Month" value={month} onChangeText={(t) => { const v = t.replace(/\D/g, ''); setMonth(v); setAgeNote(null); if (v.length === 2 || Number(v) > 1) dayRef.current?.focus(); }} placeholder="MM" keyboardType="number-pad" maxLength={2} autoFocus accessibilityLabel="Birth month, number" />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Day" value={day} onChangeText={(t) => { setDay(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="DD" keyboardType="number-pad" maxLength={2} accessibilityLabel="Birth day" />
+            <Field inputRef={dayRef as never} label="Day" value={day} onChangeText={(t) => { const v = t.replace(/\D/g, ''); setDay(v); setAgeNote(null); if (v.length === 2 || Number(v) > 3) yearRef.current?.focus(); }} placeholder="DD" keyboardType="number-pad" maxLength={2} accessibilityLabel="Birth day" />
           </View>
           <View style={{ flex: 1.4 }}>
-            <Field label="Year" value={year} onChangeText={(t) => { setYear(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="YYYY" keyboardType="number-pad" maxLength={4} accessibilityLabel="Birth year, four digits" />
+            <Field inputRef={yearRef as never} label="Year" value={year} onChangeText={(t) => { setYear(t.replace(/\D/g, '')); setAgeNote(null); }} placeholder="YYYY" keyboardType="number-pad" maxLength={4} accessibilityLabel="Birth year, four digits" />
           </View>
         </View>
         {ageNote ? <Text variant="bodySm" style={{ color: colors.champagne }} accessibilityLiveRegion="polite">{ageNote}</Text> : null}
