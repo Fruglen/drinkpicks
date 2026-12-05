@@ -1,7 +1,10 @@
 import Slider from '@react-native-community/slider';
+import * as Sharing from 'expo-sharing';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { imageFor, kindPhoto } from '@/data/images';
 import * as repo from '@/data/repos';
@@ -31,11 +34,12 @@ import { Stepper } from '@/design/components/Stepper';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
+import { goingOff, goingOffLine, openedAt, pairingsFor, shelfLifeDays } from '@/lib/bar-insights';
 
 export default function BottleDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { bar, parties, mutate } = useStore();
+  const { bar, parties, readings, mutate } = useStore();
   const item = bar.find((b) => b.id === id);
   const now = useNow();
   const [drag, setDrag] = useState<number | null>(null);
@@ -43,6 +47,18 @@ export default function BottleDetail() {
   const [notes, setNotes] = useState(item?.notes ?? '');
   const [storeSheet, setStoreSheet] = useState(false);
   const [partySheet, setPartySheet] = useState(false);
+  const [shareSheet, setShareSheet] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
+  // When an opened bottle that goes off (wine, bubbly, cream liqueur) was first poured, and how long it has left.
+  const fresh = useMemo(() => {
+    if (!item || !shelfLifeDays(item.category, item.name)) return null;
+    const mine = readings.filter((r) => r.barItemId === item.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const opened = openedAt(mine);
+    if (!opened || item.level <= 0.02) return null;
+    const soon = goingOff([item], mine, now, 9999)[0];
+    return soon ? `Opened ${shortDate(opened)}. ${goingOffLine(soon)}` : null;
+  }, [item, readings, now]);
 
   if (!item) {
     return (
@@ -80,6 +96,22 @@ export default function BottleDetail() {
       },
     ]);
 
+  const shareCard = async () => {
+    if (!cardRef.current) return;
+    setSharing(true);
+    try {
+      const uri = await captureRef(cardRef, { format: 'png', quality: 1, width: 1080, height: 1350 });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: `Share ${item.name}`, UTI: 'public.png' });
+        setShareSheet(false);
+      } else toast('Sharing is not available on this phone.', 'warn');
+    } catch {
+      toast('Could not make the card. Try again.', 'warn');
+    } finally {
+      setSharing(false);
+    }
+  };
+
   const addToParty = async (partyId: string, title: string) => {
     await mutate((db) =>
       repo.addItem(db, partyId, {
@@ -115,6 +147,7 @@ export default function BottleDetail() {
         <Text variant="title" accessibilityRole="header">{item.name}</Text>
         <Text variant="secondary">{[item.category, item.sizeMl ? `${item.sizeMl >= 1000 ? item.sizeMl / 1000 + ' L' : item.sizeMl + ' ml'}` : null].filter(Boolean).join(' · ')}</Text>
         <Text style={[styles.status, { color: statusColor }]}>{levelHeadline(level, pack)}</Text>
+        {fresh ? <Text variant="caption" style={{ color: colors.mist }}>{fresh}</Text> : null}
       </View>
 
       {pack ? (
@@ -191,6 +224,17 @@ export default function BottleDetail() {
       </View>
 
       <View style={{ gap: 10 }}>
+        <SectionTitle title="Goes well with" />
+        <View style={styles.pairs} accessible accessibilityLabel={`Goes well with ${pairingsFor(item.category, item.name).join(', ')}`}>
+          {pairingsFor(item.category, item.name).map((f) => (
+            <View key={f} style={styles.pair}>
+              <Text variant="caption" style={{ color: colors.cream }}>{f}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={{ gap: 10 }}>
         <Button
           label="Restock this bottle"
           onPress={async () => {
@@ -200,6 +244,7 @@ export default function BottleDetail() {
           }}
         />
         <Button label="Add to a party list" kind="secondary" onPress={() => (myParties.length ? setPartySheet(true) : router.push('/party/new'))} />
+        <Button label="Share this bottle" kind="secondary" icon="share" onPress={() => setShareSheet(true)} />
         <Button label="Delete bottle" kind="danger" icon="trash" onPress={remove} />
       </View>
       <View style={{ height: insets.bottom }} />
@@ -218,6 +263,21 @@ export default function BottleDetail() {
             />
           ))}
         </View>
+      </Sheet>
+
+      <Sheet visible={shareSheet} onClose={() => setShareSheet(false)} title="Share this bottle">
+        <View ref={cardRef} collapsable={false} style={styles.card}>
+          <View style={styles.cardPhoto}>
+            {src ? <Image source={src} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : <Silhouette empty={false} size={140} />}
+          </View>
+          <Text style={styles.cardName} numberOfLines={2}>{item.name}</Text>
+          <Text variant="caption" style={{ color: colors.mist, textAlign: 'center' }}>{item.category}</Text>
+          {item.rating ? <Text style={styles.cardStars}>{'★'.repeat(item.rating)}{'☆'.repeat(5 - item.rating)}</Text> : null}
+          {item.notes ? <Text variant="bodySm" style={styles.cardNotes} numberOfLines={3}>{`“${item.notes}”`}</Text> : null}
+          <Text style={styles.cardBrand}>On my shelf · Drinkpicks</Text>
+        </View>
+        <Text variant="caption" style={{ color: colors.mist, textAlign: 'center' }}>No price or level is shown.</Text>
+        <Button label="Share" icon="share" onPress={shareCard} loading={sharing} />
       </Sheet>
 
       <Sheet visible={partySheet} onClose={() => setPartySheet(false)} title="Add to which party?">
@@ -239,5 +299,13 @@ const styles = StyleSheet.create({
   gaugePct: { fontFamily: fonts.bold, fontSize: 13 },
   gaugeTrack: { padding: 1, borderRadius: 7, borderWidth: 1, borderColor: '#3E2226', backgroundColor: '#2A1C1F' },
   status: { fontFamily: fonts.bold, fontSize: 20, marginTop: 4 },
+  pairs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pair: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.raised },
+  card: { alignItems: 'center', gap: 8, padding: 20, borderRadius: 20, backgroundColor: '#140D0F', borderWidth: 1, borderColor: '#3A262B' },
+  cardPhoto: { width: '100%', height: 200, alignItems: 'center', justifyContent: 'flex-end' },
+  cardName: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 30, color: colors.cream, textAlign: 'center' },
+  cardStars: { fontSize: 20, color: colors.brass, letterSpacing: 2 },
+  cardNotes: { color: colors.cream, textAlign: 'center', fontStyle: 'italic' },
+  cardBrand: { fontFamily: fonts.semibold, fontSize: 12, color: colors.brass, marginTop: 6, letterSpacing: 0.5 },
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });
