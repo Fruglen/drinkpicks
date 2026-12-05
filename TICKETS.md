@@ -282,3 +282,28 @@ Needs Glen before it can be finished:
 - [x] **B11-8 Cloud backup.** Signed-in people get their bar, parties and friends backed up to their account (`bar_backup`, owner-only). Restore offer after sign-in on an empty phone; Settings has the switch, Back up now and Restore. An empty new phone never overwrites a backup. Turning it off deletes the copy. Privacy page and App Privacy notes updated.
 - [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
 - [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
+
+## Build 12 (December 6, 2026): round 3 features and security
+- [x] **B12-1 Face ID lock.** Settings > Privacy and security > App Lock. Covers the app in the app switcher; asks again after a minute away.
+- [x] **B12-2 Invite links end.** A link works until 30 days after the party. The host sees the end date and can make a new link (the old one stops working).
+- [x] **B12-3 Rate limits.** Report, feedback, link and sign-out actions have per-person limits on the server. Test: `supabase db query --linked -f supabase/tests/rate_limits_test.sql`.
+- [x] **B12-4 GitHub scans.** Dependabot, CodeQL, gitleaks secret scan, npm audit and the tests run on every push.
+- [x] **B12-5 Guest drink picks.** Guests tap what they like (beer, wine, cocktails, no alcohol and more) in the app and on the web invite. The host sees "What guests like".
+- [x] **B12-6 Report and block.** Guests report an invite (app and web, no account). Hosts report or block a guest. The team's report queue shows both; Hide turns the link off or blocks the guest.
+- [x] **B12-7 Shelves.** Each bottle can have a shelf (Bar cart, Kitchen, Fridge and your own). My Bar filters by shelf. New kinds: Mixer and Garnish. Opened mixers show in Use soon.
+- [x] **B12-8 Tried out.** A list of drinks had at a bar or restaurant, with stars, notes and a wishlist heart.
+- [x] **B12-9 Swap finder.** A recipe one bottle short suggests a bottle on your shelf that works instead.
+- [x] **B12-10 Menu card.** A printable drink menu for the party. No prices. Mixers left off.
+- [x] **B12-11 Thank-you notes.** Three tones, to everyone or one guest, naming what they brought.
+- [x] **B12-12 Host badges and monthly recap.** Badges on Bar stats; none count drinking. A recap note at 6 PM on the 1st.
+- [x] **B12-13 Privacy at a glance.** What is on the phone, in the account, who sees what, and the switches.
+- [x] **B12-14 Add to Calendar.** On the party page for hosts and guests (the system sheet; no calendar access asked).
+- [x] **B12-15 Reply reminder.** A guest who opened an invite but did not answer gets one reminder with Going, Maybe and Can't make it buttons. Part of party reminders.
+- [x] **B12-16 Signed-in devices.** Settings lists every device on the account and signs out one or all. An alert shows when the account signs in somewhere new.
+
+### Round 3 items not built (and why)
+- [ ] **26 Invite rewards / Pro.** Needs the Paid Apps agreement in App Store Connect (Glen).
+- [ ] **27 Siri, 34 shared household bar, 48 encrypted storage.** Large. Plan first.
+- [ ] **31 Restock autopilot, 36 price history, 37 group pickup order.** Texas rules (TABC): no pricing or ordering of alcohol. Not built.
+- [ ] **32 Partner store map, 50 photo screening.** Need paid services.
+- [ ] **35 Apple Watch, 45 App Attest.** Need Apple Developer portal steps (Glen).
