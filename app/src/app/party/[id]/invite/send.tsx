@@ -24,6 +24,7 @@ import { successHaptic, tapHaptic, warnHaptic } from '@/lib/feel';
 import { dayDate, time, weekday } from '@/lib/format';
 import { addGuest, coverUrl, getInvite, inviteEmail, inviteLine, inviteLink, inviteMessage, personalLink, publishInvite, rotateInviteLink, saveHostPushToken, setLinkEnabled, type Invite } from '@/lib/invites';
 import { offerPush } from '@/lib/push';
+import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 
 type Way = { id: 'messages' | 'copy' | 'qr' | 'email' | 'name' | 'more'; label: string; icon: IconName };
@@ -39,6 +40,7 @@ const WAYS: Way[] = [
 /** "Preview and send": what guests will see, then one link by Messages, copy, QR code or the share sheet. */
 export default function SendInvite() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const now = useNow();
   const party = useStore((s) => s.parties.find((p) => p.id === id));
   const profile = useStore((s) => s.profile);
   const [invite, setInvite] = useState<Invite | null>(null);
@@ -215,7 +217,7 @@ export default function SendInvite() {
     );
   }
 
-  const linkOver = Date.parse(invite.linkEndsAt) < Date.now();
+  const linkOver = Date.parse(invite.linkEndsAt) < now;
 
   return (
     <Screen
