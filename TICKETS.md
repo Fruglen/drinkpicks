@@ -188,6 +188,31 @@ Labels: Needs Glen · Priority: Medium · Status: Todo
 - [ ] **A2 [Glen] Apple and Google sign-in setup.** Turn on the "Sign in with Apple" capability for `com.futuremk.drinkpicks`; make a Services ID and key for Supabase; make Google OAuth client IDs (iOS + web) in Google Cloud; paste the IDs into the Supabase Auth providers page yourself.
 - [ ] **A3 [Glen] Decide when to submit for App Store review.** Glen submits; Claude never does.
 
+## F2: Party invites (Glen, December 5, 2026)
+
+Design: the 7-screen canvas Glen shared (Drinks are set, Make the invite, Preview and send, Who's coming, Guest opens the link, Guest answers, After the party).
+The existing party flow (AI planner, call list, trending, plan a party, drinks) stays as it is. The invite starts after the drinks.
+Texas rule kept: guests vote on drinks or say they'll bring one; chip in is for extras only (food, ice, mixers, cups, venue), never for alcohol.
+
+- [ ] **F2-1 Database.** `invites`, `invite_rsvps`, `invite_drink_votes`, `invite_activities` and votes, `invite_polls` and votes, `invite_links`, `invite_photos` (private bucket), `invite_messages`. RLS: hosts only. A rate-limit table for the guest functions.
+- [ ] **F2-2 Guest functions.** `invite-public` (read the invite by token) and `rsvp-submit` (answer, change the answer, vote, suggest a drink, add a photo). No login. Rate-limited by IP and token. The address is only sent after the guest answers Going or Maybe.
+- [ ] **F2-3 App: Drinks are set.** One new card on the party screen when the host has drinks: "Drinks are set". It opens the screen with one button, "Make the invite".
+- [ ] **F2-4 App: Make the invite.** Background (party photo, your bar, classic, upload), name, date and time, place and private address, description. Optional: drink list, chip in, shared album, Apple Music playlist, activity vote, poll, links, plus-ones (max 1).
+- [ ] **F2-5 App: Preview and send.** One link by Messages, the share sheet, copy link, or QR code. Turn the link off.
+- [ ] **F2-6 Guest web page `/i/`.** Full-bleed cover, host, faces of who's going, drinks with vote, chip in for extras, activities, poll, playlist, album, links. Going / Maybe / Can't go fixed at the bottom. Address after answering. Smart App Banner, Download Drinkpicks card with Open in Drinkpicks, never blocking the answer. Open Graph card.
+- [ ] **F2-7 App: Who's coming.** Going, Maybe, No reply, Can't. Remind the no-replies and update everyone through Messages (free). Post an update on the invite page.
+- [ ] **F2-8 App: open an invite.** `drinkpicks://invite/{token}` opens the invite in the app; a guest can answer there.
+- [ ] **F2-9 After the party.** Photo wall, what's left in your bar, restock through the existing Restock flow.
+- [ ] **F2-10 Tests, Simulator walk, TestFlight build 4.**
+
+Needs Glen before it can be finished:
+- [ ] **F2-G1 A web host for the invite page** (free Cloudflare Workers, or a domain). GitHub Pages can't make a different iMessage card for each invite, can't serve `/i/{token}` paths, and can't host the file Apple needs for universal links. Until then: `/i/?t={token}` links, one shared iMessage card, and "Open in Drinkpicks" uses the app's own link.
+- [ ] **F2-G2 Associated Domains** for universal links (Apple Developer portal), after F2-G1.
+- [ ] **F2-G3 Push notifications** (Expo push needs an Expo project and an Apple push key). Until then the host updates guests through Messages.
+- [ ] **F2-G4 MusicKit** (a MusicKit key in the Apple Developer portal) to pick a playlist inside the app. Until then the host pastes an Apple Music playlist link.
+- [ ] **F2-G5 App Store campaign token (`pt`)** from App Store Connect, App Analytics, Campaign generator. Until then links carry `ct=invite` only.
+- [ ] **F2-G6 Paid SMS or Party Pass gating:** not used. Ask Glen first.
+
 ## M4: Extra features
 
 - [ ] [Claude] Home screen widget ("2 bottles low", next party countdown)
