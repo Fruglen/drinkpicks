@@ -51,7 +51,7 @@ export default function BarStats() {
           <View style={styles.tiles}>
             <Stat n={String(stats.bottles)} label={stats.bottles === 1 ? 'bottle' : 'bottles'} />
             <Stat n={String(stats.kinds.length)} label={stats.kinds.length === 1 ? 'kind' : 'kinds'} />
-            <Stat n={stats.totalPoured ? String(stats.totalPoured) : '0'} label="poured" />
+            <Stat n={stats.totalPoured ? String(stats.totalPoured) : '0'} label={stats.totalPoured === 1 ? 'bottle poured' : 'bottles poured'} />
           </View>
 
           {soon.length ? (
