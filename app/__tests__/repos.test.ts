@@ -224,3 +224,25 @@ describe('party types, crowd and hiding (v2)', () => {
     expect(await repo.listHidden(db)).toHaveLength(0);
   });
 });
+
+describe('shelves and tried drinks', () => {
+  test('a bottle remembers where it lives; tried drinks save, edit, list and delete', async () => {
+    const db = await memoryDb();
+    await migrate(db);
+    const b = await repo.addBarItem(db, { name: 'Hennessy VS', category: 'Cognac' });
+    expect(b.location).toBeNull();
+    await repo.updateBarItem(db, b.id, { location: 'Bar cart' });
+    expect((await repo.getBarItem(db, b.id))?.location).toBe('Bar cart');
+
+    const id = await repo.addTried(db, { name: '  Paper Plane ', place: 'Anvil', rating: 5, triedAt: '2026-12-01T20:00:00.000Z' });
+    await repo.addTried(db, { name: 'Mezcal Negroni', triedAt: '2026-12-03T20:00:00.000Z' });
+    let list = await repo.listTried(db);
+    expect(list.map((t) => t.name)).toEqual(['Mezcal Negroni', 'Paper Plane']);
+    await repo.updateTried(db, id, { name: 'Paper Plane', place: 'Anvil Bar', rating: 4, notes: 'Bourbon, Aperol, amaro' });
+    list = await repo.listTried(db);
+    expect(list[1]).toMatchObject({ place: 'Anvil Bar', rating: 4, notes: 'Bourbon, Aperol, amaro' });
+    await repo.deleteTried(db, id);
+    expect(await repo.listTried(db)).toHaveLength(1);
+    expect((await repo.exportAll(db)).tried_drink).toHaveLength(1);
+  });
+});

@@ -202,6 +202,23 @@ CREATE UNIQUE INDEX IF NOT EXISTS hidden_content_target ON hidden_content(kind, 
 ALTER TABLE bar_item ADD COLUMN pack_size INTEGER;
 `,
   },
+  {
+    // Where a bottle lives ("Bar cart", "Kitchen"), and drinks tried out at a bar or restaurant.
+    version: 4,
+    sql: `
+ALTER TABLE bar_item ADD COLUMN location TEXT;
+CREATE TABLE IF NOT EXISTS tried_drink (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  place TEXT,
+  rating INTEGER,
+  notes TEXT,
+  tried_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`,
+  },
 ];
 
 export const LATEST_VERSION = migrations[migrations.length - 1].version;

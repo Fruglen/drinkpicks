@@ -66,6 +66,10 @@ export function shelfLifeDays(category: string, name = ''): number | null {
   if (category === 'Sparkling' || category === 'Champagne') return 3;
   if (category === 'Wine') return /port|sherry|madeira|marsala/.test(n) ? 28 : 5;
   if (category === 'Vermouth') return 60;
+  if (category === 'Mixer') {
+    if (/juice|lime|lemon|orange|pineapple|cranberry|grapefruit/.test(n)) return 7;
+    if (/tonic|soda|ginger|cola|coke|sprite|club|seltzer|bitter lemon/.test(n)) return 3;
+  }
   return null;
 }
 

@@ -50,6 +50,8 @@ export type BarItem = {
   isSample: boolean;
   addedAt: string;
   updatedAt: string;
+  /** Where it lives: "Bar cart", "Kitchen". Null when not set. */
+  location: string | null;
 };
 
 export type NewBarItem = {

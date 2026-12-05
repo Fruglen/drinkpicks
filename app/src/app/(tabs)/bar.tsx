@@ -13,6 +13,7 @@ import { BottleThumb, ShelfGrid } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
 import { ChipRow } from '@/design/components/Chip';
+import { shelvesInUse } from '@/lib/shelves';
 import { EmptyShelf } from '@/design/components/Empty';
 import { Icon } from '@/design/components/Icon';
 import { PicksAILabel } from '@/design/components/PicksAI';
@@ -34,6 +35,9 @@ import { pushPermission, type PushPermission } from '@/lib/push';
 import { useQuery } from '@/state/useQuery';
 import { track } from '@/lib/analytics';
 
+/** Shelf filter: every shelf. */
+const ANYWHERE = 'Every shelf';
+
 export default function MyBar() {
   useFocusEffect(useCallback(() => track('bar_opened'), []));
   const { columnWidth: width, height: screenH, wide } = useLayout();
@@ -42,6 +46,7 @@ export default function MyBar() {
   const insets = useSafeAreaInsets();
   const { bar, profile, readings, parties, mutate } = useStore();
   const [filter, setFilter] = useState<string>('All');
+  const [shelf, setShelf] = useState<string>(ANYWHERE);
   const now = useNow();
 
   const lowCount = bar.filter((b) => isLow(b.level) && !isEmpty(b.level)).length;
@@ -50,7 +55,9 @@ export default function MyBar() {
     const extra = [...new Set(bar.map((b) => b.category))].filter((c) => !(BASE_CATEGORIES as readonly string[]).includes(c));
     return ['All', ...BASE_CATEGORIES, ...extra];
   }, [bar]);
-  const shown = filter === 'All' ? bar : bar.filter((b) => b.category === filter);
+  const shelves = useMemo(() => shelvesInUse(bar), [bar]);
+  const where = shelves.includes(shelf) ? shelf : ANYWHERE;
+  const shown = bar.filter((b) => (filter === 'All' || b.category === filter) && (where === ANYWHERE || b.location === where));
   const refill = bar.filter((b) => isLow(b.level));
 
   const dismissed = useQuery((db) => repo.kvGet(db, 'runout-dismissed'), []);
@@ -139,10 +146,11 @@ export default function MyBar() {
         {bar.length ? (
           <>
             <ChipRow options={categories} value={filter} onChange={setFilter} />
+            {shelves.length ? <ChipRow options={[ANYWHERE, ...shelves]} value={where} onChange={setShelf} /> : null}
             {shown.length ? (
               <ShelfGrid bottles={shown} width={width} columns={shelfColumns} onPress={(b) => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} />
             ) : (
-              <Text variant="secondary">No {filter.toLowerCase()} on your shelf yet.</Text>
+              <Text variant="secondary">{where === ANYWHERE ? `No ${filter.toLowerCase()} on your shelf yet.` : `No ${filter === 'All' ? 'bottles' : filter.toLowerCase()} on ${where} yet.`}</Text>
             )}
           </>
         ) : (

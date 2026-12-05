@@ -90,6 +90,7 @@ const toBarItem = (r: Row): BarItem => ({
   isSample: b(r.is_sample),
   addedAt: r.added_at,
   updatedAt: r.updated_at,
+  location: r.location ?? null,
 });
 
 export async function listBar(db: Db): Promise<BarItem[]> {
@@ -119,10 +120,10 @@ export async function addBarItem(db: Db, input: NewBarItem, at = nowIso()): Prom
   return (await getBarItem(db, id))!;
 }
 
-export type BarPatch = Partial<Pick<BarItem, 'name' | 'category' | 'sizeMl' | 'packSize' | 'boughtAtStore' | 'pricePaid' | 'imageUri' | 'rating' | 'notes' | 'visibleToFriends'>>;
+export type BarPatch = Partial<Pick<BarItem, 'name' | 'category' | 'sizeMl' | 'packSize' | 'boughtAtStore' | 'pricePaid' | 'imageUri' | 'rating' | 'notes' | 'visibleToFriends' | 'location'>>;
 const barCols: Record<keyof BarPatch, string> = {
   name: 'name', category: 'category', sizeMl: 'size_ml', boughtAtStore: 'bought_at_store', pricePaid: 'price_paid',
-  imageUri: 'image_uri', packSize: 'pack_size', rating: 'rating', notes: 'notes', visibleToFriends: 'visible_to_friends',
+  imageUri: 'image_uri', packSize: 'pack_size', rating: 'rating', notes: 'notes', visibleToFriends: 'visible_to_friends', location: 'location',
 };
 
 export async function updateBarItem(db: Db, id: string, patch: BarPatch): Promise<void> {
@@ -541,10 +542,40 @@ export async function unhide(db: Db, id: string) {
   await db.run('DELETE FROM hidden_content WHERE id = ?', [id]);
 }
 
+/* ---------------- tried out ---------------- */
+// Drinks tried at a bar or restaurant, to remember what was good. Only on this phone (and in backup).
+
+export type TriedDrink = { id: string; name: string; place: string | null; rating: number | null; notes: string | null; triedAt: string };
+
+const toTried = (r: Row): TriedDrink => ({ id: r.id, name: r.name, place: r.place, rating: r.rating, notes: r.notes, triedAt: r.tried_at });
+
+export async function listTried(db: Db): Promise<TriedDrink[]> {
+  return (await db.all<Row>('SELECT * FROM tried_drink ORDER BY tried_at DESC, rowid DESC')).map(toTried);
+}
+
+export async function addTried(db: Db, t: { name: string; place?: string | null; rating?: number | null; notes?: string | null; triedAt?: string }): Promise<string> {
+  const id = newId();
+  const at = nowIso();
+  await db.run('INSERT INTO tried_drink (id, name, place, rating, notes, tried_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
+    id, t.name.trim().slice(0, 80), t.place?.trim().slice(0, 80) || null, t.rating ?? null, t.notes?.trim().slice(0, 300) || null, t.triedAt ?? at, at, at,
+  ]);
+  return id;
+}
+
+export async function updateTried(db: Db, id: string, t: { name: string; place: string | null; rating: number | null; notes: string | null }) {
+  await db.run('UPDATE tried_drink SET name = ?, place = ?, rating = ?, notes = ?, updated_at = ? WHERE id = ?', [
+    t.name.trim().slice(0, 80), t.place?.trim().slice(0, 80) || null, t.rating, t.notes?.trim().slice(0, 300) || null, nowIso(), id,
+  ]);
+}
+
+export async function deleteTried(db: Db, id: string) {
+  await db.run('DELETE FROM tried_drink WHERE id = ?', [id]);
+}
+
 /* ---------------- export / delete ---------------- */
 const USER_TABLES = [
   'profile', 'bar_item', 'level_reading', 'wishlist_item', 'friend', 'friend_group', 'friend_group_member', 'party', 'party_guest',
-  'party_item', 'party_suggestion', 'party_extra', 'restock_list_item', 'handoff_log', 'scan_log', 'hidden_content', 'kv',
+  'party_item', 'party_suggestion', 'party_extra', 'restock_list_item', 'handoff_log', 'scan_log', 'hidden_content', 'kv', 'tried_drink',
 ] as const;
 
 export async function exportAll(db: Db): Promise<Record<string, unknown>> {

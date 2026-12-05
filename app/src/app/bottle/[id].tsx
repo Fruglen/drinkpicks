@@ -35,6 +35,7 @@ import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
 import { goingOff, goingOffLine, openedAt, pairingsFor, shelfLifeDays } from '@/lib/bar-insights';
+import { cleanShelf, shelfOptions } from '@/lib/shelves';
 
 export default function BottleDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,6 +47,9 @@ export default function BottleDetail() {
   const level = drag ?? item?.level ?? 0;
   const [notes, setNotes] = useState(item?.notes ?? '');
   const [storeSheet, setStoreSheet] = useState(false);
+  const [shelfSheet, setShelfSheet] = useState(false);
+  const [newShelf, setNewShelf] = useState('');
+  const allBar = useStore((s) => s.bar);
   const [partySheet, setPartySheet] = useState(false);
   const [shareSheet, setShareSheet] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -186,6 +190,7 @@ export default function BottleDetail() {
       )}
 
       <Group>
+        <InfoRow label="Shelf" value={item.location ?? 'Add'} onPress={() => setShelfSheet(true)} />
         <InfoRow label="Bought at" value={item.boughtAtStore ?? 'Add'} onPress={() => setStoreSheet(true)} />
         {item.pricePaid != null ? <InfoRow label="Price paid" value={`$${item.pricePaid.toFixed(2)}`} /> : null}
         <InfoRow label="Added" value={shortDate(item.addedAt)} />
@@ -263,6 +268,48 @@ export default function BottleDetail() {
             />
           ))}
         </View>
+      </Sheet>
+
+      <Sheet visible={shelfSheet} onClose={() => setShelfSheet(false)} title="Where does it live?">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {shelfOptions(allBar).map((l) => (
+            <Chip
+              key={l}
+              label={l}
+              selected={item.location === l}
+              onPress={() => {
+                mutate((db) => repo.updateBarItem(db, item.id, { location: item.location === l ? null : l }));
+                setShelfSheet(false);
+              }}
+            />
+          ))}
+        </View>
+        <Field
+          label="Or type a new one"
+          value={newShelf}
+          onChangeText={setNewShelf}
+          maxLength={30}
+          placeholder="Living room"
+          returnKeyType="done"
+          onSubmitEditing={() => {
+            const l = cleanShelf(newShelf);
+            if (!l) return;
+            mutate((db) => repo.updateBarItem(db, item.id, { location: l }));
+            setNewShelf('');
+            setShelfSheet(false);
+          }}
+        />
+        {item.location ? (
+          <Button
+            kind="ghost"
+            small
+            label="Take it off the shelf"
+            onPress={() => {
+              mutate((db) => repo.updateBarItem(db, item.id, { location: null }));
+              setShelfSheet(false);
+            }}
+          />
+        ) : null}
       </Sheet>
 
       <Sheet visible={shareSheet} onClose={() => setShareSheet(false)} title="Share this bottle">
