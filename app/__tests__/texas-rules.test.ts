@@ -10,7 +10,7 @@ const visibleText = (src: string) =>
     .filter(Boolean)
     .join('\n');
 
-const SCREENS = ['(tabs)/restock.tsx', 'party/[id]/index.tsx', 'party/[id]/claim/[itemId].tsx', 'party/[id]/extras.tsx', 'party/plan-ai.tsx', 'cocktails.tsx', 'party/[id]/drinks-set.tsx', 'party/[id]/invite/edit.tsx', 'party/[id]/invite/send.tsx', 'party/[id]/invite/guests.tsx', 'party/[id]/invite/after.tsx'];
+const SCREENS = ['(tabs)/restock.tsx', 'party/[id]/index.tsx', 'party/[id]/claim/[itemId].tsx', 'party/[id]/extras.tsx', 'party/plan-ai.tsx', 'cocktails.tsx', 'party/[id]/drinks-set.tsx', 'party/[id]/invite/edit.tsx', 'party/[id]/invite/send.tsx', 'party/[id]/invite/guests.tsx', 'party/[id]/invite/after.tsx', 'invite/[token].tsx'];
 
 test.each(SCREENS)('%s has no checkout, cart, deal or pooled-money wording', (p) => {
   const text = visibleText(screen(p));
@@ -31,4 +31,15 @@ test('extras screen shows the chip-in note and blocks alcohol', () => {
   const src = screen('party/[id]/extras.tsx');
   expect(src).toContain('CHIP_IN_NOTE');
   expect(src).toContain('looksLikeAlcohol');
+});
+
+test('guest invite web page: chip in is for extras only, drinks are 21+, no drink-more wording', () => {
+  const dir = join(__dirname, '..', '..', 'docs', 'i');
+  const html = readFileSync(join(dir, 'index.html'), 'utf8');
+  const js = readFileSync(join(dir, 'app.js'), 'utf8');
+  expect(html).toContain('Never for drinks');
+  expect(html).toContain('21 or older');
+  expect(html).toContain('Please drink responsibly');
+  expect(html + js).not.toMatch(/raised|drink more|drink now|check ?out|coupon/i);
+  expect(js).not.toMatch(/\.innerHTML\s*=/);
 });

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#140D0F">
+<meta name="apple-itunes-app" content="app-id=6843288485">
+<title>You're invited · Drinkpicks</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Drinkpicks">
+<meta property="og:title" content="You're invited">
+<meta property="og:description" content="Tap to see the party and answer. No app needed.">
+<meta property="og:image" content="https://fruglen.github.io/drinkpicks/i/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="./invite.css">
+</head>
+<body class="inv">
+
+<section id="msg" class="wrap" hidden><p class="over">Drinkpicks invite</p><h1 id="msg-title">Loading the invite…</h1><p class="muted" id="msg-body"></p></section>
+
+<div id="page" hidden>
+  <header class="cover" id="cover">
+    <img id="cover-img" alt="" decoding="async">
+    <div class="cover-fade"></div>
+    <div class="cover-text">
+      <p class="over" id="host-line"></p>
+      <h1 class="serif" id="title"></h1>
+      <p class="when" id="when"></p>
+      <p class="where" id="where"></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card done" id="done" tabindex="-1" hidden>
+      <p class="over" id="done-over">Your answer</p>
+      <h2 class="serif" id="done-title"></h2>
+      <p class="muted" id="done-body"></p>
+      <div id="addr-box" hidden>
+        <p class="addr" id="addr"></p>
+        <p class="row"><a class="btn" id="directions" target="_blank" rel="noopener">Directions</a> <button class="btn ghost" id="calendar">Add to calendar</button></p>
+      </div>
+      <p><button class="link" id="change">Change my answer</button></p>
+      <div class="app-mini">
+        <p class="small">See this invite and plan your own parties in the Drinkpicks app.</p>
+        <p class="row"><a class="btn ghost" id="get-app-2" target="_blank" rel="noopener">Download Drinkpicks</a> <a class="link" id="open-app-2">Open in Drinkpicks</a></p>
+      </div>
+    </section>
+
+    <section class="people" id="people">
+      <div class="faces" id="faces" aria-hidden="true"></div>
+      <p class="muted" id="counts"></p>
+    </section>
+
+    <p class="desc" id="desc" hidden></p>
+    <p class="small" id="addr-hint" hidden>The address shows after you answer Going or Maybe.</p>
+
+    <section id="updates" hidden><h2>From the host</h2><div id="update-list"></div></section>
+
+    <section id="drinks-sec" hidden>
+      <h2>Drinks</h2>
+      <div class="card" id="age">
+        <p><strong>Are you 21 or older?</strong></p>
+        <p class="small">The drink list is only for adults 21 and older. You can answer the invite either way.</p>
+        <p class="row"><button class="btn" id="age-yes">Yes, I'm 21 or older</button> <button class="btn ghost" id="age-no">No</button></p>
+      </div>
+      <p class="small" id="under" hidden>The drink list is only for adults 21 and older.</p>
+      <div class="card list" id="drinks" hidden></div>
+      <p class="small" id="drinks-hint" hidden>Tap ♡ to vote for the drinks you want. The host sees the votes.</p>
+    </section>
+
+    <section id="chip-sec" hidden>
+      <h2>Chip in for extras</h2>
+      <div class="card list" id="chips"></div>
+      <p class="small">For things like ice, cups and food. Never for drinks. You pay the host in your own app.</p>
+    </section>
+
+    <section id="acts-sec" hidden><h2>What should we do?</h2><div class="chips" id="acts" role="group" aria-label="Activities"></div><p class="small">Pick one. Tap again to take your vote back.</p></section>
+
+    <section id="polls"></section>
+
+    <section id="music-sec" hidden><h2>Music</h2><a class="card linkcard" id="music" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">♫</span><span><strong id="music-title"></strong><br><span class="small">Open in Apple Music</span></span></a></section>
+
+    <section id="album-sec" hidden>
+      <h2>Shared album</h2>
+      <p class="small" id="album-note"></p>
+      <div class="grid" id="album"></div>
+      <label class="btn ghost" id="album-add" hidden>Add photos<input type="file" id="album-file" accept="image/*" multiple hidden></label>
+    </section>
+
+    <section id="links-sec" hidden><h2>Links</h2><div id="links"></div></section>
+
+    <section class="card app" id="app-card">
+      <img src="./icon.png" alt="" width="56" height="56">
+      <div>
+        <p><strong>Get Drinkpicks</strong></p>
+        <p class="small">Keep track of your bar and plan the next party.</p>
+        <p class="row"><a class="btn" id="get-app" target="_blank" rel="noopener">Download Drinkpicks</a> <a class="btn ghost" id="open-app">Open in Drinkpicks</a></p>
+      </div>
+    </section>
+
+    <footer class="small">
+      Drinkpicks never sells alcohol. Please drink responsibly and plan your ride home.<br>
+      <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a> · <a href="../support/">Support</a>
+    </footer>
+  </main>
+
+  <nav class="answer-bar" id="answer-bar" aria-label="Your answer">
+    <button class="ans" data-a="going">Going</button>
+    <button class="ans" data-a="maybe">Maybe</button>
+    <button class="ans" data-a="cant">Can't go</button>
+  </nav>
+</div>
+
+<div class="sheet-back" id="sheet" hidden>
+  <form class="sheet" id="form" aria-labelledby="sheet-title" novalidate>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 class="serif" id="sheet-title">Your answer</h2>
+    <div class="seg" id="seg" role="radiogroup" aria-label="Answer">
+      <button type="button" role="radio" data-a="going">Going</button>
+      <button type="button" role="radio" data-a="maybe">Maybe</button>
+      <button type="button" role="radio" data-a="cant">Can't go</button>
+    </div>
+    <label class="lbl" for="name">Your name</label>
+    <input id="name" maxlength="60" autocomplete="name" placeholder="First and last name" required>
+    <div id="more">
+      <div id="plus-row" class="stepper" hidden>
+        <span>Bringing a plus-one?</span>
+        <span class="row"><button type="button" class="step" id="plus-minus" aria-label="No plus-one">−</button><output id="plus">0</output><button type="button" class="step" id="plus-plus" aria-label="Add a plus-one">+</button></span>
+      </div>
+      <p class="lbl">Bringing anything?</p>
+      <div class="chips" id="bring" role="radiogroup" aria-label="Bringing">
+        <button type="button" role="radio" data-b="none">Just me</button>
+        <button type="button" role="radio" data-b="bottle">A bottle</button>
+        <button type="button" role="radio" data-b="mixers">Mixers</button>
+        <button type="button" role="radio" data-b="ice">Ice and cups</button>
+      </div>
+      <label class="lbl" for="suggest">Suggest a drink (optional)</label>
+      <input id="suggest" maxlength="80" placeholder="Like Topo Chico or a cider">
+    </div>
+    <label class="lbl" for="note">Note for the host (optional)</label>
+    <input id="note" maxlength="200">
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn wide" id="send" type="submit">Send my answer</button>
+    <button class="btn ghost wide" id="cancel" type="button">Cancel</button>
+  </form>
+</div>
+
+<script src="../p/config.js"></script>
+<script src="./app.js"></script>
+</body></html>
