@@ -1,15 +1,16 @@
 // Barcode lookup, in order:
 // 1. The local catalog on the phone (the caller does this).
 // 2. Our own copy of Open Food Facts drinks in Supabase (public.barcode_product), refreshed daily.
-// 3. The barcode-lookup Edge Function, which asks the Open Food Facts API once and saves the answer.
-// 4. Without Supabase (dev builds), the Open Food Facts API directly.
+// 3. Barcodes people taught the app (public.barcode_tip): the name most people picked after a scan missed.
+// 4. The barcode-lookup Edge Function, which asks the Open Food Facts API once and saves the answer.
+// 5. Without Supabase (dev builds), the Open Food Facts API directly.
 // Only the barcode number is sent. No personal data.
 // Drink data from Open Food Facts (openfoodfacts.org), under the Open Database License (ODbL).
 import { supabase } from './supabase';
 
 export const OFF_ATTRIBUTION = 'Drink data and product photos from Open Food Facts (data: ODbL, photos: CC BY-SA).';
 
-export type BarcodeHit = { name: string; brand: string | null; category: string; sizeMl: number | null; imageUrl?: string | null; from?: 'table' | 'api' | 'device' };
+export type BarcodeHit = { name: string; brand: string | null; category: string; sizeMl: number | null; imageUrl?: string | null; from?: 'table' | 'tip' | 'api' | 'device' };
 
 const validCode = (code: string) => /^\d{6,14}$/.test(code);
 
@@ -73,27 +74,70 @@ export async function lookupOpenFoodFacts(code: string, timeoutMs = 6000): Promi
 type Row = { barcode: string; name: string; brand: string | null; category: string; size_ml: number | null; image_url: string | null };
 const fromRow = (r: Row, from: BarcodeHit['from']): BarcodeHit => ({ name: r.name, brand: r.brand, category: r.category, sizeMl: r.size_ml, imageUrl: r.image_url, from });
 
-/** EAN-13 with a leading 0 is the same product as the 12-digit UPC-A. Try both. */
+/**
+ * The 12-digit UPC-A for an 8-digit UPC-E (the short barcode on small cans and bottles).
+ * Null for anything that is not a UPC-E.
+ */
+export function expandUpcE(code: string): string | null {
+  if (!/^[01]\d{7}$/.test(code)) return null;
+  const ns = code[0];
+  const d = code.slice(1, 7);
+  const check = code[7];
+  const last = d[5];
+  let body: string;
+  if ('012'.includes(last)) body = `${d[0]}${d[1]}${last}0000${d[2]}${d[3]}${d[4]}`;
+  else if (last === '3') body = `${d[0]}${d[1]}${d[2]}00000${d[3]}${d[4]}`;
+  else if (last === '4') body = `${d[0]}${d[1]}${d[2]}${d[3]}00000${d[4]}`;
+  else body = `${d[0]}${d[1]}${d[2]}${d[3]}${d[4]}0000${last}`;
+  return ns + body + check;
+}
+
+/** EAN-13 with a leading 0 is the same product as the 12-digit UPC-A, and a UPC-E is a short UPC-A. Try them all. */
 export function codeVariants(code: string): string[] {
   const c = code.trim();
   const out = [c];
+  const upcA = expandUpcE(c);
+  if (upcA) out.push(upcA, '0' + upcA);
   if (c.length === 12) out.push('0' + c);
   if (c.length === 13 && c.startsWith('0')) out.push(c.slice(1));
-  return out;
+  return [...new Set(out)];
+}
+
+/** One spelling per product, so taught barcodes from different phones add up: 13 digits for UPC and EAN. */
+export function canonicalCode(code: string): string {
+  const c = expandUpcE(code.trim()) ?? code.trim();
+  return c.length === 12 ? '0' + c : c;
 }
 
 export async function lookupBarcode(code: string): Promise<BarcodeHit | null> {
   if (!validCode(code)) return null;
   const sb = supabase();
-  if (!sb) return lookupOpenFoodFacts(code).then((h) => (h ? { ...h, from: 'device' as const } : null));
+  if (!sb) return lookupOpenFoodFacts(expandUpcE(code) ?? code).then((h) => (h ? { ...h, from: 'device' as const } : null));
   try {
     const { data } = await sb.from('barcode_product').select('barcode,name,brand,category,size_ml,image_url').in('barcode', codeVariants(code)).limit(1);
     if (data?.[0]) return fromRow(data[0] as Row, 'table');
-    const res = await sb.functions.invoke<{ product: Row | null }>('barcode-lookup', { body: { barcode: code } });
+    const tip = await sb.from('barcode_tip').select('name,category,size_ml').in('barcode', codeVariants(code)).order('votes', { ascending: false }).limit(1);
+    const t = tip.data?.[0] as { name: string; category: string; size_ml: number | null } | undefined;
+    if (t) return { name: t.name, brand: null, category: t.category, sizeMl: t.size_ml, imageUrl: null, from: 'tip' };
+    const res = await sb.functions.invoke<{ product: Row | null }>('barcode-lookup', { body: { barcode: expandUpcE(code) ?? code } });
     if (res.data?.product) return fromRow(res.data.product, 'api');
     if (!res.error) return null;
   } catch {
     // fall through to the direct lookup
   }
-  return lookupOpenFoodFacts(code).then((h) => (h ? { ...h, from: 'device' as const } : null));
+  return lookupOpenFoodFacts(expandUpcE(code) ?? code).then((h) => (h ? { ...h, from: 'device' as const } : null));
+}
+
+/**
+ * After a scan found nothing and the person picked or typed the bottle, remember it for everyone.
+ * Sends only the barcode and the bottle's name, kind and size. Never throws.
+ */
+export async function teachBarcode(code: string, bottle: { name: string; category: string; sizeMl: number | null }): Promise<void> {
+  const sb = supabase();
+  if (!sb || !validCode(code) || bottle.name.trim().length < 2) return;
+  try {
+    await sb.functions.invoke('barcode-learn', { body: { barcode: canonicalCode(code), name: bottle.name.trim(), category: bottle.category, size_ml: bottle.sizeMl } });
+  } catch {
+    // Not important enough to bother the person.
+  }
 }

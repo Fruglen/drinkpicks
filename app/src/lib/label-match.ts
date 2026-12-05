@@ -12,6 +12,7 @@ const NOISE = new Set([
   'the', 'and', 'of', 'by', 'with', 'for', 'est', 'since', 'co', 'company', 'inc', 'ltd', 'llc', 'product', 'imported', 'import', 'importer',
   'distilled', 'distillery', 'distilling', 'distillers', 'bottled', 'bottle', 'produced', 'made', 'aged', 'old', 'fine', 'quality', 'original', 'premium',
   'alc', 'vol', 'proof', 'alcohol', 'ml', 'cl', 'l', 'liter', 'litre', 'usa', 'us', 'texas', 'kentucky', 'mexico', 'france', 'scotland', 'ireland',
+  'tennessee', 'sour', 'mash', 'label', 'brand', 'handcrafted', 'batch', 'small', 'year', 'years',
   'spirit', 'spirits', 'whisky', 'whiskey', 'vodka', 'tequila', 'gin', 'rum', 'cognac', 'brandy', 'mezcal', 'wine', 'beer', 'liqueur', 'straight', 'blended', 'bourbon', 'scotch', 'single', 'malt',
 ]);
 

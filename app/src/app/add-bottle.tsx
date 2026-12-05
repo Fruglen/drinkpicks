@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type TextInputInstance } from 'react-native';
 import { ALL_CATEGORIES, PURCHASE_STORES, SIZES } from '@/data/catalog';
 import { isWebPhoto } from '@/data/product-photos';
 import * as repo from '@/data/repos';
@@ -20,8 +20,10 @@ import { fonts } from '@/design/typography';
 import { BarcodeScanner } from '@/features/scan/BarcodeScanner';
 import { BottlePhotoScanner, forgetTempPhoto, pickLabelPhoto, type LabelShot } from '@/features/scan/BottlePhotoScanner';
 import { keepBottlePhoto } from '@/lib/bottle-photos';
-import { lookupBarcode, OFF_ATTRIBUTION } from '@/lib/barcode';
-import { matchLabel, type LabelCandidate } from '@/lib/label-match';
+import { lookupBarcode, OFF_ATTRIBUTION, teachBarcode } from '@/lib/barcode';
+import { libraryBottles, LIBRARY_ATTRIBUTION, searchLibrary } from '@/lib/drink-library';
+import { matchLabel, normalize, type LabelCandidate } from '@/lib/label-match';
+import { supabase } from '@/lib/supabase';
 import { bottleAddedFeel, warnHaptic } from '@/lib/feel';
 import { BUCKET_LEVEL, isCountKind, levelOf, PACK_SIZES, type Bucket } from '@/lib/levels';
 import { Stepper } from '@/design/components/Stepper';
@@ -30,6 +32,26 @@ import { useQuery } from '@/state/useQuery';
 import { track } from '@/lib/analytics';
 
 type Picked = { name: string; category: string; catalogId: string | null; image: string | null };
+/** One row in the list that appears while you type: our catalog first, then the drinks library, then our online drinks table. */
+type Suggestion = Picked & { key: string; sizeMl: number | null };
+
+/** Bottles in our online drinks table (mostly beer, wine and imports) whose name has the typed words. */
+async function searchOnline(q: string): Promise<Suggestion[]> {
+  const sb = supabase();
+  const words = normalize(q).split(' ').filter((w) => w.length >= 2).slice(0, 4);
+  if (!sb || !words.length) return [];
+  try {
+    let req = sb.from('barcode_product').select('name,category,size_ml,image_url');
+    // Words are a-z and 0-9 only (see normalize), so they are safe inside the filter.
+    for (const w of words) req = req.ilike('name', `%${w}%`);
+    const { data } = await req.limit(8);
+    return ((data ?? []) as { name: string; category: string; size_ml: number | null; image_url: string | null }[]).map((r) => ({
+      key: `online-${r.name}`, name: r.name, category: r.category, catalogId: null, image: r.image_url, sizeMl: r.size_ml,
+    }));
+  } catch {
+    return [];
+  }
+}
 const sizeLabel = (ml: number) => (ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`);
 
 export default function AddBottle() {
@@ -52,8 +74,14 @@ export default function AddBottle() {
     setLeft(n);
   };
   // ?scan=photo opens the label camera straight away, ?scan=1 the barcode camera (both from the Scan tab).
-  const [snapping, setSnapping] = useState(params.scan === 'photo');
-  const [scanning, setScanning] = useState(params.scan === '1');
+  const [snapping, setSnapping] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  useEffect(() => {
+    // Open the camera once this screen has slid in. iOS can drop a full-screen camera that opens mid-animation.
+    if (params.scan !== 'photo' && params.scan !== '1') return;
+    const t = setTimeout(() => (params.scan === 'photo' ? setSnapping(true) : setScanning(true)), 350);
+    return () => clearTimeout(t);
+  }, [params.scan]);
   // What to open once the photo camera has closed.
   const afterSnap = useRef<'pick' | 'barcode' | null>(null);
   const [looking, setLooking] = useState(false);
@@ -70,8 +98,43 @@ export default function AddBottle() {
   };
   useEffect(() => () => forgetTempPhoto(shotRef.current?.uri), []);
 
-  const results = useQuery((db) => (query.trim().length >= 2 ? repo.searchCatalog(db, query, 8) : Promise.resolve([] as CatalogBottle[])), [query]) ?? [];
-  const exact = results.some((r) => r.name.toLowerCase() === query.trim().toLowerCase());
+  // A barcode we could not find. Once they pick or type the bottle, we remember it for the next person.
+  const [missedCode, setMissedCode] = useState<string | null>(null);
+  const searchBox = useRef<TextInputInstance>(null);
+
+  const results = useQuery((db) => (query.trim().length >= 1 ? repo.searchCatalog(db, query, 6) : Promise.resolve([] as CatalogBottle[])), [query]);
+  const [online, setOnline] = useState<{ q: string; rows: Suggestion[] }>({ q: '', rows: [] });
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3 || picked) return;
+    let live = true;
+    const t = setTimeout(() => {
+      searchOnline(q).then((rows) => {
+        if (live) setOnline({ q, rows });
+      });
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [query, picked]);
+  const suggestions = useMemo(() => {
+    const q = query.trim();
+    if (!q) return [] as Suggestion[];
+    const seen = new Set<string>();
+    const out: Suggestion[] = [];
+    const push = (s: Suggestion) => {
+      const k = normalize(s.name);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      out.push(s);
+    };
+    for (const r of results ?? []) push({ key: r.id, name: r.name, category: r.category, catalogId: r.id, image: r.image, sizeMl: r.defaultSizeMl });
+    for (const b of searchLibrary(q, 10)) push({ key: `lib-${b.name}`, name: b.name, category: b.category, catalogId: null, image: null, sizeMl: b.sizeMl });
+    if (online.q === q) for (const r of online.rows) push(r);
+    return out.slice(0, 10);
+  }, [query, results, online]);
+  const exact = suggestions.some((r) => normalize(r.name) === normalize(query));
 
   const setPicked = (p: Picked | null) => {
     setPickedRaw(p);
@@ -98,6 +161,7 @@ export default function AddBottle() {
   // The phone read the label. Match the words against our drinks.
   const onShot = async (photo: LabelShot | null) => {
     setShot(photo);
+    setMissedCode(null);
     const lines = photo?.lines ?? [];
     setSnapping(false);
     setScanNote(null);
@@ -110,7 +174,9 @@ export default function AddBottle() {
     setLooking(true);
     const db = useStore.getState().db!;
     const catalog = (await repo.searchCatalog(db, '', 500)).map((c) => ({ name: c.name, brand: c.brand, category: c.category, sizeMl: c.defaultSizeMl, image: c.image, catalogId: c.id }));
-    const m = await matchLabel(lines, catalog);
+    // Our catalog (with photos) plus the drinks library, so flavors and less common bottles are found too.
+    const library = libraryBottles().map((b) => ({ name: b.name, brand: b.brand, category: b.category, sizeMl: b.sizeMl, image: null, catalogId: null }));
+    const m = await matchLabel(lines, [...catalog, ...library]);
     setLooking(false);
     track('bottle_scanned', { found: m.candidates.length > 0, from: 'photo' });
     const [top, next] = m.candidates;
@@ -135,6 +201,7 @@ export default function AddBottle() {
 
   const onCode = async (code: string) => {
     setScanning(false);
+    setMissedCode(null);
     setShot(null);
     setLooking(true);
     setScanNote(null);
@@ -146,9 +213,14 @@ export default function AddBottle() {
     track('bottle_scanned', { found: !!hit, from: local ? 'catalog' : hit && 'from' in hit && hit.from ? hit.from : 'none' });
     if (!hit) {
       warnHaptic();
-      setScanNote("We couldn't find that barcode. Type the name below.");
+      setMissedCode(code);
+      setPicked(null);
+      setQuery('');
+      setScanNote("We don't know this barcode yet. Search for the bottle below. We'll remember it, so the next scan finds it.");
+      setTimeout(() => searchBox.current?.focus(), 350);
       return;
     }
+    setMissedCode(null);
     setQuery(hit.name);
     setPicked({ name: hit.name, category: hit.category, catalogId: hit.catalogId, image: hit.image });
     applySize(hit.sizeMl);
@@ -175,7 +247,9 @@ export default function AddBottle() {
         pricePaid: priceNum != null && Number.isFinite(priceNum) ? priceNum : null, imageUri,
       }),
     );
-    track('bottle_added', { via: via && picked?.name === name ? via : picked?.catalogId ? 'search' : 'typed' });
+    track('bottle_added', { via: via && picked?.name === name ? via : picked?.catalogId ? 'search' : 'typed', taught: !!missedCode });
+    // The barcode they scanned was unknown: remember this bottle for it, so the next scan finds it.
+    if (missedCode) teachBarcode(missedCode, { name, category, sizeMl: counted ? null : sizeMl });
     bottleAddedFeel();
     toast(`${item.name} is on your shelf`);
     router.back();
@@ -215,20 +289,31 @@ export default function AddBottle() {
           setQuery(t);
           if (picked && t !== picked.name) setPicked(null);
         }}
-        placeholder="Rémy Martin"
+        placeholder="Start typing a bottle, like Jack Daniel's"
+        inputRef={searchBox as never}
         autoCorrect={false}
         returnKeyType="search"
         clearButtonMode="while-editing"
       />
 
-      {query.trim().length >= 2 && !picked ? (
+      {query.trim().length >= 1 && !picked ? (
         <View style={{ gap: 8 }}>
-          {results.map((r) => (
-            <ResultRow key={r.id} name={r.name} kind={r.category} image={r.image} onPress={() => setPicked({ name: r.name, category: r.category, catalogId: r.id, image: r.image })} />
+          {suggestions.map((r) => (
+            <ResultRow
+              key={r.key}
+              name={r.name}
+              kind={r.category}
+              image={r.image}
+              onPress={() => {
+                setPicked({ name: r.name, category: r.category, catalogId: r.catalogId, image: r.image });
+                applySize(r.sizeMl);
+              }}
+            />
           ))}
-          {!exact ? (
+          {query.trim().length >= 2 && !exact ? (
             <ResultRow name={`Add “${query.trim()}”`} kind="Type it in yourself" onPress={() => setPicked({ name: query.trim(), category, catalogId: null, image: null })} manual />
           ) : null}
+          {suggestions.some((r) => r.key.startsWith('lib-')) ? <Text variant="caption">{LIBRARY_ATTRIBUTION}</Text> : null}
         </View>
       ) : null}
 
@@ -298,7 +383,15 @@ export default function AddBottle() {
           }
         }}
       />
-      <BarcodeScanner visible={scanning} onClose={() => setScanning(false)} onCode={onCode} />
+      <BarcodeScanner
+        visible={scanning}
+        onClose={() => setScanning(false)}
+        onCode={onCode}
+        onTypeName={() => {
+          setScanning(false);
+          setTimeout(() => searchBox.current?.focus(), 450);
+        }}
+      />
     </Screen>
   );
 }

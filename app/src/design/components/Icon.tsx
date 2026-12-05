@@ -67,6 +67,7 @@ const paths = {
   mic: [<Path key="a" d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z" />, <Path key="b" d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />],
   download: [<Path key="a" d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />, <Path key="b" d="M5 19h14" />],
   info: [<Circle key="a" cx="12" cy="12" r="8.5" />, <Path key="b" d="M12 11v5M12 7.8v.2" />],
+  flashlight: [<Path key="a" d="M7 3h10v4l-3 4v10h-4V11L7 7z" />, <Path key="b" d="M7 7h10M12 14v2" />],
 } as const;
 
 export type IconName = keyof typeof paths;

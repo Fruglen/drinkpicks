@@ -1,12 +1,27 @@
-import { codeVariants, guessCategory, lookupBarcode, lookupOpenFoodFacts, parseSizeMl } from '@/lib/barcode';
+import { canonicalCode, codeVariants, expandUpcE, guessCategory, lookupBarcode, lookupOpenFoodFacts, parseSizeMl, teachBarcode } from '@/lib/barcode';
 
-// A fake Supabase client: the table answers from `table`, the Edge Function from `fn`.
-let mockSb: null | { table: Record<string, unknown>[]; fn: { data: unknown; error: unknown }; invoked: string[] } = null;
+// A fake Supabase client: barcode_product answers from `table`, barcode_tip from `tips`, Edge Functions from `fn`.
+type MockSb = { table: Record<string, unknown>[]; tips?: Record<string, unknown>[]; fn: { data: unknown; error: unknown }; invoked: string[]; sent?: { name: string; body: Record<string, unknown> }[] };
+let mockSb: null | MockSb = null;
 jest.mock('@/lib/supabase', () => ({
   supabase: () =>
     mockSb && {
-      from: () => ({ select: () => ({ in: (_c: string, codes: string[]) => ({ limit: async () => ({ data: mockSb!.table.filter((r) => codes.includes(r.barcode as string)) }) }) }) }),
-      functions: { invoke: async (_n: string, o: { body: { barcode: string } }) => { mockSb!.invoked.push(o.body.barcode); return mockSb!.fn; } },
+      from: (t: string) => ({
+        select: () => ({
+          in: (_c: string, codes: string[]) => {
+            const rows = (t === 'barcode_tip' ? mockSb!.tips ?? [] : mockSb!.table).filter((r) => codes.includes(r.barcode as string));
+            const res = { limit: async () => ({ data: rows }) };
+            return { ...res, order: () => res };
+          },
+        }),
+      }),
+      functions: {
+        invoke: async (n: string, o: { body: Record<string, unknown> }) => {
+          (mockSb!.sent ??= []).push({ name: n, body: o.body });
+          if (n === 'barcode-lookup') mockSb!.invoked.push(o.body.barcode as string);
+          return mockSb!.fn;
+        },
+      },
     },
 }));
 
@@ -47,6 +62,22 @@ describe('barcode helpers', () => {
     expect(codeVariants('088076161863')).toEqual(['088076161863', '0088076161863']);
     expect(codeVariants('0088076161863')).toEqual(['0088076161863', '088076161863']);
   });
+
+  it('turns a short UPC-E into the full UPC-A', () => {
+    // Known pairs: 04252614 is 042100005264, 01234565 is 012345000065, 01234531 is 012300000451.
+    expect(expandUpcE('04252614')).toBe('042100005264');
+    expect(expandUpcE('01234565')).toBe('012345000065');
+    expect(expandUpcE('01234531')).toBe('012300000451');
+    expect(expandUpcE('5012345678900')).toBeNull();
+    expect(codeVariants('04252614')).toEqual(['04252614', '042100005264', '0042100005264']);
+  });
+
+  it('spells one product one way for taught barcodes', () => {
+    expect(canonicalCode('088076161863')).toBe('0088076161863');
+    expect(canonicalCode('0088076161863')).toBe('0088076161863');
+    expect(canonicalCode('04252614')).toBe('0042100005264');
+    expect(canonicalCode('5099873089798')).toBe('5099873089798');
+  });
 });
 
 describe('lookupBarcode', () => {
@@ -70,6 +101,21 @@ describe('lookupBarcode', () => {
     global.fetch = jest.fn() as unknown as typeof fetch;
     expect(await lookupBarcode('123456789')).toBeNull();
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+  it('uses a barcode people taught the app before asking the API', async () => {
+    mockSb = { table: [], tips: [{ barcode: '0082184000434', name: "Jack Daniel's Tennessee Apple", category: 'Whiskey', size_ml: 750 }], fn: { data: null, error: null }, invoked: [] };
+    expect(await lookupBarcode('082184000434')).toMatchObject({ name: "Jack Daniel's Tennessee Apple", category: 'Whiskey', sizeMl: 750, from: 'tip' });
+    expect(mockSb.invoked).toEqual([]);
+  });
+  it('asks the API for a UPC-E in its long form', async () => {
+    mockSb = { table: [], fn: { data: { product: null }, error: null }, invoked: [] };
+    await lookupBarcode('04252614');
+    expect(mockSb.invoked).toEqual(['042100005264']);
+  });
+  it('teaches a barcode with only the barcode and the bottle', async () => {
+    mockSb = { table: [], fn: { data: { ok: true }, error: null }, invoked: [] };
+    await teachBarcode('082184000434', { name: " Jack Daniel's Tennessee Apple ", category: 'Whiskey', sizeMl: 750 });
+    expect(mockSb.sent).toEqual([{ name: 'barcode-learn', body: { barcode: '0082184000434', name: "Jack Daniel's Tennessee Apple", category: 'Whiskey', size_ml: 750 } }]);
   });
   it('falls back to Open Food Facts on the phone without Supabase', async () => {
     mockSb = null;

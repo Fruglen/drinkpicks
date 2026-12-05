@@ -262,3 +262,10 @@ Needs Glen before it can be finished:
 - [x] **B5-2 Product photos (free).** 76 of 112 catalog bottles get an Open Food Facts photo, checked by eye. Others keep the label photo.
 - [x] **B5-3 Picks AI with Gemini.** `picks-ai` Edge Function deployed with rate limits. Waits for a Gemini API key (Glen) and `EXPO_PUBLIC_AI_LIVE=1` in a later build.
 
+
+## Build 10 (December 5, 2026): scan and search fixes from tester feedback
+- [x] **B10-1 Drinks library.** About 2,950 bottles ship in the app (from the Oregon Liquor & Cannabis Commission's public list: names, kinds, sizes, proof; no prices). Search shows matches from the first letter, apostrophes or not. Rebuild with `node app/tools/build-drink-library.mjs`.
+- [x] **B10-2 Photo scan finds more bottles.** Label words are matched against the catalog plus the library, so flavors like Jack Daniel's Tennessee Apple are found.
+- [x] **B10-3 Barcodes the app learns.** An unknown barcode opens search; the bottle picked is saved to `barcode_tip` (barcode and bottle only) through the `barcode-learn` Edge Function, so the next scan finds it.
+- [x] **B10-4 Scanner.** Light button, distance tip, help after 8 seconds, UPC-E codes expanded, camera opens after the screen slides in.
+- [ ] **B10-5 Check on a real phone.** Scan 5 bottles at home (barcode and photo), including Jack Daniel's, and note any misses.
