@@ -52,10 +52,11 @@ describe('label match', () => {
   });
 
   it('searches our drinks table when the phone catalog has no match', async () => {
-    mockRows = [{ name: 'Crown Royal Regal Apple', brand: 'Crown Royal', category: 'Whiskey', size_ml: 1750, image_url: null }];
+    mockRows = [{ name: 'Crown Royal Regal Apple', brand: 'Crown Royal', category: 'Whiskey', size_ml: 1750, image_url: 'https://images.openfoodfacts.org/images/products/crown.jpg' }];
     const r = await matchLabel(['CROWN ROYAL', 'REGAL APPLE', '1.75 L'], CATALOG);
     expect(mockOr).toHaveBeenCalled();
     expect(r.candidates[0]?.name).toBe('Crown Royal Regal Apple');
     expect(r.sizeMl).toBe(1750);
+    expect(r.candidates[0]?.image).toBe('https://images.openfoodfacts.org/images/products/crown.jpg');
   });
 });

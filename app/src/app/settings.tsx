@@ -29,6 +29,7 @@ import { PRIVACY_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '@/lib/links'
 import { amIAdmin, unblockUser } from '@/lib/community';
 import type { HiddenContent } from '@/data/types';
 import * as WebBrowser from 'expo-web-browser';
+import { forgetAllBottlePhotos } from '@/lib/bottle-photos';
 
 const TIMES = ['09:00', '12:00', '17:00', '18:00', '19:00', '20:00'] as const;
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -135,6 +136,7 @@ export default function Settings() {
         style: 'destructive',
         onPress: async () => {
           await mutate((db) => repo.deleteAll(db));
+          forgetAllBottlePhotos();
           toast('All data deleted');
         },
       },
@@ -155,6 +157,7 @@ export default function Settings() {
             try {
               await deleteMyAccount();
               await mutate((db) => repo.deleteAll(db));
+          forgetAllBottlePhotos();
               toast('Account deleted');
             } catch {
               toast('Could not delete the account. Check your connection and try again.', 'warn');

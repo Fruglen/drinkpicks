@@ -1,3 +1,5 @@
+import { bottlePhotoUri, isBottlePhoto } from '@/lib/bottle-photos';
+
 // Bundled bottle photos (see design-kit/IMAGE-SOURCES.md). Keyed by imageKey.
 export const bottleImages = {
   'b-bourbon': require('../../assets/photos/b-bourbon.jpg'),
@@ -44,11 +46,14 @@ const byCategory: Record<string, BottleImageKey> = {
   wine: 'b-redwine',
 };
 
-/** Photo for a bar item: a local file uri, a bundled key, or the category's photo. */
+/** Photo for a bar item: the person's own photo, a product photo url, a bundled key, or the category's photo. */
 export function imageFor(imageUri: string | null | undefined, category?: string): number | { uri: string } | null {
   if (imageUri) {
-    if (imageUri in bottleImages) return bottleImages[imageUri as BottleImageKey];
-    if (/^(file|https?):/.test(imageUri)) return { uri: imageUri };
+    if (isBottlePhoto(imageUri)) {
+      const uri = bottlePhotoUri(imageUri);
+      if (uri) return { uri };
+    } else if (imageUri in bottleImages) return bottleImages[imageUri as BottleImageKey];
+    else if (/^(file|https?):/.test(imageUri)) return { uri: imageUri };
   }
   const key = category ? byCategory[category.toLowerCase()] : undefined;
   return key ? bottleImages[key] : null;

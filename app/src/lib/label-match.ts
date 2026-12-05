@@ -121,7 +121,7 @@ async function searchOurDrinks(words: string[]): Promise<Bottle[]> {
   const or = words.flatMap((w) => [`name.ilike.%${w}%`, `brand.ilike.%${w}%`]).join(',');
   try {
     const { data } = await sb.from('barcode_product').select('name,brand,category,size_ml,image_url').or(or).limit(60);
-    return ((data ?? []) as Row[]).map((r) => ({ name: r.name, brand: r.brand, category: r.category, sizeMl: r.size_ml, image: null, catalogId: null }));
+    return ((data ?? []) as Row[]).map((r) => ({ name: r.name, brand: r.brand, category: r.category, sizeMl: r.size_ml, image: r.image_url, catalogId: null }));
   } catch {
     return [];
   }

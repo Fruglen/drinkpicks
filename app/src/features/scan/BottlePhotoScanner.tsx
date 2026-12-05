@@ -11,8 +11,8 @@ import { Press } from '@/design/components/Press';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 
-/** Deletes a temporary photo. Photos are never kept. */
-function forget(uri: string | null | undefined) {
+/** Deletes a temporary photo the person did not keep as a bottle's picture. */
+export function forgetTempPhoto(uri: string | null | undefined) {
   if (!uri) return;
   try {
     const f = new File(uri);
@@ -43,36 +43,37 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
  * Reads the text on a bottle label, on the phone. Returns the lines it found.
  * The reader shrinks the photo and turns it the right way up itself (see patches/expo-text-extractor).
  */
-async function readLabel(uri: string, ownFile: boolean): Promise<string[]> {
-  try {
-    const lines = await withTimeout(extractTextFromImage(uri), 15000);
-    return lines.map((l) => l.trim()).filter(Boolean);
-  } finally {
-    if (ownFile) forget(uri);
-  }
+async function readLabel(uri: string): Promise<string[]> {
+  const lines = await withTimeout(extractTextFromImage(uri), 15000);
+  return lines.map((l) => l.trim()).filter(Boolean);
 }
+
+/** A label photo that was read. `uri` is a temporary file: keep it with keepBottlePhoto or delete it with forgetTempPhoto. */
+export type LabelShot = { lines: string[]; uri: string; fromCamera: boolean };
 
 /**
  * Lets the person pick one photo with Apple's photo picker (no photo library access needed) and reads its label.
  * Call it only after the camera screen has closed: iOS hides the picker behind a full-screen modal.
  * `onPicked` runs once they have chosen a photo, before it is read. Returns null if they cancel.
  */
-export async function pickLabelPhoto(onPicked?: () => void): Promise<string[] | null> {
+export async function pickLabelPhoto(onPicked?: () => void): Promise<LabelShot | null> {
   const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: false });
-  if (res.canceled || !res.assets[0]?.uri) return null;
+  const uri = res.canceled ? null : res.assets[0]?.uri;
+  if (!uri) return null;
   onPicked?.();
   try {
-    return await readLabel(res.assets[0].uri, false);
+    return { lines: await readLabel(uri), uri, fromCamera: false };
   } catch {
-    return [];
+    return { lines: [], uri, fromCamera: false };
   }
 }
 
 /**
  * Full-screen camera for "Snap the bottle". The person takes one photo of the front label
- * (or picks one they already have). The photo is read on the phone and then deleted.
+ * (or picks one they already have). The photo is read on the phone. If they add the bottle,
+ * the photo becomes its picture and stays on the phone; otherwise it is deleted.
  */
-export function BottlePhotoScanner({ visible, onClose, onText, onBarcode, onPick }: { visible: boolean; onClose: () => void; onText: (lines: string[]) => void; onBarcode: () => void; onPick: () => void }) {
+export function BottlePhotoScanner({ visible, onClose, onShot, onBarcode, onPick }: { visible: boolean; onClose: () => void; onShot: (shot: LabelShot | null) => void; onBarcode: () => void; onPick: () => void }) {
   const insets = useSafeAreaInsets();
   const [permission, request] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
@@ -81,10 +82,9 @@ export function BottlePhotoScanner({ visible, onClose, onText, onBarcode, onPick
 
   const finish = async (uri: string) => {
     try {
-      const lines = await readLabel(uri, true);
-      onText(lines);
+      onShot({ lines: await readLabel(uri), uri, fromCamera: true });
     } catch {
-      onText([]);
+      onShot({ lines: [], uri, fromCamera: true });
     } finally {
       setBusy(false);
     }
@@ -99,7 +99,7 @@ export function BottlePhotoScanner({ visible, onClose, onText, onBarcode, onPick
       await finish(photo.uri);
     } catch {
       setBusy(false);
-      onText([]);
+      onShot(null);
     }
   };
 
@@ -116,7 +116,7 @@ export function BottlePhotoScanner({ visible, onClose, onText, onBarcode, onPick
           <View style={styles.ask}>
             <Icon name="camera" size={48} color={colors.brass} />
             <Text variant="h2" style={{ textAlign: 'center' }}>Snap the bottle</Text>
-            <Text variant="secondary" style={{ textAlign: 'center' }}>Take one photo of the front label. Drinkpicks reads it on your phone. The photo is not saved or sent anywhere.</Text>
+            <Text variant="secondary" style={{ textAlign: 'center' }}>Take one photo of the front label. Drinkpicks reads it on your phone and keeps it as the bottle&apos;s picture. The photo never leaves your phone.</Text>
             {permission && !permission.canAskAgain ? (
               <Button label="Open Settings" onPress={() => Linking.openSettings()} />
             ) : (
