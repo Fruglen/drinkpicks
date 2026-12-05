@@ -283,6 +283,15 @@ Needs Glen before it can be finished:
 - [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
 - [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
 
+## Build 13 (December 6, 2026): 15 persona test fixes
+15 Drinkpicks personas tested against the real app logic (`app/__tests__/personas.test.ts`, 16 tests). Maya, Hannah and Priya were also run live in the Simulator.
+- [x] **B13-1 Birth date boxes move forward.** Month jumps to day, day jumps to year. (Maya)
+- [x] **B13-2 Search results show above the keyboard.** Add a bottle lifts the search box to the top when you tap it. (Maya)
+- [x] **B13-3 Shelf filter shows only kinds you own.** No more Cognac or Whiskey chips with only vodka on the shelf. The row hides with one kind. (Maya)
+- [x] **B13-4 Party guest line is honest.** "Planning for about 10 guests" until invites go out, not "10 guests invited". (Priya)
+- [ ] **B13-5 Web guest flow live test.** Needs a test host account in the real database. Waiting on Glen's OK.
+- [ ] **B13-6 Same bottle three ways in search.** "Tito's", "Tito's Handmade Vodka" and "Titos Vodka" all show. Small; merge near-duplicates later.
+
 ## Build 12 (December 6, 2026): round 3 features and security
 - [x] **B12-1 Face ID lock.** Settings > Privacy and security > App Lock. Covers the app in the app switcher; asks again after a minute away.
 - [x] **B12-2 Invite links end.** A link works until 30 days after the party. The host sees the end date and can make a new link (the old one stops working).
