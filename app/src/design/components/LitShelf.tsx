@@ -1,10 +1,11 @@
 import { Image, ImageSource } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import RNMaskedView from '@react-native-masked-view/masked-view';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors } from '../tokens';
+import { LiquidVeil } from './LiquidVeil';
 
 /** Back wall #0F090A with a soft oxblood radial light from below. */
 export function BackWall({ children, style, radius = 0 }: { children?: ReactNode; style?: StyleProp<ViewStyle>; radius?: number }) {
@@ -35,9 +36,14 @@ export function ShelfStrip({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
-/** Bottle photo with the horizontal edge fade (transparent, opaque 14%-86%, transparent). Empty = 38% and desaturated. */
-/** `fallback` shows while a web photo loads and stays if it can't load (offline). `children` lie over the photo, inside the edge fade. */
-export function BottlePhoto({ source, height, empty, style, fallback, children }: { source: ImageSource | number | string | null; height: number; empty?: boolean; style?: StyleProp<ViewStyle>; fallback?: number | null; children?: ReactNode }) {
+/** Bottle photo with the horizontal edge fade (transparent, opaque 14%-86%, transparent). Empty = 38% and desaturated.
+ * `fallback` shows while a web photo loads and stays if it can't load (offline).
+ * `level` draws the liquid level on the photo (LiquidVeil), fitted to the photo's own width. */
+export function BottlePhoto({ source, height, empty, style, fallback, level, levelActive }: { source: ImageSource | number | string | null; height: number; empty?: boolean; style?: StyleProp<ViewStyle>; fallback?: number | null; level?: number; levelActive?: boolean }) {
+  const [aspect, setAspect] = useState<number | null>(null);
+  const [boxW, setBoxW] = useState(0);
+  // The photo is drawn "contain", centred: its shown width is the height times its shape, at most the box.
+  const photoW = aspect && boxW ? Math.min(boxW, height * aspect) : 0;
   return (
     <MaskedView
       style={[{ height, width: '100%' }, style]}
@@ -50,19 +56,26 @@ export function BottlePhoto({ source, height, empty, style, fallback, children }
           style={StyleSheet.absoluteFill}
         />
       }>
-      {source ? (
-        <Image
-          source={source}
-          contentFit="contain"
-          contentPosition="bottom"
-          placeholder={fallback ?? undefined}
-          placeholderContentFit="contain"
-          style={[StyleSheet.absoluteFill, empty && styles.empty]}
-          transition={150}
-          accessible={false}
-        />
-      ) : null}
-      {children}
+      <View style={StyleSheet.absoluteFill} onLayout={level == null ? undefined : (e) => setBoxW(e.nativeEvent.layout.width)}>
+        {source ? (
+          <Image
+            source={source}
+            contentFit="contain"
+            contentPosition="bottom"
+            placeholder={fallback ?? undefined}
+            placeholderContentFit="contain"
+            style={[StyleSheet.absoluteFill, empty && styles.empty]}
+            transition={150}
+            accessible={false}
+            onLoad={level == null ? undefined : (e) => e.source.height > 0 && setAspect(e.source.width / e.source.height)}
+          />
+        ) : null}
+        {level != null && photoW > 0 ? (
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: photoW, left: (boxW - photoW) / 2, overflow: 'hidden' }}>
+            <LiquidVeil level={level} height={height} active={levelActive} />
+          </View>
+        ) : null}
+      </View>
     </MaskedView>
   );
 }

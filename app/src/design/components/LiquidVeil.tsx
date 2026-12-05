@@ -5,9 +5,9 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import { colors } from '../tokens';
 
 // Where the liquid surface sits on a bottle photo, as a share of the photo's height from the top.
-// Full sits just under the cap, empty just above the base.
-const FULL_Y = 0.04;
-const EMPTY_Y = 0.94;
+// Most bottles hold their liquid in the body: full is at the shoulder, empty just above the base.
+const FULL_Y = 0.38;
+const EMPTY_Y = 0.95;
 
 export const surfaceY = (level: number, height: number) => height * (EMPTY_Y - Math.min(1, Math.max(0, level)) * (EMPTY_Y - FULL_Y));
 
@@ -20,7 +20,7 @@ export function LiquidVeil({ level, height, active = false }: { level: number; h
   const reduce = useReducedMotion();
   const y = useSharedValue(surfaceY(level, height));
   const tilt = useSharedValue(0);
-  const glow = useSharedValue(0.5);
+  const glow = useSharedValue(0.7);
 
   useEffect(() => {
     const target = surfaceY(level, height);
@@ -38,10 +38,11 @@ export function LiquidVeil({ level, height, active = false }: { level: number; h
   }, [level, height, reduce, y, tilt]);
 
   useEffect(() => {
-    glow.value = withTiming(active ? 1 : 0.5, { duration: reduce ? 0 : 220 });
+    glow.value = withTiming(active ? 1 : 0.7, { duration: reduce ? 0 : 220 });
   }, [active, reduce, glow]);
 
-  const veil = useAnimatedStyle(() => ({ height: y.value }));
+  // Only the body darkens: the neck and cap above the shoulder look the same at any level.
+  const veil = useAnimatedStyle(() => ({ top: height * FULL_Y, height: Math.max(0, y.value - height * FULL_Y) }));
   const surface = useAnimatedStyle(() => ({
     top: y.value - 10,
     opacity: glow.value * (y.value < height * (FULL_Y + 0.02) || y.value > height * (EMPTY_Y - 0.02) ? 0 : 1),
@@ -51,7 +52,7 @@ export function LiquidVeil({ level, height, active = false }: { level: number; h
   return (
     <>
       <Animated.View pointerEvents="none" style={[styles.veil, veil]}>
-        <LinearGradient colors={['rgba(15,9,10,0.5)', 'rgba(15,9,10,0.66)']} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['rgba(15,9,10,0)', 'rgba(15,9,10,0.55)', 'rgba(15,9,10,0.72)']} locations={[0, 0.3, 1]} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.surface, surface]}>
         {/* A warm light just under the surface, like light through the liquid. */}
@@ -68,7 +69,7 @@ export function LiquidVeil({ level, height, active = false }: { level: number; h
 }
 
 const styles = StyleSheet.create({
-  veil: { position: 'absolute', left: 0, right: 0, top: 0 },
-  surface: { position: 'absolute', left: '16%', right: '16%', height: 20, justifyContent: 'center', shadowColor: colors.brass, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
+  veil: { position: 'absolute', left: 0, right: 0 },
+  surface: { position: 'absolute', left: '8%', right: '8%', height: 20, justifyContent: 'center', shadowColor: colors.brass, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
   line: { height: 2, borderRadius: 1 },
 });
