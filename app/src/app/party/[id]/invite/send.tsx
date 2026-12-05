@@ -1,12 +1,16 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import * as Sharing from 'expo-sharing';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { captureRef } from 'react-native-view-shot';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
 import { Icon, type IconName } from '@/design/components/Icon';
 import { InviteCover } from '@/design/components/InviteCover';
+import { Field } from '@/design/components/Field';
+import { Glass } from '@/design/components/Glass';
 import { DateBlock } from '@/design/components/PartyBits';
 import { Press } from '@/design/components/Press';
 import { Group } from '@/design/components/Rows';
@@ -18,14 +22,16 @@ import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
 import { successHaptic, tapHaptic, warnHaptic } from '@/lib/feel';
 import { time, weekday } from '@/lib/format';
-import { coverUrl, getInvite, inviteLine, inviteLink, inviteMessage, setLinkEnabled, type Invite } from '@/lib/invites';
+import { addGuest, coverUrl, getInvite, inviteEmail, inviteLine, inviteLink, inviteMessage, personalLink, publishInvite, setLinkEnabled, type Invite } from '@/lib/invites';
 import { useStore } from '@/state/store';
 
-type Way = { id: 'messages' | 'copy' | 'qr' | 'more'; label: string; icon: IconName };
+type Way = { id: 'messages' | 'copy' | 'qr' | 'email' | 'name' | 'more'; label: string; icon: IconName };
 const WAYS: Way[] = [
   { id: 'messages', label: 'Messages', icon: 'share' },
   { id: 'copy', label: 'Copy link', icon: 'copy' },
   { id: 'qr', label: 'QR code', icon: 'frame' },
+  { id: 'email', label: 'Email', icon: 'edit' },
+  { id: 'name', label: 'By name', icon: 'person' },
   { id: 'more', label: 'More', icon: 'share' },
 ];
 
@@ -40,6 +46,11 @@ export default function SendInvite() {
   const [qr, setQr] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [coverUri, setCoverUri] = useState<string | null>(null);
+  const [byName, setByName] = useState(false);
+  const [guestName, setGuestName] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const card = useRef<ComponentRef<typeof View>>(null);
 
   const load = useCallback(async () => {
     try {
@@ -74,11 +85,28 @@ export default function SendInvite() {
   const link = inviteLink(invite.token);
   const host = profile?.name?.trim() || 'Your host';
 
+  /** The first send makes a draft live, so guests can open it. */
+  async function goLive() {
+    if (invite!.status !== 'draft') return;
+    await publishInvite(invite!.id);
+    setInvite({ ...invite!, status: 'active' });
+  }
+
   async function send(way: Way['id']) {
     tapHaptic();
     const message = inviteMessage(d, link);
     try {
-      if (way === 'messages') {
+      if (way === 'name') {
+        setSheet(false);
+        setByName(true);
+        return;
+      }
+      await goLive();
+      if (way === 'email') {
+        const m = inviteEmail(d, link, host === 'Your host' ? '' : host);
+        await Linking.openURL(`mailto:?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`);
+        setSent('Opened Mail');
+      } else if (way === 'messages') {
         await Linking.openURL(`sms:&body=${encodeURIComponent(message)}`);
         setSent('Opened Messages');
       } else if (way === 'copy') {
@@ -103,6 +131,41 @@ export default function SendInvite() {
     }
   }
 
+  /** Invite by name: the guest gets a personal link, and shows on Who's coming as Invited. */
+  async function inviteByName() {
+    if (!guestName.trim()) return;
+    setAdding(true);
+    try {
+      await goLive();
+      const code = await addGuest(invite!.id, guestName, 'invited');
+      const own = personalLink(invite!.token, code);
+      await Linking.openURL(`sms:&body=${encodeURIComponent(`Hi ${guestName.trim().split(/\s+/)[0]}! ${inviteMessage(d, own)}`)}`);
+      successHaptic();
+      setGuestName('');
+      setByName(false);
+      setSent(`Invited ${guestName.trim()}`);
+    } catch (e) {
+      warnHaptic();
+      toast(e instanceof Error ? e.message : 'Could not add them. Try again.', 'warn');
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  /** The invite card as a picture, to save or post anywhere. */
+  async function saveImage() {
+    setSaving(true);
+    try {
+      const uri = await captureRef(card, { format: 'png', quality: 1 });
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Save the invite', UTI: 'public.png' });
+      else toast('Sharing is not available on this phone.', 'warn');
+    } catch {
+      toast('Could not make the picture. Try again.', 'warn');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function toggleLink(on: boolean) {
     try {
       await setLinkEnabled(invite!.id, on);
@@ -119,7 +182,9 @@ export default function SendInvite() {
         sent ? (
           <Button label="See who's coming" onPress={() => router.replace({ pathname: '/party/[id]/invite/guests', params: { id: party.id } })} />
         ) : (
-          <Button label="Send invite" icon="share" onPress={() => setSheet(true)} disabled={!invite.linkEnabled} />
+          <Glass interactive radius={26}>
+            <Button label={invite.status === 'draft' ? 'Send invite' : 'Send to more people'} icon="share" onPress={() => setSheet(true)} disabled={!invite.linkEnabled || invite.status === 'canceled'} />
+          </Glass>
         )
       }
     >
@@ -129,7 +194,20 @@ export default function SendInvite() {
       </Text>
       <Text variant="secondary">This is what your guests see.</Text>
 
-      <InviteCover cover={d.cover === 'upload' && !coverUri ? 'classic' : d.cover} photoUri={coverUri} title={d.title} startsAt={d.startsAt} place={d.placeName} overline={`${host} invited you`} height={320} />
+      <View ref={card} collapsable={false}>
+        <InviteCover
+          cover={d.cover === 'upload' && !coverUri ? 'classic' : d.cover}
+          photoUri={coverUri}
+          value={d.coverValue}
+          canceled={invite.status === 'canceled'}
+          title={d.title}
+          startsAt={d.startsAt}
+          place={[d.placeLabel, d.placeName].filter((x) => x.trim()).join(' · ')}
+          overline={`${host} invited you`}
+          height={320}
+        />
+      </View>
+      {invite.status === 'draft' ? <Text variant="caption">Draft. Guests can open it once you send it.</Text> : null}
       <Card>
         <View style={styles.when}>
           <DateBlock iso={d.startsAt} />
@@ -143,7 +221,7 @@ export default function SendInvite() {
         {d.description ? <Text variant="body">{d.description}</Text> : null}
       </Card>
       <View style={styles.answers} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {['Going', 'Maybe', "Can't go"].map((a, i) => (
+        {['Going', 'Maybe', 'Not going'].map((a, i) => (
           <View key={a} style={[styles.answer, i === 0 && styles.answerOn]}>
             <Text variant="h3" style={{ color: colors.cream }}>
               {a}
@@ -160,13 +238,15 @@ export default function SendInvite() {
         </Card>
       ) : null}
 
+      <Button small kind="ghost" icon="download" label="Save as image" onPress={saveImage} loading={saving} />
+
       <Group>
         <ToggleRow label="Link is on" hint="Only people with the link can open it. Turn it off any time." value={invite.linkEnabled} onChange={toggleLink} last />
       </Group>
 
       <Sheet visible={sheet} onClose={() => setSheet(false)} title="Send your invite">
-        <Text variant="secondary">Guests open it in their browser. No app needed.</Text>
-        <View style={styles.ways}>
+        <Text variant="secondary">Guests open it in their browser. No app needed to answer.</Text>
+        <Glass style={styles.ways}>
           {WAYS.map((w, i) => (
             <Press key={w.id} onPress={() => send(w.id)} accessibilityRole="button" accessibilityLabel={w.label} style={styles.way}>
               <View style={[styles.wayIcon, i === 0 && { backgroundColor: colors.burgundy }]}>
@@ -177,7 +257,13 @@ export default function SendInvite() {
               </Text>
             </Press>
           ))}
-        </View>
+        </Glass>
+      </Sheet>
+
+      <Sheet visible={byName} onClose={() => setByName(false)} title="Invite by name">
+        <Text variant="secondary">They get their own link, and show on Who&apos;s coming right away.</Text>
+        <Field label="Their name" value={guestName} onChangeText={setGuestName} maxLength={60} autoCapitalize="words" autoFocus returnKeyType="send" onSubmitEditing={inviteByName} />
+        <Button label="Add and open Messages" onPress={inviteByName} loading={adding} disabled={!guestName.trim()} />
       </Sheet>
 
       <Sheet visible={qr} onClose={() => setQr(false)} title="Scan to open the invite">
@@ -198,8 +284,8 @@ const styles = StyleSheet.create({
   answers: { flexDirection: 'row', gap: 8 },
   answer: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   answerOn: { backgroundColor: colors.burgundy, borderColor: colors.burgundy },
-  ways: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  way: { alignItems: 'center', gap: 6, minWidth: 64, minHeight: 44 },
+  ways: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: 16, paddingVertical: 16, paddingHorizontal: 8 },
+  way: { alignItems: 'center', gap: 6, width: '30%', minHeight: 44 },
   wayIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
   qr: { alignItems: 'center', paddingVertical: 8 },
 });
