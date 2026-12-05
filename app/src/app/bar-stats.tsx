@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottleThumb } from '@/design/components/Bottle';
 import { Card } from '@/design/components/Card';
+import { Icon } from '@/design/components/Icon';
 import { EmptyShelf } from '@/design/components/Empty';
 import { Press } from '@/design/components/Press';
 import { Group, InfoRow, SectionTitle } from '@/design/components/Rows';
@@ -10,7 +11,10 @@ import { BackLink, Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
-import { barStats, goingOff, goingOffLine } from '@/lib/bar-insights';
+import { barStats, goingOff, goingOffLine, monthReport } from '@/lib/bar-insights';
+import { hostBadges } from '@/lib/host-badges';
+import { useNow } from '@/lib/useNow';
+import { useQuery } from '@/state/useQuery';
 import { money, plural } from '@/lib/format';
 import { useStore } from '@/state/store';
 
@@ -27,6 +31,32 @@ export default function BarStats() {
   const readings = useStore((s) => s.readings);
   const stats = useMemo(() => barStats(bar, readings), [bar, readings]);
   const soon = useMemo(() => goingOff(bar, readings), [bar, readings]);
+  const parties = useStore((s) => s.parties);
+  const now = useNow(3_600_000);
+  const month = useMemo(() => monthReport(bar, parties, new Date(now)), [bar, parties, now]);
+  const zeroProof = useQuery(
+    async (db) =>
+      (
+        await db.first<{ n: number }>(
+          `SELECT COUNT(DISTINCT pi.party_id) AS n FROM party_item pi JOIN party p ON p.id = pi.party_id
+           WHERE p.is_mine = 1 AND p.is_sample = 0 AND (pi.category = 'Non-alcoholic' OR lower(pi.name) LIKE '%mocktail%' OR lower(pi.name) LIKE '%non-alcoholic%' OR lower(pi.name) LIKE '%zero-proof%')`,
+        )
+      )?.n ?? 0,
+    [],
+  );
+  const badges = useMemo(() => {
+    const hosted = parties.filter((p) => p.isMine && !p.isSample && Date.parse(p.dateTime) <= now);
+    return hostBadges({
+      hosted: hosted.length,
+      biggestParty: Math.max(0, ...hosted.map((p) => p.guestCount)),
+      zeroProofParties: zeroProof ?? 0,
+      kindsHosted: new Set(hosted.map((p) => p.kind)).size,
+      bottles: stats.bottles,
+      kinds: stats.kinds.length,
+      rated: bar.filter((b) => (b.rating ?? 0) > 0).length,
+    });
+  }, [parties, now, zeroProof, stats, bar]);
+  const earned = badges.filter((b) => b.earned).length;
   const open = (id: string) => router.push({ pathname: '/bottle/[id]', params: { id } });
 
   return (
@@ -53,6 +83,11 @@ export default function BarStats() {
             <Stat n={String(stats.kinds.length)} label={stats.kinds.length === 1 ? 'kind' : 'kinds'} />
             <Stat n={stats.totalPoured ? String(stats.totalPoured) : '0'} label={stats.totalPoured === 1 ? 'bottle poured' : 'bottles poured'} />
           </View>
+
+          <Card tinted accessibilityLabel={monthLine(month)}>
+            <Text variant="label" style={{ color: colors.brass }}>{month.past ? `${month.month} recap` : `${month.month} so far`}</Text>
+            <Text variant="body">{monthLine(month)}</Text>
+          </Card>
 
           {soon.length ? (
             <View style={{ gap: 10 }}>
@@ -130,9 +165,36 @@ export default function BarStats() {
         </>
       )}
 
+      <View style={{ gap: 10 }}>
+        <SectionTitle title={`Badges (${earned} of ${badges.length})`} />
+        <View style={styles.badges}>
+          {badges.map((b) => (
+            <View key={b.id} style={[styles.badge, !b.earned && styles.badgeOff]} accessible accessibilityLabel={`${b.name}. ${b.earned ? 'Earned.' : `${b.how}. ${b.progress}.`}`}>
+              <View style={[styles.badgeIcon, b.earned && { backgroundColor: colors.brass }]}>
+                <Icon name={b.earned ? 'star' : 'lock'} size={18} color={b.earned ? colors.ink : colors.dust} />
+              </View>
+              <Text variant="h3" style={{ fontSize: 14, textAlign: 'center' }}>{b.name}</Text>
+              <Text variant="captionSm" style={{ textAlign: 'center', color: b.earned ? colors.brass : colors.mist }}>{b.earned ? 'Earned' : b.how}</Text>
+              {!b.earned ? <Text variant="captionSm" style={{ textAlign: 'center' }}>{b.progress}</Text> : null}
+            </View>
+          ))}
+        </View>
+      </View>
+
       <Text variant="captionSm" style={{ textAlign: 'center', marginTop: 4 }}>Please drink responsibly.</Text>
     </Screen>
   );
+}
+
+/** "You added 3 bottles, tried 1 new kind (Gin) and hosted 1 party." */
+function monthLine(m: { added: number; newKinds: string[]; hosted: number; past: boolean }): string {
+  const bits: string[] = [];
+  if (m.added) bits.push(`added ${plural(m.added, 'bottle')}`);
+  if (m.newKinds.length) bits.push(`tried ${plural(m.newKinds.length, 'new kind')} (${m.newKinds.join(', ')})`);
+  if (m.hosted) bits.push(`hosted ${plural(m.hosted, 'party', 'parties')}`);
+  if (!bits.length) return m.past ? 'A quiet month. Nothing new on the shelf.' : 'Nothing new yet this month.';
+  const list = bits.length > 1 ? `${bits.slice(0, -1).join(', ')} and ${bits[bits.length - 1]}` : bits[0];
+  return `You ${list}.`;
 }
 
 function Stat({ n, label }: { n: string; label: string }) {
@@ -151,5 +213,9 @@ const styles = StyleSheet.create({
   statN: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 34, color: colors.cream },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.raised, borderRadius: 16, minHeight: 56 },
   rowInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  badge: { width: '31%', flexGrow: 1, alignItems: 'center', gap: 4, padding: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.raised },
+  badgeOff: { opacity: 0.75 },
+  badgeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.raised },
   rank: { fontFamily: fonts.bold, fontSize: 15, color: colors.brass, width: 16, textAlign: 'center' },
 });

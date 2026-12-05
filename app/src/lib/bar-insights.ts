@@ -157,3 +157,45 @@ export function holidayReminders(now = new Date()): { holiday: Holiday; at: Date
   }
   return out.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
+
+/* ---------------- monthly report ---------------- */
+
+export type MonthReport = {
+  /** "November" */
+  month: string;
+  /** True for a month that is over (shown in the first days of the next one). */
+  past: boolean;
+  added: number;
+  newKinds: string[];
+  hosted: number;
+};
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * A short look at the month: bottles added, new kinds and parties hosted.
+ * In the first 3 days of a month it looks back at the month before.
+ */
+export function monthReport(
+  bar: Pick<BarItem, 'category' | 'addedAt' | 'isSample'>[],
+  parties: { dateTime: string; isMine: boolean; isSample: boolean }[],
+  now = new Date(),
+): MonthReport {
+  const past = now.getDate() <= 3;
+  const start = new Date(now.getFullYear(), now.getMonth() - (past ? 1 : 0), 1);
+  const end = past ? new Date(now.getFullYear(), now.getMonth(), 1) : now;
+  const inMonth = (iso: string) => {
+    const t = Date.parse(iso);
+    return t >= start.getTime() && t < end.getTime();
+  };
+  const own = bar.filter((b) => !b.isSample);
+  const before = new Set(own.filter((b) => Date.parse(b.addedAt) < start.getTime()).map((b) => b.category));
+  const added = own.filter((b) => inMonth(b.addedAt));
+  return {
+    month: MONTH_NAMES[start.getMonth()],
+    past,
+    added: added.length,
+    newKinds: [...new Set(added.map((b) => b.category))].filter((k) => !before.has(k)).sort(),
+    hosted: parties.filter((p) => p.isMine && !p.isSample && inMonth(p.dateTime)).length,
+  };
+}

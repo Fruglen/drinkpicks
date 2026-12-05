@@ -165,3 +165,38 @@ describe('cloud backup data', () => {
     await expect(repo.restoreData(db, { app: 'Other' })).rejects.toThrow();
   });
 });
+
+describe('monthly report', () => {
+  const { monthReport } = jest.requireActual('@/lib/bar-insights') as typeof import('@/lib/bar-insights');
+  const bar = [
+    { category: 'Whiskey', addedAt: '2026-10-02T12:00:00', isSample: false },
+    { category: 'Whiskey', addedAt: '2026-11-05T12:00:00', isSample: false },
+    { category: 'Gin', addedAt: '2026-11-20T12:00:00', isSample: false },
+    { category: 'Rum', addedAt: '2026-11-21T12:00:00', isSample: true },
+    { category: 'Tequila', addedAt: '2026-12-04T12:00:00', isSample: false },
+  ];
+  const parties = [
+    { dateTime: '2026-11-14T20:00:00', isMine: true, isSample: false },
+    { dateTime: '2026-11-15T20:00:00', isMine: false, isSample: false },
+    { dateTime: '2026-12-02T20:00:00', isMine: true, isSample: false },
+  ];
+
+  test('first days of a month look back at the month before', () => {
+    expect(monthReport(bar, parties, new Date('2026-12-02T09:00:00'))).toEqual({ month: 'November', past: true, added: 2, newKinds: ['Gin'], hosted: 1 });
+  });
+
+  test('later in the month it shows the month so far', () => {
+    expect(monthReport(bar, parties, new Date('2026-12-10T09:00:00'))).toEqual({ month: 'December', past: false, added: 1, newKinds: ['Tequila'], hosted: 1 });
+  });
+});
+
+describe('host badges', () => {
+  const { hostBadges } = jest.requireActual('@/lib/host-badges') as typeof import('@/lib/host-badges');
+  test('earned first, then closest; no badge counts drinking', () => {
+    const b = hostBadges({ hosted: 1, biggestParty: 8, zeroProofParties: 0, kindsHosted: 1, bottles: 4, kinds: 3, rated: 0 });
+    expect(b[0]).toMatchObject({ id: 'first_party', earned: true, progress: 'Earned' });
+    expect(b[1]).toMatchObject({ id: 'full_house', earned: false, progress: '8 of 10 guests' });
+    expect(b.filter((x) => x.earned)).toHaveLength(1);
+    expect(b.map((x) => `${x.name} ${x.how}`).join(' ')).not.toMatch(/pour|drink more|shots|finish/i);
+  });
+});
