@@ -68,6 +68,7 @@ const paths = {
   download: [<Path key="a" d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />, <Path key="b" d="M5 19h14" />],
   info: [<Circle key="a" cx="12" cy="12" r="8.5" />, <Path key="b" d="M12 11v5M12 7.8v.2" />],
   chart: [<Path key="a" d="M4 20h16" />, <Path key="b" d="M7 16v-5M12 16V6M17 16v-8" />],
+  refresh: [<Path key="a" d="M19 12a7 7 0 1 1-2.05-4.95" />, <Path key="b" d="M19 4.5V9h-4.5" />],
   flashlight: [<Path key="a" d="M7 3h10v4l-3 4v10h-4V11L7 7z" />, <Path key="b" d="M7 7h10M12 14v2" />],
 } as const;
 

@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
-import { Linking, Share, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { captureRef } from 'react-native-view-shot';
 import { Button } from '@/design/components/Button';
@@ -21,8 +21,8 @@ import { toast } from '@/design/components/Toast';
 import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
 import { successHaptic, tapHaptic, warnHaptic } from '@/lib/feel';
-import { time, weekday } from '@/lib/format';
-import { addGuest, coverUrl, getInvite, inviteEmail, inviteLine, inviteLink, inviteMessage, personalLink, publishInvite, saveHostPushToken, setLinkEnabled, type Invite } from '@/lib/invites';
+import { dayDate, time, weekday } from '@/lib/format';
+import { addGuest, coverUrl, getInvite, inviteEmail, inviteLine, inviteLink, inviteMessage, personalLink, publishInvite, rotateInviteLink, saveHostPushToken, setLinkEnabled, type Invite } from '@/lib/invites';
 import { offerPush } from '@/lib/push';
 import { useStore } from '@/state/store';
 
@@ -190,6 +190,33 @@ export default function SendInvite() {
     }
   }
 
+  function newLink() {
+    Alert.alert(
+      'Make a new link?',
+      'The old link stops working right away. Guests who already answered stay on your list. Send the new link to anyone who still needs it.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Make new link',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const token = await rotateInviteLink(invite!.id);
+              setInvite({ ...invite!, token, linkEnabled: true });
+              successHaptic();
+              toast('New link made. The old one no longer works.');
+            } catch {
+              warnHaptic();
+              toast('Could not make a new link. Try again.', 'warn');
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  const linkOver = Date.parse(invite.linkEndsAt) < Date.now();
+
   return (
     <Screen
       footer={
@@ -255,8 +282,15 @@ export default function SendInvite() {
       <Button small kind="ghost" icon="download" label="Save as image" onPress={saveImage} loading={saving} />
 
       <Group>
-        <ToggleRow label="Link is on" hint="Only people with the link can open it. Turn it off any time." value={invite.linkEnabled} onChange={toggleLink} last />
+        <ToggleRow
+          label="Link is on"
+          hint={linkOver ? 'This link has expired. Make a new one to share again.' : `Only people with the link can open it. Works until ${dayDate(invite.linkEndsAt)}.`}
+          value={invite.linkEnabled}
+          onChange={toggleLink}
+          last
+        />
       </Group>
+      <Button small kind="ghost" icon="refresh" label="Make a new link" onPress={newLink} accessibilityHint="The old link stops working" />
 
       <Sheet visible={sheet} onClose={() => setSheet(false)} title="Send your invite">
         <Text variant="secondary">Guests open it in their browser. No app needed to answer.</Text>

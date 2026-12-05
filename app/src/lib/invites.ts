@@ -8,6 +8,7 @@ import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import type { Party, PartyExtra, PartyGuest, PartyItem, PayApp } from '@/data/types';
 import { NeedsAccount } from './community';
+import { cleanPrefs, type DrinkPref } from './drink-prefs';
 import { dayDate, time } from './format';
 import { SITE } from './links';
 import { supabase } from './supabase';
@@ -69,7 +70,16 @@ export type InviteDraft = {
   confirmEmail: boolean;
 };
 
-export type Invite = { id: string; token: string; linkEnabled: boolean; status: InviteStatus; isHost: boolean; draft: InviteDraft };
+export type Invite = {
+  id: string;
+  token: string;
+  linkEnabled: boolean;
+  /** When the share link stops working (30 days after the party unless the host set a date). */
+  linkEndsAt: string;
+  status: InviteStatus;
+  isHost: boolean;
+  draft: InviteDraft;
+};
 
 export type Rsvp = {
   id: string;
@@ -80,6 +90,8 @@ export type Rsvp = {
   plusOnes: number;
   kids: number;
   bringing: Bringing;
+  /** What they like to drink. Only the host sees it. */
+  drinks: DrinkPref[];
   suggestion: string | null;
   note: string | null;
   email: string | null;
@@ -296,6 +308,7 @@ type InviteRow = {
   owner: string;
   share_token: string;
   link_enabled: boolean;
+  link_expires_at: string | null;
   status: InviteStatus;
   title: string;
   title_style: TitleStyle;
@@ -343,6 +356,7 @@ async function toInvite(sb: Sb, r: InviteRow): Promise<Invite> {
     id: r.id,
     token: r.share_token,
     linkEnabled: r.link_enabled,
+    linkEndsAt: linkEndsAt(r),
     status: r.status,
     isHost: me.data.user?.id === r.owner,
     draft: {
@@ -482,7 +496,7 @@ export async function saveInvite(party: Party, items: PartyItem[], extras: Party
     hide_cover_preview: d.hideCover,
     confirm_guest_email: d.confirmEmail,
   };
-  const up = await sb.from('invites').upsert(row, { onConflict: 'owner,local_party_id' }).select('id, share_token, link_enabled, status').single();
+  const up = await sb.from('invites').upsert(row, { onConflict: 'owner,local_party_id' }).select('id, share_token, link_enabled, link_expires_at, starts_at, ends_at, status').single();
   if (up.error) throw up.error;
   const id = up.data.id as string;
 
@@ -534,7 +548,15 @@ export async function saveInvite(party: Party, items: PartyItem[], extras: Party
     const change = changeSummary(before.draft, saved);
     if (change) await postNote(id, `${change}.`, 'changed', hostName);
   }
-  return { id, token: up.data.share_token as string, linkEnabled: up.data.link_enabled as boolean, status: up.data.status as InviteStatus, isHost: true, draft: saved };
+  return {
+    id,
+    token: up.data.share_token as string,
+    linkEnabled: up.data.link_enabled as boolean,
+    linkEndsAt: linkEndsAt(up.data as { link_expires_at: string | null; starts_at: string; ends_at: string | null }),
+    status: up.data.status as InviteStatus,
+    isHost: true,
+    draft: saved,
+  };
 }
 
 /** A short-lived link to the host's uploaded cover photo. */
@@ -543,6 +565,23 @@ export async function coverUrl(path: string | null): Promise<string | null> {
   const sb = await client();
   const { data } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
+}
+
+const DAY = 86_400_000;
+
+/** When a share link stops working: the host's date, or 30 days after the party. Same rule as the server. */
+export function linkEndsAt(r: { link_expires_at: string | null; starts_at: string; ends_at: string | null }): string {
+  if (r.link_expires_at) return r.link_expires_at;
+  const end = r.ends_at ? Date.parse(r.ends_at) : Date.parse(r.starts_at) + DAY;
+  return new Date(end + 30 * DAY).toISOString();
+}
+
+/** A new share link. The old one stops working at once. Returns the new token. */
+export async function rotateInviteLink(inviteId: string): Promise<string> {
+  const sb = await client();
+  const { data, error } = await sb.rpc('rotate_invite_link', { p_invite: inviteId });
+  if (error) throw error;
+  return data as string;
 }
 
 export async function setLinkEnabled(inviteId: string, on: boolean): Promise<void> {
@@ -570,7 +609,7 @@ export async function duplicateInvite(inv: Invite, party: Party, items: PartyIte
   return saveInvite(party, items, extras, { ...inv.draft, title: `${inv.draft.title} (copy)`.slice(0, 80), coverUri: null, coverPath: null, cover: inv.draft.cover === 'upload' ? 'party' : inv.draft.cover }, hostName, false);
 }
 
-const RSVP_COLS = 'id,name,display_name,answer,approval,plus_ones,kids,bringing,suggestion,note,email,can_invite_others,added_by_host,personal_code,album_request,album_allowed,created_at,updated_at';
+const RSVP_COLS = 'id,name,display_name,answer,approval,plus_ones,kids,bringing,drinks,suggestion,note,email,can_invite_others,added_by_host,personal_code,album_request,album_allowed,created_at,updated_at';
 
 export async function listAnswers(inviteId: string): Promise<Rsvp[]> {
   const sb = await client();
@@ -585,6 +624,7 @@ export async function listAnswers(inviteId: string): Promise<Rsvp[]> {
     plusOnes: r.plus_ones,
     kids: r.kids,
     bringing: r.bringing,
+    drinks: cleanPrefs(r.drinks),
     suggestion: r.suggestion,
     note: r.note,
     email: r.email,
