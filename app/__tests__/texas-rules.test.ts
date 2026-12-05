@@ -10,7 +10,7 @@ const visibleText = (src: string) =>
     .filter(Boolean)
     .join('\n');
 
-const SCREENS = ['(tabs)/restock.tsx', 'party/[id]/index.tsx', 'party/[id]/claim/[itemId].tsx', 'party/[id]/extras.tsx', 'party/plan-ai.tsx', 'cocktails.tsx'];
+const SCREENS = ['(tabs)/restock.tsx', 'party/[id]/index.tsx', 'party/[id]/claim/[itemId].tsx', 'party/[id]/extras.tsx', 'party/plan-ai.tsx', 'cocktails.tsx', 'party/[id]/drinks-set.tsx', 'party/[id]/invite/edit.tsx', 'party/[id]/invite/send.tsx', 'party/[id]/invite/guests.tsx', 'party/[id]/invite/after.tsx'];
 
 test.each(SCREENS)('%s has no checkout, cart, deal or pooled-money wording', (p) => {
   const text = visibleText(screen(p));

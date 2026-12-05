@@ -16,6 +16,7 @@ import { BackLink, Screen } from '@/design/components/Screen';
 import { Segmented } from '@/design/components/Segmented';
 import { Sheet } from '@/design/components/Sheet';
 import { Text } from '@/design/components/Text';
+import { InviteEntry } from '@/features/invites/InviteEntry';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
@@ -258,6 +259,13 @@ export default function PartyPage() {
           </View>
         </>
       )}
+
+      {host ? (
+        <>
+          <SectionTitle title="Invite" />
+          <InviteEntry partyId={party.id} hasDrinks={items.length > 0} over={isPast(party, now)} />
+        </>
+      ) : null}
 
       <SectionTitle title="Extras" />
       <Card onPress={() => router.push(`/party/${party.id}/extras`)} accessibilityLabel={`Chip in for extras. ${extrasLine(extras)}. Food and supplies only.`}>

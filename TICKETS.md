@@ -194,11 +194,11 @@ Design: the 7-screen canvas Glen shared (Drinks are set, Make the invite, Previe
 The existing party flow (AI planner, call list, trending, plan a party, drinks) stays as it is. The invite starts after the drinks.
 Texas rule kept: guests vote on drinks or say they'll bring one; chip in is for extras only (food, ice, mixers, cups, venue), never for alcohol.
 
-- [ ] **F2-1 Database.** `invites`, `invite_rsvps`, `invite_drink_votes`, `invite_activities` and votes, `invite_polls` and votes, `invite_links`, `invite_photos` (private bucket), `invite_messages`. RLS: hosts only. A rate-limit table for the guest functions.
-- [ ] **F2-2 Guest functions.** `invite-public` (read the invite by token) and `rsvp-submit` (answer, change the answer, vote, suggest a drink, add a photo). No login. Rate-limited by IP and token. The address is only sent after the guest answers Going or Maybe.
-- [ ] **F2-3 App: Drinks are set.** One new card on the party screen when the host has drinks: "Drinks are set". It opens the screen with one button, "Make the invite".
-- [ ] **F2-4 App: Make the invite.** Background (party photo, your bar, classic, upload), name, date and time, place and private address, description. Optional: drink list, chip in, shared album, Apple Music playlist, activity vote, poll, links, plus-ones (max 1).
-- [ ] **F2-5 App: Preview and send.** One link by Messages, the share sheet, copy link, or QR code. Turn the link off.
+- [x] **F2-1 Database.** `invites`, `invite_rsvps`, `invite_drink_votes`, `invite_activities` and votes, `invite_polls` and votes, `invite_links`, `invite_photos` (private bucket), `invite_messages`. RLS: hosts only. A rate-limit table for the guest functions.
+- [x] **F2-2 Guest functions.** `invite-public` (read the invite by token) and `rsvp-submit` (answer, change the answer, vote, suggest a drink, add a photo). No login. Rate-limited by IP and token. The address is only sent after the guest answers Going or Maybe.
+- [x] **F2-3 App: Drinks are set.** One new card on the party screen when the host has drinks: "Drinks are set". It opens the screen with one button, "Make the invite".
+- [x] **F2-4 App: Make the invite.** Background (party photo, your bar, classic, upload), name, date and time, place and private address, description. Optional: drink list, chip in, shared album, Apple Music playlist, activity vote, poll, links, plus-ones (max 1).
+- [x] **F2-5 App: Preview and send.** One link by Messages, the share sheet, copy link, or QR code. Turn the link off.
 - [ ] **F2-6 Guest web page `/i/`.** Full-bleed cover, host, faces of who's going, drinks with vote, chip in for extras, activities, poll, playlist, album, links. Going / Maybe / Can't go fixed at the bottom. Address after answering. Smart App Banner, Download Drinkpicks card with Open in Drinkpicks, never blocking the answer. Open Graph card.
 - [ ] **F2-7 App: Who's coming.** Going, Maybe, No reply, Can't. Remind the no-replies and update everyone through Messages (free). Post an update on the invite page.
 - [ ] **F2-8 App: open an invite.** `drinkpicks://invite/{token}` opens the invite in the app; a guest can answer there.

@@ -61,6 +61,8 @@ export async function signOut(): Promise<void> {
 export async function deleteMyAccount(): Promise<void> {
   const sb = supabase();
   if (!sb) throw new Error('Accounts are off');
+  // Invite photo files are not rows, so they don't cascade: remove them first.
+  await (await import('./invites')).deleteAllInviteFiles().catch(() => {});
   const { error } = await sb.rpc('delete_my_account');
   if (error) throw error;
   await sb.auth.signOut({ scope: 'local' });
