@@ -270,3 +270,15 @@ Needs Glen before it can be finished:
 - [x] **B10-4 Scanner.** Light button, distance tip, help after 8 seconds, UPC-E codes expanded, camera opens after the screen slides in.
 - [ ] **B10-5 Check on a real phone.** Scan 5 bottles at home (barcode and photo), including Jack Daniel's, and note any misses.
 - [x] **B10-6 Party alerts.** Host: "Every bottle is covered" on the last claim, and a day-before note listing bottles still needed (10 AM party time). Guests who said Going or Maybe: "Today" on party day. Hourly `party-reminders` cron. Sends once the APNs key is set.
+
+## Build 11 (December 5, 2026): round 2 features and the database lock-down
+- [x] **B11-1 Bar stats.** New screen from My Bar: bottles, kinds, how much was poured, your favorite, poured the most, by kind, and what you paid (your own prices, only you see them).
+- [x] **B11-2 Use soon.** Opened wine, bubbly, vermouth and cream liqueurs show "Best within N days" on My Bar, Bar stats and the bottle page, from the first time the level dropped.
+- [x] **B11-3 Bottle page.** "Goes well with" three food ideas, and "Share this bottle": a card with photo, name, stars and your notes (never price or level), previewed before sharing.
+- [x] **B11-4 Holiday nudges.** A week before the Super Bowl, the Fourth of July and New Year's Eve, at 6 PM: plan the drinks. Off with party reminders.
+- [x] **B11-5 Get home safe.** Uber and Lyft buttons on the party page and the guest invite, from an hour before the party until the next morning.
+- [x] **B11-6 Party themes.** Seven starting drink lists (Taco night, Whiskey tasting, Wine and cheese, Tiki, Game day, Bubbly brunch, Holiday). Each has a drink without alcohol. Shelf bottles count as yours.
+- [x] **B11-7 Share my wishlist.** Sends the list by text or any app, as gift ideas.
+- [x] **B11-8 Cloud backup.** Signed-in people get their bar, parties and friends backed up to their account (`bar_backup`, owner-only). Restore offer after sign-in on an empty phone; Settings has the switch, Back up now and Restore. An empty new phone never overwrites a backup. Turning it off deletes the copy. Privacy page and App Privacy notes updated.
+- [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
+- [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
