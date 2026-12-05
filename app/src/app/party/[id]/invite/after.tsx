@@ -8,6 +8,8 @@ import * as repo from '@/data/repos';
 import { BottleThumb } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
+import { ChipRow } from '@/design/components/Chip';
+import { Field } from '@/design/components/Field';
 import { Icon } from '@/design/components/Icon';
 import { LiquidLine } from '@/design/components/LiquidLine';
 import { Press } from '@/design/components/Press';
@@ -19,7 +21,8 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { successHaptic, tapHaptic, warnHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
-import { addHostPhoto, getInvite, headCount, hidePhoto, inviteLink, listAnswers, listPhotos, type Invite } from '@/lib/invites';
+import { addHostPhoto, getInvite, headCount, hidePhoto, hostRegistry, inviteLink, listAnswers, listPhotos, postNote, type Invite, type Rsvp } from '@/lib/invites';
+import { THANKS_TONE_LABEL, THANKS_TONES, thanksMessage, type ThanksTone } from '@/lib/share-text';
 import { isLow, statusText } from '@/lib/levels';
 import { useStore } from '@/state/store';
 import { useQuery } from '@/state/useQuery';
@@ -43,6 +46,12 @@ export default function AfterParty() {
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Photo | null>(null);
+  const [going, setGoing] = useState<Rsvp[]>([]);
+  const [brought, setBrought] = useState<Record<string, string[]>>({});
+  const [thanks, setThanks] = useState(false);
+  const [tone, setTone] = useState<ThanksTone>('warm');
+  const [text, setText] = useState('');
+  const [posting, setPosting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,9 +59,14 @@ export default function AfterParty() {
       const inv = await getInvite(id);
       setInvite(inv);
       if (inv) {
-        const [answers, pics] = await Promise.all([listAnswers(inv.id), listPhotos(inv.id)]);
+        const [answers, pics, reg] = await Promise.all([listAnswers(inv.id), listPhotos(inv.id), hostRegistry(inv.id).catch(() => null)]);
         setCame(headCount(answers, 'going'));
         setPhotos(pics);
+        setGoing(answers.filter((a) => a.answer === 'going' && a.approval === 'approved'));
+        // Who brought what, by the name they gave when they claimed it.
+        const by: Record<string, string[]> = {};
+        for (const item of reg?.items ?? []) for (const c of item.claims) (by[c.name.trim().toLowerCase()] ??= []).push(item.name);
+        setBrought(by);
       }
     } catch {
       toast('Could not load the photos. Check your connection.', 'warn');
@@ -126,18 +140,48 @@ export default function AfterParty() {
     router.push('/restock');
   }
 
-  async function sayThanks() {
-    const link = invite ? `\nPhotos are on the invite: ${inviteLink(invite.token)}` : '';
+  const title = invite?.draft.title ?? party.title;
+  const link = invite ? inviteLink(invite.token) : null;
+  const host = profile?.name ?? '';
+  const broughtBy = (r: Rsvp) => brought[r.name.trim().toLowerCase()] ?? brought[(r.displayName ?? '').trim().toLowerCase()] ?? [];
+
+  function openThanks() {
+    setText(thanksMessage({ tone, title, link, host }));
+    setThanks(true);
+  }
+
+  function pickTone(t: ThanksTone) {
+    setTone(t);
+    setText(thanksMessage({ tone: t, title, link, host }));
+  }
+
+  async function textIt(body: string) {
     try {
-      await Linking.openURL(`sms:&body=${encodeURIComponent(`Thanks for coming to ${invite?.draft.title ?? party!.title}!${link}`)}`);
+      await Linking.openURL(`sms:&body=${encodeURIComponent(body)}`);
       successHaptic();
     } catch {
       toast('Could not open Messages.', 'warn');
     }
   }
 
+  async function postToAll() {
+    if (!invite || !text.trim()) return;
+    setPosting(true);
+    try {
+      await postNote(invite.id, text, 'note', host);
+      successHaptic();
+      setThanks(false);
+      toast('Sent to everyone on the invite');
+    } catch {
+      warnHaptic();
+      toast('Could not send it. Check your connection.', 'warn');
+    } finally {
+      setPosting(false);
+    }
+  }
+
   return (
-    <Screen footer={<Button label="Say thanks" icon="share" onPress={sayThanks} />}>
+    <Screen footer={<Button label="Say thanks" icon="share" onPress={openThanks} />}>
       <BackLink label="Party" />
       <View style={styles.head}>
         <Text variant="title" accessibilityRole="header">
@@ -197,11 +241,43 @@ export default function AfterParty() {
         {open ? <Image source={{ uri: open.url }} style={styles.big} contentFit="contain" accessibilityIgnoresInvertColors /> : null}
         <Button kind="secondary" label="Hide from the album" onPress={() => open && hide(open)} />
       </Sheet>
+      <Sheet visible={thanks} onClose={() => setThanks(false)} title="Say thanks">
+        <ChipRow options={THANKS_TONES} value={tone} onChange={pickTone} labels={THANKS_TONE_LABEL} />
+        <Field label="Your note" value={text} onChangeText={setText} multiline maxLength={500} style={styles.note} />
+        {invite ? <Button label="Send to everyone on the invite" onPress={postToAll} loading={posting} disabled={!text.trim()} /> : null}
+        <Button kind="secondary" label="Text it" icon="share" onPress={() => textIt(text)} disabled={!text.trim()} />
+        {invite ? <Text variant="caption">Everyone on the invite sees it there and gets a notification.</Text> : null}
+        {going.length ? (
+          <>
+            <SectionTitle title="Thank one guest" />
+            {going.map((r) => {
+              const things = broughtBy(r);
+              return (
+                <View key={r.id} style={styles.guest}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="body">{r.displayName || r.name}</Text>
+                    {things.length ? <Text variant="caption">{`Brought ${things.join(', ')}`}</Text> : null}
+                  </View>
+                  <Button
+                    small
+                    kind="secondary"
+                    label="Text"
+                    accessibilityLabel={`Text a thank-you to ${r.displayName || r.name}`}
+                    onPress={() => textIt(thanksMessage({ tone, title, guest: r.displayName || r.name, brought: things, link, host }))}
+                  />
+                </View>
+              );
+            })}
+          </>
+        ) : null}
+      </Sheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  note: { minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
+  guest: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   head: { gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   add: { borderRadius: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.brass, alignItems: 'center', justifyContent: 'center', gap: 4 },
