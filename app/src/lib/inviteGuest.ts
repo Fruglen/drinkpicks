@@ -6,6 +6,7 @@
 import Storage from 'expo-sqlite/kv-store';
 import { deviceKey } from './community';
 import type { Answer, Bringing } from './invites';
+import type { DrinkPref } from './drink-prefs';
 import { currentPushToken, enablePush } from './push';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
@@ -77,6 +78,7 @@ export type GuestView = {
     plus_ones: number;
     kids: number;
     bringing: Bringing;
+    drinks?: string[];
     note: string | null;
     email: string | null;
     host_changed_at: string | null;
@@ -160,7 +162,7 @@ export async function openInvite(token: string): Promise<GuestView> {
   return v;
 }
 
-export type AnswerInput = { name: string; answer: Answer; plusOnes: number; kids: number; bringing: Bringing; note: string; email: string };
+export type AnswerInput = { name: string; answer: Answer; plusOnes: number; kids: number; bringing: Bringing; drinks: DrinkPref[]; note: string; email: string };
 
 export async function answerInvite(token: string, a: AnswerInput): Promise<void> {
   const out = a.answer === 'cant';
@@ -172,6 +174,7 @@ export async function answerInvite(token: string, a: AnswerInput): Promise<void>
     plus_ones: out ? 0 : a.plusOnes,
     kids: out ? 0 : a.kids,
     bringing: out ? 'none' : a.bringing,
+    drinks: out ? [] : a.drinks,
     note: a.note.trim(),
     email: a.email.trim(),
     // Already allowed on this phone: the host's notes and changes reach this guest too.

@@ -4,7 +4,7 @@ import { Alert, Linking, Share, StyleSheet, View } from 'react-native';
 import { Avatar } from '@/design/components/Avatar';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
-import { ChipRow } from '@/design/components/Chip';
+import { Chip, ChipRow } from '@/design/components/Chip';
 import { Field } from '@/design/components/Field';
 import { Glass } from '@/design/components/Glass';
 import { InviteCover } from '@/design/components/InviteCover';
@@ -38,6 +38,7 @@ import {
   type Store,
 } from '@/lib/inviteGuest';
 import { inviteLink, type Answer, type Bringing } from '@/lib/invites';
+import { cleanPrefs, DRINK_PREFS, type DrinkPref } from '@/lib/drink-prefs';
 import { addPartyToCalendar } from '@/lib/calendar';
 import { NO_SALE_LINE, storeUrl } from '@/lib/links';
 import { cancelClaimReminder, scheduleClaimReminder } from '@/lib/notifications';
@@ -87,6 +88,7 @@ export default function GuestInvite() {
   const [plus, setPlus] = useState(0);
   const [kids, setKids] = useState(0);
   const [bring, setBring] = useState<Bringing>('none');
+  const [drinks, setDrinks] = useState<DrinkPref[]>([]);
   const [note, setNote] = useState('');
   const [email, setEmail] = useState('');
   const [idea, setIdea] = useState('');
@@ -139,6 +141,7 @@ export default function GuestInvite() {
       setPlus(me?.plus_ones ?? 0);
       setKids(me?.kids ?? 0);
       setBring(me?.bringing === 'bottle' ? 'none' : (me?.bringing ?? 'none'));
+      setDrinks(cleanPrefs(me?.drinks));
       setNote(me?.note ?? '');
       setEmail(me?.email ?? '');
       setSheet(true);
@@ -227,7 +230,7 @@ export default function GuestInvite() {
     }
     setSending(true);
     try {
-      await answerInvite(t, { name, answer, plusOnes: plus, kids, bringing: bring, note, email });
+      await answerInvite(t, { name, answer, plusOnes: plus, kids, bringing: bring, drinks, note, email });
       successHaptic();
       setSheet(false);
       if (answer === 'cant') hold(null);
@@ -513,6 +516,24 @@ export default function GuestInvite() {
             {inv.ask_kids ? <Stepper label="Kids" value={kids} onChange={setKids} min={0} max={20} /> : null}
             <Text variant="caption">Bringing anything else?</Text>
             <ChipRow options={BRINGS} value={bring === 'bottle' ? 'none' : bring} onChange={setBring} labels={BRING_LABEL} scroll={false} />
+            <Text variant="caption">What do you like to drink? Pick any. Only the host sees this.</Text>
+            <View style={styles.prefs}>
+              {DRINK_PREFS.map((d) => {
+                const on = drinks.includes(d.id);
+                return (
+                  <Chip
+                    key={d.id}
+                    label={d.label}
+                    selected={on}
+                    accessibilityLabel={`${d.label}, ${on ? 'picked' : 'not picked'}`}
+                    onPress={() => {
+                      tapHaptic();
+                      setDrinks((cur) => (cur.includes(d.id) ? cur.filter((x) => x !== d.id) : cleanPrefs([...cur, d.id])));
+                    }}
+                  />
+                );
+              })}
+            </View>
           </>
         ) : null}
         <Field label="Note (others on the invite see it)" value={note} onChangeText={setNote} maxLength={200} placeholder="Can't wait!" />
@@ -526,6 +547,7 @@ export default function GuestInvite() {
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 8, padding: 8 },
+  prefs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   banner: { color: colors.brass, textAlign: 'center' },
   people: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },

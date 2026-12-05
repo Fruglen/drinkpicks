@@ -55,6 +55,7 @@ import {
   type Rsvp,
   saveHostPushToken,
 } from '@/lib/invites';
+import { prefLabel, prefSummary } from '@/lib/drink-prefs';
 import { currentPushToken } from '@/lib/push';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
@@ -78,7 +79,8 @@ const initials = (n: string) =>
     .toUpperCase();
 
 function noteFor(r: Rsvp): string {
-  const bits = [r.plusOnes ? `+${r.plusOnes}` : '', r.kids ? plural(r.kids, 'kid') : '', BRINGING[r.bringing], r.note ? `“${r.note}”` : '', r.addedByHost ? 'Added by you' : ''].filter(Boolean);
+  const likes = r.drinks.length ? `Likes ${r.drinks.map(prefLabel).join(', ')}` : '';
+  const bits = [r.plusOnes ? `+${r.plusOnes}` : '', r.kids ? plural(r.kids, 'kid') : '', BRINGING[r.bringing], likes, r.note ? `“${r.note}”` : '', r.addedByHost ? 'Added by you' : ''].filter(Boolean);
   return bits.join(' · ') || (r.answer === 'invited' ? 'Has not answered' : ANSWER_LABEL[r.answer]);
 }
 
@@ -161,6 +163,7 @@ export default function Guests() {
   const requests = answers.filter((r) => r.approval === 'pending');
   const waiting = noReplies(local?.guests ?? [], answers);
   const going = headCount(answers, 'going');
+  const likes = prefSummary(answers);
   const days = Math.ceil((Date.parse(inv.draft.startsAt) - now) / DAY_MS);
   const tabs: Tab[] = ['going', 'maybe', 'invited', 'cant', ...(requests.length || inv.draft.approveGuests ? (['requests'] as const) : [])];
   const count = (t: Tab) => (t === 'requests' ? requests.length : t === 'invited' ? approved.filter((r) => r.answer === 'invited').length + waiting.length : approved.filter((r) => r.answer === t).length);
@@ -365,6 +368,21 @@ export default function Guests() {
       </View>
       <Text variant="caption">{`${plural(going, 'person', 'people')} going with their extra guests. Plan drinks for ${going}.`}</Text>
 
+      {likes.length ? (
+        <Card>
+          <Text variant="h3">What guests like</Text>
+          <Text variant="caption">From guests who said Going or Maybe. Only you see this.</Text>
+          <View style={styles.likes}>
+            {likes.map((l) => (
+              <View key={l.id} style={styles.like} accessible accessibilityLabel={`${l.label}: ${plural(l.count, 'guest')}`}>
+                <Text variant="bodySm" style={{ color: colors.cream }}>{l.label}</Text>
+                <Text variant="bodySm" style={{ color: colors.champagne }}>{l.count}</Text>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
+
       <Card>
         {rows.map((r, i) => (
           <Press key={r.id} onPress={() => (tab === 'requests' ? undefined : openGuest(r))} accessibilityRole="button" accessibilityLabel={`${r.name}. ${noteFor(r)}.${isCohost(r) ? ' Cohost.' : ''}`} style={[styles.row, i > 0 && styles.line]}>
@@ -505,6 +523,8 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   struck: { textDecorationLine: 'line-through' },
   stats: { flexDirection: 'row', gap: 8 },
+  likes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  like: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.raised },
   stat: { flex: 1, minHeight: 64, borderRadius: 14, borderWidth: 1, borderColor: colors.raised, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 2 },
   statOn: { borderColor: colors.brass, backgroundColor: colors.iconTile },
   statNum: { fontSize: 24, lineHeight: 28, color: colors.cream, fontWeight: '700' },
