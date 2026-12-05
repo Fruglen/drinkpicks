@@ -23,7 +23,8 @@ import { fonts } from '@/design/typography';
 import { selectHaptic, tapHaptic } from '@/lib/feel';
 import { plural, shortDate, time, weekday } from '@/lib/format';
 import { kindLabel } from '@/lib/party-kinds';
-import { coverage, coverageLine, extrasLine, inviteText, isCovered, isPast, itemNote, itemTitle, rsvpCounts } from '@/lib/party';
+import { getInvite, inviteLine, inviteLink } from '@/lib/invites';
+import { coverage, coverageLine, extrasLine, isCovered, isPast, itemNote, itemTitle, rsvpCounts } from '@/lib/party';
 import { useNow } from '@/lib/useNow';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
@@ -88,9 +89,17 @@ export default function PartyPage() {
     setIdea('');
     toast('Suggestion sent');
   }
+  // Guests get one short line and the invite link (a card in Messages), never the whole drink list.
+  // No invite yet, or its link is off: open the invite so the host can make or turn it on first.
   async function share() {
+    tapHaptic();
+    const inv = await getInvite(party!.id).catch(() => null);
+    if (!inv || !inv.linkEnabled) {
+      router.push({ pathname: inv ? '/party/[id]/invite/send' : items.length ? '/party/[id]/drinks-set' : '/party/[id]/invite/edit', params: { id: party!.id } });
+      return;
+    }
     try {
-      await Share.share({ message: inviteText(party!, items, me) });
+      await Share.share({ message: inviteLine(inv.draft), url: inviteLink(inv.token) });
     } catch {
       toast('Could not open the share sheet.', 'warn');
     }
@@ -111,7 +120,7 @@ export default function PartyPage() {
   }
 
   return (
-    <Screen footer={<Button icon="share" label="Send the list to friends" onPress={share} />}>
+    <Screen footer={<Button icon="share" label="Send the invite" onPress={share} />}>
       <BackLink label="Parties" />
 
       <View style={styles.top}>

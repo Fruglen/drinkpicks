@@ -18,7 +18,7 @@ import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
 import { successHaptic, tapHaptic, warnHaptic } from '@/lib/feel';
 import { time, weekday } from '@/lib/format';
-import { coverUrl, getInvite, inviteLink, inviteMessage, setLinkEnabled, type Invite } from '@/lib/invites';
+import { coverUrl, getInvite, inviteLine, inviteLink, inviteMessage, setLinkEnabled, type Invite } from '@/lib/invites';
 import { useStore } from '@/state/store';
 
 type Way = { id: 'messages' | 'copy' | 'qr' | 'more'; label: string; icon: IconName };
@@ -90,7 +90,8 @@ export default function SendInvite() {
         setQr(true);
         return;
       } else {
-        const r = await Share.share({ message, url: link });
+        // The line as text and the link as a url: Messages shows one line and the invite card, not the link twice.
+        const r = await Share.share({ message: inviteLine(d), url: link });
         if (r.action !== Share.sharedAction) return;
         setSent('Shared');
       }

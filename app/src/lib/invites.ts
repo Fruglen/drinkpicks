@@ -6,6 +6,7 @@ import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import type { Party, PartyExtra, PartyGuest, PartyItem } from '@/data/types';
 import { NeedsAccount } from './community';
+import { dayDate, time } from './format';
 import { SITE } from './links';
 import { supabase } from './supabase';
 
@@ -135,10 +136,14 @@ export function draftProblems(d: InviteDraft): string[] {
   return out;
 }
 
-/** The message that goes with the link in Messages. Plain and short. */
+/** One short line for the invite: "You're invited: Birthday, Tue, Dec 8 · 8 PM". The link goes with it. */
+export function inviteLine(d: Pick<InviteDraft, 'title' | 'startsAt'>): string {
+  return `You're invited: ${d.title}, ${dayDate(d.startsAt)} · ${time(d.startsAt)}`;
+}
+
+/** The text for Messages or a copy: the short line and the link, which shows as a card. */
 export function inviteMessage(d: Pick<InviteDraft, 'title' | 'startsAt'>, link: string): string {
-  const when = new Date(d.startsAt).toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  return `You're invited: ${d.title}, ${when}. Tap to answer: ${link}`;
+  return `${inviteLine(d)}\n${link}`;
 }
 
 // ---------------------------------------------------------------- server (host only)

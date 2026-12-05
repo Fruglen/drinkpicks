@@ -1,5 +1,5 @@
 import type { Party, PartyExtra } from '@/data/types';
-import { appStoreLink, chipInFromExtras, cleanLink, draftFromParty, draftProblems, headCount, inviteAppLink, inviteLink, inviteMessage, isAppleMusicLink, noReplies } from '@/lib/invites';
+import { appStoreLink, chipInFromExtras, cleanLink, draftFromParty, draftProblems, headCount, inviteAppLink, inviteLine, inviteLink, inviteMessage, isAppleMusicLink, noReplies } from '@/lib/invites';
 
 const party = { id: 'p1', title: 'Game night', dateTime: '2026-12-12T20:00:00.000Z', place: 'Your place', hostName: 'Glen' } as unknown as Party;
 
@@ -62,7 +62,7 @@ test('draft problems name what to fix', () => {
 
 test('invite message is short, with no money or drink-more wording', () => {
   const m = inviteMessage({ title: 'Game night', startsAt: party.dateTime }, 'https://x.test/i/?t=1');
-  expect(m).toMatch(/^You're invited: Game night, /);
-  expect(m).toContain('Tap to answer: https://x.test/i/?t=1');
+  expect(m).toMatch(/^You're invited: Game night, \w{3}, \w{3} \d{1,2} · \d{1,2}(:\d\d)? (AM|PM)\nhttps:\/\/x\.test\/i\/\?t=1$/);
+  expect(inviteLine({ title: 'Game night', startsAt: party.dateTime })).not.toContain('http');
   expect(m).not.toMatch(/\$|price|drink more/i);
 });
