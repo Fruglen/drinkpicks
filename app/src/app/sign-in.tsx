@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import { Button } from '@/design/components/Button';
@@ -58,7 +58,11 @@ export default function SignIn() {
     }
   }
 
+  // One Apple sheet at a time: a second tap while the sheet opens makes iOS fail the first request.
+  const appleBusy = useRef(false);
   async function apple() {
+    if (appleBusy.current) return;
+    appleBusy.current = true;
     setNote(null);
     setNoteDetail(null);
     try {
@@ -73,6 +77,8 @@ export default function SignIn() {
       setNoteAt('social');
       setNote(err.text);
       setNoteDetail(err.detail);
+    } finally {
+      appleBusy.current = false;
     }
   }
 
