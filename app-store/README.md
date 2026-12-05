@@ -91,7 +91,7 @@ Tracking: **No**. No data is used to track people across other companies' apps o
 | Usage Data: Product Interaction | Yes (user can turn off) | No | No | Analytics |
 | Diagnostics: Crash Data | Yes (user can turn off) | No | No | App Functionality |
 
-Not collected: location (city is typed by the user and only stored with a shared list), contacts, photos (the phone reads the label or barcode itself, then deletes the photo; nothing is saved or uploaded), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
+Not collected: location (city is typed by the user and only stored with a shared list), contacts, photos (the phone reads the label or barcode itself; a label photo is kept only on the phone as that bottle's picture and is never uploaded), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
 
 This matches `ios.privacyManifests` in `app/app.config.ts`.
 

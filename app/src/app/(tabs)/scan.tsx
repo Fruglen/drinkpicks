@@ -56,7 +56,7 @@ export default function ScanTab() {
 
       <Card tinted>
         <Text variant="h3">Tip</Text>
-        <Text variant="secondary">Fill the frame with the front label in good light. Your photo stays on your phone and is deleted straight away. If we can&apos;t find the bottle, type the name instead.</Text>
+        <Text variant="secondary">Fill the frame with the front label in good light. Your photo stays on your phone and becomes the bottle&apos;s picture. If we can&apos;t find the bottle, type the name instead.</Text>
       </Card>
       <Text variant="caption" style={styles.center}>{OFF_ATTRIBUTION}</Text>
     </Screen>
