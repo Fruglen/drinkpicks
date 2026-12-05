@@ -15,7 +15,10 @@ export const STORES: { id: Store; name: string; line: string }[] = [
 
 export const STORE_NAME: Record<Store, string> = Object.fromEntries(STORES.map((s) => [s.id, s.name])) as Record<Store, string>;
 
-export const ID_LINE = 'The store sells and delivers. Someone 21+ must show ID at the door.';
+// Said wherever the app sends someone to a store. Drinkpicks takes no money for drinks:
+// people order and pay the store, then pick up there or get delivery.
+export const NO_SALE_LINE = 'Drinkpicks never sells alcohol. You order and pay the store, then pick up or get delivery.';
+export const ID_LINE = 'The store checks ID. Someone 21+ shows it at pickup or at the door.';
 
 const q = (s: string) => encodeURIComponent(s.trim());
 

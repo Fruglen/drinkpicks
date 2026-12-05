@@ -107,7 +107,7 @@ export default function Welcome() {
           </View>
           <View style={{ gap: 16, paddingHorizontal: 4, paddingTop: 8 }}>
             <Feature icon="camera" title="Snap your bottles" body="Take a photo of a bottle to add it and track how full it is." />
-            <Feature icon="truck" title="Never run dry" body="Get a heads-up before a bottle runs out. Restock from a store you pick." />
+            <Feature icon="truck" title="Never run dry" body="Get a heads-up before a bottle runs out. Order from a local store you pick." />
             <Feature icon="glass" title="Plan parties together" body="Picks builds the drink list. Friends bring or gift a bottle." />
           </View>
         </Screen>

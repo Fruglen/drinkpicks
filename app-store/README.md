@@ -34,7 +34,7 @@ Drinkpicks keeps track of your home bar and helps you plan the drinks for a part
 YOUR BAR
 - Snap a photo of a bottle to add it. Your phone reads the label and finds the bottle. Or scan the barcode, or type the name.
 - Mark how full each bottle is. See what is running low.
-- Restock list with links to stores. Drinkpicks never sells alcohol.
+- Restock list with links to local stores.
 
 PARTIES
 - Pick the party type and the crowd. Get a drink list sized for your guest count.
@@ -47,6 +47,11 @@ COMMUNITY
 - Copy drink lists other hosts shared, like "Game night for 12".
 - See what parties in your city picked this week.
 - Report, hide and block tools on everything people share.
+
+HOW ORDERING WORKS
+- Drinkpicks never sells, prices or delivers alcohol, and takes no money for drinks.
+- Store buttons open the store's own app or website (Total Wine, Spec's, Instacart, Uber Eats, DoorDash).
+- You order and pay the store directly, then pick up at the store or get delivery where it offers it. The store checks ID.
 
 PRIVACY
 - Your bar stays on your phone.
@@ -99,7 +104,13 @@ This matches `ios.privacyManifests` in `app/app.config.ts`.
 
 > Drinkpicks is for adults 21+. On first launch, enter a birth date 21+ years ago (e.g. 01/01/1990).
 >
-> The app does not sell alcohol and takes no payments. Store buttons open outside stores. Chip-in buttons open Venmo, Cash App or Zelle and are only for food, ice, mixers, cups and venue costs.
+> NO ALCOHOL SALES. Drinkpicks does not sell, price, deliver or take payment for alcohol, and has no cart or checkout. It is a planner: it tracks the bottles a person already owns and plans party drink lists. Store buttons (Total Wine, Spec's, Instacart, Uber Eats, DoorDash) leave the app and open the store's own website or app. The person orders and pays that licensed store directly, then picks up in the store or gets delivery where the store offers it. The store checks ID (21+). Drinkpicks never sees the order or the money.
+>
+> Guests on a party invite can claim a bottle from the host's drink list. Claiming only says "I'll bring this". The guest buys it themself at the store, the same way.
+>
+> Chip-in buttons open the host's own Venmo, Cash App or Zelle and are only for food, ice, mixers, cups and venue costs, never drinks. No money moves through Drinkpicks.
+>
+> Version 1.0 has no in-app purchases. The only thing anyone will ever pay Drinkpicks for is an optional Pro subscription for app features, through Apple In-App Purchase, in a later version.
 >
 > Most features work without an account. For sample data, open Settings and tap "Load sample bar" (bottles, friends and parties).
 >

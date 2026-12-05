@@ -6,7 +6,7 @@ import { dayDate, money, time } from './format';
 // for food, ice, mixers, cups and venue, and goes person to person on Venmo or Cash App.
 
 export const CHIP_IN_NOTE = 'Chip in is for food and supplies. Drinks are claimed or gifted, not paid for here.';
-export const GIFT_NOTE = 'The store sells and delivers it to the host. The host shows ID at the door.';
+export const GIFT_NOTE = 'You pay the store, not Drinkpicks. The store delivers to the host, who shows ID at the door.';
 
 /** A party counts as past once it is 12 hours old. */
 const PAST_AFTER_MS = 12 * 3_600_000;

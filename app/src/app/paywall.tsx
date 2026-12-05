@@ -64,7 +64,7 @@ function PaywallScreen() {
         <Button label="Coming soon" disabled style={styles.btn} />
       </Card>
       <Text variant="caption" style={styles.center}>
-        Drinkpicks never sells alcohol. Pro is for app features only.
+        Pro is the only thing you pay Drinkpicks for. It unlocks app features. Drinkpicks never sells alcohol.
       </Text>
     </Screen>
   );

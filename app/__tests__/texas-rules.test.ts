@@ -43,3 +43,11 @@ test('guest invite web page: chip in is for extras only, drinks are 21+, no drin
   expect(html + js).not.toMatch(/raised|drink more|drink now|check ?out|coupon/i);
   expect(js).not.toMatch(/\.innerHTML\s*=/);
 });
+
+test('every place that opens a store says Drinkpicks never sells alcohol', () => {
+  expect(screen('(tabs)/restock.tsx')).toContain('NO_SALE_LINE');
+  const links = readFileSync(join(__dirname, '..', 'src', 'lib', 'links.ts'), 'utf8');
+  expect(links).toMatch(/NO_SALE_LINE = 'Drinkpicks never sells alcohol\. You order and pay the store/);
+  const party = readFileSync(join(__dirname, '..', 'src', 'lib', 'party.ts'), 'utf8');
+  expect(party).toMatch(/GIFT_NOTE = 'You pay the store, not Drinkpicks/);
+});

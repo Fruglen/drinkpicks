@@ -19,7 +19,7 @@ import { fonts } from '@/design/typography';
 import { successHaptic, tapHaptic } from '@/lib/feel';
 import { plural, shortDate } from '@/lib/format';
 import { isLow, statusText } from '@/lib/levels';
-import { ID_LINE, INSTACART_LIST_NOTE, needsListNote, STORE_NAME, STORES, storeUrl } from '@/lib/links';
+import { ID_LINE, NO_SALE_LINE, INSTACART_LIST_NOTE, needsListNote, STORE_NAME, STORES, storeUrl } from '@/lib/links';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
 
@@ -69,7 +69,7 @@ export default function Restock() {
         <Text variant="title" accessibilityRole="header">
           Restock
         </Text>
-        <Text variant="secondary">Make your list here. A store you pick sells and delivers it.</Text>
+        <Text variant="secondary">Make your list here. Then order it from a local store you pick.</Text>
       </View>
 
       <SectionTitle title="Your restock list" right={restock.length ? <Text variant="caption">{plural(restock.length, 'item')}</Text> : undefined} />
@@ -152,7 +152,7 @@ export default function Restock() {
         ))}
       </View>
       <Text variant="caption" style={styles.center}>
-        {ID_LINE}
+        {NO_SALE_LINE} {ID_LINE}
       </Text>
 
       {handoffs.length ? (
