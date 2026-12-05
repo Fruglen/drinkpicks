@@ -14,12 +14,15 @@ export function authErrorText(message: string): string {
   return GENERIC;
 }
 
-/** Apple or Google sign-in errors: a plain hint plus the error code and message. */
-export function providerErrorText(provider: 'Apple' | 'Google', e: unknown): string {
+/**
+ * Apple or Google sign-in errors. `text` is the plain hint people read first.
+ * `detail` is the short error code, shown small underneath so a tester can report it.
+ */
+export function providerErrorText(provider: 'Apple' | 'Google', e: unknown): { text: string; detail: string | null } {
   const err = (e ?? {}) as { code?: string | number; message?: string };
   const message = typeof err.message === 'string' ? err.message : String(e);
   const plain = authErrorText(message);
-  if (plain !== GENERIC) return plain;
+  if (plain !== GENERIC) return { text: plain, detail: null };
   const code = err.code != null ? String(err.code) : '';
   const m = message.toLowerCase();
   let hint = 'Try again, or use your email.';
@@ -29,5 +32,5 @@ export function providerErrorText(provider: 'Apple' | 'Google', e: unknown): str
     hint = 'Our server turned this sign-in down. Use your email for now.';
   }
   const detail = [code, message].filter((s) => s && s !== 'undefined').join(': ').slice(0, 140);
-  return `${provider} sign-in did not work. ${hint}${detail ? ` (${detail})` : ''}`;
+  return { text: `${provider} sign-in did not work. ${hint}`, detail: detail ? `Error: ${detail}` : null };
 }

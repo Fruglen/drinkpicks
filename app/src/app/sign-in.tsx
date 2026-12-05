@@ -27,6 +27,7 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [noteDetail, setNoteDetail] = useState<string | null>(null);
 
   const valid = EMAIL_RE.test(email.trim()) && password.length >= MIN_PASSWORD;
   const [appleOk, setAppleOk] = useState(false);
@@ -36,6 +37,7 @@ export default function SignIn() {
 
   async function google() {
     setNote(null);
+    setNoteDetail(null);
     try {
       const r = await signInWithGoogle();
       if (!r) return;
@@ -44,12 +46,15 @@ export default function SignIn() {
       await enterApp(r.name ?? 'Friend');
     } catch (e) {
       warnHaptic();
-      setNote(providerErrorText('Google', e));
+      const err = providerErrorText('Google', e);
+      setNote(err.text);
+      setNoteDetail(err.detail);
     }
   }
 
   async function apple() {
     setNote(null);
+    setNoteDetail(null);
     try {
       const r = await signInWithApple();
       if (!r) return;
@@ -58,7 +63,9 @@ export default function SignIn() {
       await enterApp(r.name ?? 'Friend');
     } catch (e) {
       warnHaptic();
-      setNote(providerErrorText('Apple', e));
+      const err = providerErrorText('Apple', e);
+      setNote(err.text);
+      setNoteDetail(err.detail);
     }
   }
 
@@ -73,6 +80,7 @@ export default function SignIn() {
     if (!sb || !valid) return;
     setBusy(true);
     setNote(null);
+    setNoteDetail(null);
     try {
       const creds = { email: email.trim().toLowerCase(), password };
       if (mode === 'signup') {
@@ -154,13 +162,20 @@ export default function SignIn() {
         onSubmitEditing={submit}
       />
       {note ? (
-        <Text variant="body" style={{ color: colors.wineRose }} accessibilityLiveRegion="polite">
-          {note}
-        </Text>
+        <View style={styles.note} accessibilityLiveRegion="polite">
+          <Text variant="body" style={{ color: colors.wineRose }}>
+            {note}
+          </Text>
+          {noteDetail ? (
+            <Text variant="caption" selectable>
+              {noteDetail}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
       <Text variant="caption">By continuing you agree to the Terms, which ban abuse, hate and harassment. See Settings for the Terms and Privacy Policy.</Text>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, google: { height: 52, width: '100%' }, center: { textAlign: 'center' } });
+const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, google: { height: 52, width: '100%' }, center: { textAlign: 'center' }, note: { gap: 4 } });
