@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import type { Db } from '@/data/db';
 import * as repo from '@/data/repos';
+import { holidayReminders } from './bar-insights';
 import { claimReminderAt, nextReminderAt, REMINDER_ID, weekendBody } from './reminder';
 
 Notifications.setNotificationHandler({
@@ -47,8 +48,8 @@ export function useReminderRouting(enabled: boolean) {
     if (typeof url === 'string' && (/^\/party\/[A-Za-z0-9_-]{1,64}\/invite\/guests$/.test(url) || url === '/parties')) {
       router.push(url as '/parties');
       Notifications.clearLastNotificationResponse();
-    } else if (url === '/weekend-check') {
-      router.push('/weekend-check');
+    } else if (url === '/weekend-check' || url === '/party/new') {
+      router.push(url);
       Notifications.clearLastNotificationResponse();
     } else if (typeof url === 'string' && /^\/invite\/[0-9a-f]{32}$/.test(url)) {
       router.push(url as `/invite/${string}`);
@@ -71,8 +72,30 @@ export async function setClaimRemindersOn(on: boolean): Promise<void> {
   await Storage.setItem(CLAIM_REMINDERS_KEY, on ? '0' : '1');
   if (!on) {
     const all = await Notifications.getAllScheduledNotificationsAsync();
-    await Promise.all(all.filter((n) => n.identifier.startsWith('claim-')).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+    await Promise.all(all.filter((n) => n.identifier.startsWith('claim-') || n.identifier.startsWith('holiday-')).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   }
+}
+
+/**
+ * A week before the Super Bowl, the Fourth of July and New Year's Eve, at 6 PM: a nudge to plan the party.
+ * Part of "Party reminders" in Settings. Never asks for permission; only runs once notifications are allowed.
+ */
+export async function scheduleHolidayReminders(now = new Date()): Promise<number> {
+  const perm = await Notifications.getPermissionsAsync();
+  if (!perm.granted || !(await claimRemindersOn())) return 0;
+  const queued = new Set((await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier));
+  let added = 0;
+  for (const { holiday, at } of holidayReminders(now)) {
+    const id = `holiday-${holiday.id}-${at.getFullYear()}`;
+    if (queued.has(id)) continue;
+    await Notifications.scheduleNotificationAsync({
+      identifier: id,
+      content: { title: holiday.name, body: holiday.line, data: { url: '/party/new' }, sound: false },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
+    });
+    added++;
+  }
+  return added;
 }
 
 /**
