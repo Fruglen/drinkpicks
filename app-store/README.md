@@ -91,7 +91,7 @@ Tracking: **No**. No data is used to track people across other companies' apps o
 | Data type | Collected | Linked to the user | Used for tracking | Purpose |
 | --- | --- | --- | --- | --- |
 | Contact Info: Email Address | Yes (only if signed in) | Yes | No | App Functionality |
-| User Content: Other User Content (shared party and list names, drink lists, reports) | Yes (only when shared) | Yes | No | App Functionality |
+| User Content: Other User Content (shared party and list names, drink lists, reports, and the bar backup of signed-in users) | Yes (only when shared, or when signed in with backup on) | Yes | No | App Functionality |
 | User Content: Customer Support (feedback note, optional reply email) | Yes | No | No | App Functionality |
 | Usage Data: Product Interaction | Yes (user can turn off) | No | No | Analytics |
 | Diagnostics: Crash Data | Yes (user can turn off) | No | No | App Functionality |

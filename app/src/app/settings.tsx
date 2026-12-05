@@ -16,6 +16,7 @@ import { Sheet } from '@/design/components/Sheet';
 import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { ToggleRow } from '@/design/components/Toggle';
+import { BackupSection } from '@/features/backup/BackupSection';
 import { colors } from '@/design/tokens';
 import { hhmmLabel, NOTIFY_DAY_NAMES, shortDate } from '@/lib/format';
 import { askReminderPermission, claimRemindersOn, setClaimRemindersOn } from '@/lib/notifications';
@@ -215,12 +216,13 @@ export default function Settings() {
               <InfoRow label="Signed in as" value={session.user.email ?? 'Email account'} last={!admin} />
               {admin ? <InfoRow label="Review reports" value="Team only" onPress={() => router.push('/admin-reports')} last /> : null}
             </Group>
+            <BackupSection />
             <Button kind="secondary" label="Sign out" onPress={doSignOut} />
             <Button kind="ghost" small icon="trash" label="Delete my account" onPress={deleteAccount} disabled={busy} />
           </>
         ) : (
           <>
-            <Text variant="secondary">Sign in to share party links, copy crowd lists and see trending drinks. Your bar stays on this phone.</Text>
+            <Text variant="secondary">Sign in to share party links, copy crowd lists, see trending drinks and back up your bar. Without an account, your bar stays on this phone only.</Text>
             <Button kind="secondary" label="Sign in or make an account" onPress={() => router.push('/sign-in')} />
           </>
         )
@@ -355,7 +357,7 @@ export default function Settings() {
       </Sheet>
       <Sheet visible={info === 'privacy'} onClose={() => setInfo(null)} title="Privacy">
         <View style={styles.sheet}>
-          <Text variant="body">Your bar stays on this phone. Share my bar on the Friends tab sends a list only when you tap it.</Text>
+          <Text variant="body">Your bar stays on this phone. If you sign in, a backup copy is kept with your account so a new phone can get it back. Only you can read it, and Back up my bar turns it off. Share my bar on the Friends tab sends a list only when you tap it.</Text>
           <Text variant="body">Drinkpicks never sells your data and never sells alcohol. You order and pay at the store you pick.</Text>
           <Text variant="body">A party link or public crowd list shows the drink list and your first name. It never shows guest names, your bar or your address. Stop sharing at any time.</Text>
           <Text variant="body">If Share usage stats is on, the app counts which screens and features are used, under a random id that is not linked to your account. No names, emails, drink names or locations. Turn it off at any time on this screen.</Text>

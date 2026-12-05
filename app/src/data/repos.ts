@@ -559,6 +559,48 @@ export async function deleteAll(db: Db) {
   });
 }
 
+/* ---------------- cloud backup ---------------- */
+// What goes in a backup: the person's bar, parties, friends and settings. Not logs, not this phone's
+// own keys (kv), and not sample data.
+export const BACKUP_TABLES = USER_TABLES.filter((t) => t !== 'kv' && t !== 'scan_log' && t !== 'handoff_log');
+const SAMPLE_TABLES = new Set(['bar_item', 'friend', 'friend_group', 'party']);
+
+export async function backupData(db: Db): Promise<{ data: Record<string, unknown>; bottles: number }> {
+  const data: Record<string, unknown> = { app: 'Drinkpicks', backedUpAt: nowIso(), schemaVersion: 2 };
+  let bottles = 0;
+  for (const t of BACKUP_TABLES) {
+    const rows = await db.all<Row>(`SELECT * FROM ${t}`);
+    data[t] = SAMPLE_TABLES.has(t) ? rows.filter((r) => !r.is_sample) : rows;
+    if (t === 'bar_item') bottles = (data[t] as Row[]).length;
+  }
+  return { data, bottles };
+}
+
+/** Puts a backup back on this phone, replacing what is here. Columns this version doesn't know are skipped. */
+export async function restoreData(db: Db, data: Record<string, unknown>): Promise<number> {
+  if (data?.app !== 'Drinkpicks') throw new Error('Not a Drinkpicks backup');
+  let bottles = 0;
+  await db.tx(async () => {
+    for (const t of BACKUP_TABLES) await db.run(`DELETE FROM ${t}`);
+    for (const t of BACKUP_TABLES) {
+      const rows = Array.isArray(data[t]) ? (data[t] as Row[]) : [];
+      if (!rows.length) continue;
+      const known = new Set((await db.all<{ name: string }>(`PRAGMA table_info(${t})`)).map((c) => c.name));
+      for (const r of rows) {
+        const cols = Object.keys(r).filter((k) => known.has(k));
+        if (!cols.length) continue;
+        const vals = cols.map((k) => {
+          const v = r[k];
+          return v == null ? null : typeof v === 'number' || typeof v === 'string' ? v : typeof v === 'boolean' ? (v ? 1 : 0) : JSON.stringify(v);
+        });
+        await db.run(`INSERT OR REPLACE INTO ${t} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, vals);
+      }
+      if (t === 'bar_item') bottles = rows.length;
+    }
+  });
+  return bottles;
+}
+
 export async function clearSamples(db: Db) {
   await db.tx(async () => {
     const ids = await db.all<{ id: string }>('SELECT id FROM bar_item WHERE is_sample = 1');

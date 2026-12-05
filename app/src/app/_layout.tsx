@@ -19,7 +19,8 @@ import { installCrashHandler, reportCrash } from '@/lib/crash';
 import { Button } from '@/design/components/Button';
 import { Text } from '@/design/components/Text';
 import type { ErrorBoundaryProps } from 'expo-router';
-import { rescheduleWeekendReminder, useReminderRouting } from '@/lib/notifications';
+import { useCloudBackup } from '@/features/backup/useCloudBackup';
+import { rescheduleWeekendReminder, scheduleHolidayReminders, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -57,7 +58,13 @@ export default function RootLayout() {
   useEffect(() => {
     if (db && allowed) rescheduleWeekendReminder(db).catch(() => {});
   }, [db, allowed, version]);
+  // Holiday party nudges (Super Bowl, Fourth of July, New Year's Eve), a week ahead. Once per launch is enough.
+  useEffect(() => {
+    if (allowed) scheduleHolidayReminders().catch(() => {});
+  }, [allowed]);
   useReminderRouting(allowed && ready);
+  // Cloud backup for signed-in people (Settings can turn it off).
+  useCloudBackup(allowed && ready);
 
   // Usage analytics (no personal data; Settings can turn it off). Starts once past the age gate.
   const segments = useSegments();
