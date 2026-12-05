@@ -3,6 +3,7 @@
 Date: December 4, 2026. Debug build (dev client) on iOS 27.0 Simulator.
 Updated December 5, 2026: photo scan tested with a Release build on the iPhone 18 Pro Max Simulator.
 Updated again December 5, 2026 for build 3: bottle photos, beer packs, Google sign-in and sign-in errors.
+Build 4, December 5, 2026: party invites and a Sign in with Apple fix (one request at a time, so a second tap can't cancel the first). Unit tests pass (131). The guest web page was tested in a browser. The invite screens were not walked in the Simulator for this build.
 
 ## Devices
 

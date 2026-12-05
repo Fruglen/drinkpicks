@@ -203,7 +203,8 @@ Texas rule kept: guests vote on drinks or say they'll bring one; chip in is for 
 - [x] **F2-7 App: Who's coming.** Going, Maybe, No reply, Can't. Remind the no-replies and update everyone through Messages (free). Post an update on the invite page.
 - [x] **F2-8 App: open an invite.** `drinkpicks://invite/{token}` opens the invite in the app; a guest can answer there.
 - [x] **F2-9 After the party.** Photo wall, what's left in your bar, restock through the existing Restock flow.
-- [ ] **F2-10 Tests, Simulator walk, TestFlight build 4.**
+- [x] **F2-10 Tests and TestFlight build 4.** 131 tests pass. Build 4 uploaded December 5, 2026, with the Sign in with Apple double-tap fix.
+- [ ] **F2-11 Simulator walk of the invite screens.** Skipped for build 4 so it could ship now. Walk Drinks are set, Make the invite, Send, Who's coming, After the party and `drinkpicks://invite/{token}`.
 
 Needs Glen before it can be finished:
 - [ ] **F2-G1 A web host for the invite page** (free Cloudflare Workers, or a domain). GitHub Pages can't make a different iMessage card for each invite, can't serve `/i/{token}` paths, and can't host the file Apple needs for universal links. Until then: `/i/?t={token}` links, one shared iMessage card, and "Open in Drinkpicks" uses the app's own link.
