@@ -26,6 +26,8 @@ import { kindLabel } from '@/lib/party-kinds';
 import { getInvite, inviteLine, inviteLink } from '@/lib/invites';
 import { coverage, coverageLine, extrasLine, isCovered, isPast, itemNote, itemTitle, rsvpCounts } from '@/lib/party';
 import { useNow } from '@/lib/useNow';
+import { RideHome } from '@/features/party/RideHome';
+import { PARTY_THEMES, themeItems, type PartyTheme } from '@/lib/party-themes';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
@@ -43,6 +45,7 @@ export default function PartyPage() {
   const [newDrink, setNewDrink] = useState('');
   const [idea, setIdea] = useState('');
   const [barSheet, setBarSheet] = useState(false);
+  const [themeSheet, setThemeSheet] = useState(false);
   const [copySheet, setCopySheet] = useState(false);
 
   const data = useQuery(
@@ -81,6 +84,20 @@ export default function PartyPage() {
     await mutate((db) => repo.addItem(db, party!.id, { name, source: 'needed' }));
     setNewDrink('');
     tapHaptic();
+  }
+  async function applyTheme(t: PartyTheme) {
+    const add = themeItems(t, bar, items.map((i) => i.name));
+    setThemeSheet(false);
+    if (!add.length) {
+      toast(`Every ${t.name} drink is already on the list`);
+      return;
+    }
+    await mutate(async (db) => {
+      for (const it of add) await repo.addItem(db, party!.id, it);
+    });
+    tapHaptic();
+    const mine = add.filter((x) => x.source === 'from_bar').length;
+    toast(`Added ${plural(add.length, 'drink')}${mine ? `. ${mine} from your bar` : ''}`);
   }
   async function suggest() {
     const name = idea.trim();
@@ -171,7 +188,7 @@ export default function PartyPage() {
             {items.length === 0 ? (
               <Card>
                 <Text variant="body">No drinks yet.</Text>
-                <Text variant="secondary">{host ? 'Add a drink, pick from your bar, or copy a past party.' : 'Suggest a drink to the host.'}</Text>
+                <Text variant="secondary">{host ? 'Add a drink, pick a theme, pick from your bar, or copy a past party.' : 'Suggest a drink to the host.'}</Text>
               </Card>
             ) : null}
             {items.map((it) => {
@@ -215,6 +232,7 @@ export default function PartyPage() {
               <View style={styles.wrap}>
                 <Button small kind="ghost" icon="sparkle" label="Plan the drinks" onPress={() => router.push({ pathname: '/party/plan-ai', params: { party: party.id } })} />
                 <Button small kind="ghost" icon="share" label={party.shareToken ? 'Party link' : 'Share a link'} onPress={() => router.push({ pathname: '/party/[id]/share', params: { id: party.id } })} />
+                <Button small kind="ghost" icon="glass" label="Pick a theme" onPress={() => setThemeSheet(true)} />
                 {bar.length ? <Button small kind="ghost" icon="bottle" label="Add from my bar" onPress={() => setBarSheet(true)} /> : null}
                 {pastParties.length ? <Button small kind="ghost" icon="copy" label="Copy drinks from a past party" onPress={() => setCopySheet(true)} /> : null}
               </View>
@@ -292,6 +310,8 @@ export default function PartyPage() {
         <Button kind="ghost" small icon="trash" label="Delete this party" onPress={confirmDelete} />
       ) : null}
 
+      <RideHome startsAt={party.dateTime} now={now} />
+
       <Text variant="caption" style={styles.center}>
         Please drink responsibly. Plan a ride home.
       </Text>
@@ -320,6 +340,18 @@ export default function PartyPage() {
               />
             );
           })}
+        </View>
+      </Sheet>
+
+      <Sheet visible={themeSheet} onClose={() => setThemeSheet(false)} title="Pick a theme">
+        <Text variant="secondary">Adds a starting drink list. Bottles on your shelf count as yours. Change anything after.</Text>
+        <View style={styles.list}>
+          {PARTY_THEMES.map((t) => (
+            <Card key={t.id} onPress={() => applyTheme(t)} accessibilityLabel={`${t.name}. ${t.line}. Adds ${t.drinks.map((d) => d.name).join(', ')}`}>
+              <Text variant="h3">{t.name}</Text>
+              <Text variant="caption">{t.drinks.map((d) => d.name).join(' · ')}</Text>
+            </Card>
+          ))}
         </View>
       </Sheet>
 

@@ -56,3 +56,17 @@ export const TERMS_URL = `${SITE}/terms/`;
 export const SUPPORT_URL = `${SITE}/support/`;
 export const SUPPORT_EMAIL = 'info@futuremk.com';
 export const partyLink = (token: string) => `${SITE}/p/?t=${encodeURIComponent(token)}`;
+
+// "Get home safe": opens Uber or Lyft (their app when installed, else their site) with pickup at
+// where you are. Drinkpicks takes nothing from the ride; it is only a shortcut.
+export type Ride = 'uber' | 'lyft';
+export const RIDE_NAME: Record<Ride, string> = { uber: 'Uber', lyft: 'Lyft' };
+export function rideUrl(ride: Ride): string {
+  return ride === 'uber' ? 'https://m.uber.com/ul/?action=setPickup&pickup=my_location' : 'https://lyft.com/ride?id=lyft';
+}
+
+/** Show the ride buttons from an hour before the party until the next morning. */
+export function rideTime(startsAt: string, now = Date.now()): boolean {
+  const start = Date.parse(startsAt);
+  return Number.isFinite(start) && now >= start - 3_600_000 && now <= start + 14 * 3_600_000;
+}

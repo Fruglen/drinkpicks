@@ -43,6 +43,8 @@ import { NO_SALE_LINE, storeUrl } from '@/lib/links';
 import { cancelClaimReminder, scheduleClaimReminder } from '@/lib/notifications';
 import { pushPermission } from '@/lib/push';
 import { useStore } from '@/state/store';
+import { useNow } from '@/lib/useNow';
+import { RideHome } from '@/features/party/RideHome';
 
 const ANSWERS = ['going', 'maybe', 'cant'] as const;
 const ANSWER_LABEL: Record<Answer, string> = { going: 'Going', maybe: 'Maybe', cant: 'Not going' };
@@ -75,6 +77,7 @@ export default function GuestInvite() {
   const params = useLocalSearchParams<{ token: string; claim?: string; e?: string; g?: string; welcome?: string }>();
   const t = (params.token ?? '').toLowerCase();
   const profile = useStore((s) => s.profile);
+  const now = useNow();
   const [view, setView] = useState<GuestView | null>(null);
   const [problem, setProblem] = useState<string | null>(TOKEN_RE.test(t) ? null : 'This link is not complete. Ask the host to send it again.');
   const [welcome, setWelcome] = useState(!!params.claim || params.welcome === '1');
@@ -377,6 +380,7 @@ export default function GuestInvite() {
 
       <Text variant="body">{whenLine(inv)}</Text>
       {inv.forecast ? <Text variant="secondary">{`${inv.forecast.temp}°${inv.forecast.unit} · ${inv.forecast.short}`}</Text> : null}
+      {inv.status !== 'canceled' && !inv.all_day ? <RideHome startsAt={inv.starts_at} now={now} /> : null}
 
       {me?.host_changed_at ? <Text variant="caption">{inv.host_name || 'The host'} changed your answer. Check it below.</Text> : null}
 
