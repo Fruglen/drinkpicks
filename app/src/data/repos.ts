@@ -3,6 +3,7 @@ import { isCrowd, type Crowd } from '@/lib/crowd';
 import { bucketFor, clampLevel, needsRestock } from '@/lib/levels';
 import { isPartyKind, type PartyKind } from '@/lib/party-kinds';
 import type { Db } from './db';
+import { productPhotoFor } from './product-photos';
 import type {
   BarItem, CatalogBottle, Friend, FriendBottle, FriendGroup, HandoffEntry, HiddenContent, HiddenKind, ItemSource, LevelReading, NewBarItem, Party,
   PartyExtra, PartyGuest, PartyItem, PartySuggestion, PayApp, Profile, ReadingSource, RestockItem, Rsvp, ScanLog, Store,
@@ -182,7 +183,8 @@ export async function listReadings(db: Db, barItemId?: string): Promise<LevelRea
 }
 
 /* ---------------- catalog ---------------- */
-const toCatalog = (r: Row): CatalogBottle => ({ id: r.id, name: r.name, brand: r.brand, category: r.category, defaultSizeMl: r.default_size_ml, barcode: r.barcode, image: r.image });
+// The product photo wins over the kind's bundled photo. Read at runtime, so phones with an older catalog get it too.
+const toCatalog = (r: Row): CatalogBottle => ({ id: r.id, name: r.name, brand: r.brand, category: r.category, defaultSizeMl: r.default_size_ml, barcode: r.barcode, image: productPhotoFor(r.name) ?? r.image });
 
 export async function seedCatalog(db: Db, items: Omit<CatalogBottle, 'id'>[]): Promise<void> {
   // Adds bottles the phone doesn't have yet. Existing rows keep their ids, so bar items stay linked.

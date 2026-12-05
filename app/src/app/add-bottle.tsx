@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { ALL_CATEGORIES, PURCHASE_STORES, SIZES } from '@/data/catalog';
+import { isWebPhoto } from '@/data/product-photos';
 import * as repo from '@/data/repos';
 import type { CatalogBottle } from '@/data/types';
 import { BottleThumb } from '@/design/components/Bottle';
@@ -162,9 +163,11 @@ export default function AddBottle() {
 
   const add = async () => {
     if (!canAdd) return;
-    // Their own photo of this bottle is the truest picture. Fall back to the product photo or the kind's photo.
-    const own = shot ? await keepBottlePhoto(shot.uri, shot.fromCamera) : null;
-    const imageUri = own ?? picked?.image ?? null;
+    // A product photo of the matched catalog bottle (checked by eye, see tools/catalog-images.mjs) looks best
+    // on the shelf. Without one, keep their own label photo; without that, the product or kind's photo.
+    const product = picked?.catalogId && isWebPhoto(picked.image) ? picked.image : null;
+    const own = !product && shot ? await keepBottlePhoto(shot.uri, shot.fromCamera) : null;
+    const imageUri = product ?? own ?? picked?.image ?? null;
     const item = await mutate((db) =>
       repo.addBarItem(db, {
         name, category, catalogId: picked?.catalogId ?? null, sizeMl: counted ? null : sizeMl, packSize: counted ? pack : null,
@@ -195,7 +198,7 @@ export default function AddBottle() {
         <Text style={styles.barcodeText}>Scan the barcode instead</Text>
       </Press>
       {scanNote ? <Text variant="bodySm" style={{ color: colors.champagne }} accessibilityLiveRegion="polite">{scanNote}</Text> : null}
-      {scanNote && (via === 'scan' || (via === 'photo' && picked && !picked.catalogId)) ? <Text variant="caption">{OFF_ATTRIBUTION}</Text> : null}
+      {(scanNote && via === 'scan') || isWebPhoto(picked?.image) ? <Text variant="caption">{OFF_ATTRIBUTION}</Text> : null}
 
       {candidates.length ? (
         <View style={{ gap: 8 }}>
@@ -229,7 +232,7 @@ export default function AddBottle() {
         </View>
       ) : null}
 
-      {picked ? <ResultRow name={picked.name} kind={category} image={shot?.uri ?? picked.image} selected onPress={() => setPicked(null)} /> : null}
+      {picked ? <ResultRow name={picked.name} kind={category} image={picked.catalogId && isWebPhoto(picked.image) ? picked.image : (shot?.uri ?? picked.image)} selected onPress={() => setPicked(null)} /> : null}
 
       {picked && !picked.catalogId ? (
         <Section label="Kind">
