@@ -13,7 +13,7 @@ import { BackLink, Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
-import { wait } from '@/lib/ai-client';
+import { askPicks, wait } from '@/lib/ai-client';
 import { askBarDemo, FILTER_LABELS, FILTERS, restockName, statusLine, tipFor, whatCanIMake, type Filter, type Match } from '@/lib/cocktails';
 import { selectHaptic, tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
@@ -37,8 +37,14 @@ export default function WhatCanIMake() {
     Keyboard.dismiss();
     setAsking(true);
     setAnswer('');
-    await wait(700);
-    setAnswer(askBarDemo(q, bar));
+    const live = await askPicks(q, bar);
+    if ('answer' in live) setAnswer(live.answer);
+    else if (!live.fallback) setAnswer(live.error);
+    else {
+      // Demo mode, offline or not set up: answer from the phone's own recipe list.
+      await wait(500);
+      setAnswer(askBarDemo(q, bar));
+    }
     setAsking(false);
   }
   async function addMissing(m: Match) {
