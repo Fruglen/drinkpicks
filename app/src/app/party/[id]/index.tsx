@@ -27,6 +27,7 @@ import { getInvite, inviteLine, inviteLink } from '@/lib/invites';
 import { coverage, coverageLine, extrasLine, isCovered, isPast, itemNote, itemTitle, rsvpCounts } from '@/lib/party';
 import { useNow } from '@/lib/useNow';
 import { RideHome } from '@/features/party/RideHome';
+import { MenuCardSheet } from '@/features/party/MenuCard';
 import { PARTY_THEMES, themeItems, type PartyTheme } from '@/lib/party-themes';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
@@ -47,6 +48,7 @@ export default function PartyPage() {
   const [barSheet, setBarSheet] = useState(false);
   const [themeSheet, setThemeSheet] = useState(false);
   const [copySheet, setCopySheet] = useState(false);
+  const [menuSheet, setMenuSheet] = useState(false);
 
   const data = useQuery(
     async (db) => ({
@@ -233,6 +235,7 @@ export default function PartyPage() {
                 <Button small kind="ghost" icon="sparkle" label="Plan the drinks" onPress={() => router.push({ pathname: '/party/plan-ai', params: { party: party.id } })} />
                 <Button small kind="ghost" icon="share" label={party.shareToken ? 'Party link' : 'Share a link'} onPress={() => router.push({ pathname: '/party/[id]/share', params: { id: party.id } })} />
                 <Button small kind="ghost" icon="glass" label="Pick a theme" onPress={() => setThemeSheet(true)} />
+                {items.length ? <Button small kind="ghost" icon="frame" label="Menu card" onPress={() => setMenuSheet(true)} /> : null}
                 {bar.length ? <Button small kind="ghost" icon="bottle" label="Add from my bar" onPress={() => setBarSheet(true)} /> : null}
                 {pastParties.length ? <Button small kind="ghost" icon="copy" label="Copy drinks from a past party" onPress={() => setCopySheet(true)} /> : null}
               </View>
@@ -342,6 +345,8 @@ export default function PartyPage() {
           })}
         </View>
       </Sheet>
+
+      <MenuCardSheet visible={menuSheet} onClose={() => setMenuSheet(false)} title={party.title} dateTime={party.dateTime} host={party.hostName} items={items} />
 
       <Sheet visible={themeSheet} onClose={() => setThemeSheet(false)} title="Pick a theme">
         <Text variant="secondary">Adds a starting drink list. Bottles on your shelf count as yours. Change anything after.</Text>
