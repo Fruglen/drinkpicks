@@ -74,6 +74,35 @@ export async function deleteMyAccount(): Promise<void> {
   await sb.auth.signOut({ scope: 'local' });
 }
 
+/** The iPhone client ID from Google Cloud (project "drinkpicks"). A public ID, not a secret. */
+const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
+/** True when this build can offer Sign in with Google. */
+export const googleSignInOn = GOOGLE_IOS_CLIENT_ID.length > 0;
+
+/**
+ * Sign in with Google (Google's own sheet), then hand Google's id token to Supabase.
+ * Asks only for name and email. Returns the first name, or null if the user cancelled.
+ */
+export async function signInWithGoogle(): Promise<{ name: string | null } | null> {
+  const sb = supabase();
+  if (!sb || !googleSignInOn) throw new Error('Sign-in is off');
+  const G = await import('@react-native-google-signin/google-signin');
+  G.GoogleSignin.configure({ iosClientId: GOOGLE_IOS_CLIENT_ID });
+  let res;
+  try {
+    res = await G.GoogleSignin.signIn();
+  } catch (e) {
+    if (G.isErrorWithCode(e) && (e.code === G.statusCodes.SIGN_IN_CANCELLED || e.code === G.statusCodes.IN_PROGRESS)) return null;
+    throw e;
+  }
+  if (!G.isSuccessResponse(res)) return null;
+  const token = res.data.idToken;
+  if (!token) throw new Error('Google did not return a sign-in token');
+  const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token });
+  if (error) throw error;
+  return { name: res.data.user.givenName ?? res.data.user.name ?? null };
+}
+
 /**
  * Sign in with Apple (native sheet), then hand Apple's id token to Supabase.
  * A random nonce is hashed for Apple and sent raw to Supabase, which checks they match.

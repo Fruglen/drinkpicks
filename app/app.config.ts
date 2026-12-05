@@ -4,10 +4,13 @@ import buildNumber from './build-number.json';
 // Drinkpicks app config. Bundle ID must be confirmed by Glen before the first
 // TestFlight build (Linear GLE-244): it cannot change once the app exists in
 // App Store Connect.
+// Google sign-in client ID (public). Set in app/.env.local.
+const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
+
 // Shown by iOS when the app first asks for the camera. Says what it is for, in plain words.
-const CAMERA_TEXT = 'Drinkpicks uses the camera to read the label or barcode on a bottle so it can add the bottle to your bar. Photos stay on your phone and are not saved.';
+const CAMERA_TEXT = 'Drinkpicks uses the camera to read the label or barcode on a bottle so it can add the bottle to your bar. A label photo is kept on your phone as that bottle\'s picture and is never uploaded.';
 // Only shown if iOS ever asks. Picking one photo uses Apple's picker, which needs no access.
-const PHOTOS_TEXT = 'Drinkpicks lets you pick a photo of a bottle label so it can add the bottle to your bar. The photo is read on your phone and not saved.';
+const PHOTOS_TEXT = 'Drinkpicks lets you pick a photo of a bottle label so it can add the bottle to your bar. The photo is read on your phone, kept there as the bottle\'s picture, and never uploaded.';
 
 const config: ExpoConfig = {
   name: 'Drinkpicks',
@@ -68,6 +71,8 @@ const config: ExpoConfig = {
     ],
     ['expo-image-picker', { photosPermission: PHOTOS_TEXT, cameraPermission: CAMERA_TEXT, microphonePermission: false }],
     'expo-apple-authentication',
+    // Sign in with Google: iOS needs the reversed client ID as a URL scheme. Off when no client ID is set.
+    ...(GOOGLE_IOS_CLIENT_ID ? [['@react-native-google-signin/google-signin', { iosUrlScheme: `com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID.replace('.apps.googleusercontent.com', '')}` }] as [string, object]] : []),
     ['expo-notifications', { sounds: [] }],
     [
       'expo-splash-screen',

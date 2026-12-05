@@ -12,7 +12,8 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { successHaptic, warnHaptic } from '@/lib/feel';
-import { authErrorText, EMAIL_RE, isSupabaseOn, MIN_PASSWORD, signInWithApple, supabase } from '@/lib/supabase';
+import { authErrorText, EMAIL_RE, googleSignInOn, isSupabaseOn, MIN_PASSWORD, signInWithApple, signInWithGoogle, supabase } from '@/lib/supabase';
+import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import { useStore } from '@/state/store';
 
 type Mode = 'signin' | 'signup';
@@ -31,6 +32,20 @@ export default function SignIn() {
   useEffect(() => {
     if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => setAppleOk(false));
   }, []);
+
+  async function google() {
+    setNote(null);
+    try {
+      const r = await signInWithGoogle();
+      if (!r) return;
+      successHaptic();
+      toast('Signed in');
+      await enterApp(r.name ?? 'Friend');
+    } catch (e) {
+      warnHaptic();
+      setNote(authErrorText(e instanceof Error ? e.message : String(e)));
+    }
+  }
 
   async function apple() {
     setNote(null);
@@ -107,17 +122,24 @@ export default function SignIn() {
         <Text variant="secondary">Your bar stays private unless you share it. An account lets you share party links and lists.</Text>
       </View>
       {appleOk ? (
-        <>
-          <AppleAuthentication.AppleAuthenticationButton
-            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-            cornerRadius={14}
-            style={styles.apple}
-            onPress={apple}
-          />
-          <Text variant="caption" style={styles.center}>or use your email</Text>
-        </>
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+          cornerRadius={14}
+          style={styles.apple}
+          onPress={apple}
+        />
       ) : null}
+      {googleSignInOn ? (
+        <GoogleSigninButton
+          size={GoogleSigninButton.Size.Wide}
+          color={GoogleSigninButton.Color.Light}
+          style={styles.google}
+          onPress={google}
+          accessibilityLabel="Continue with Google"
+        />
+      ) : null}
+      {appleOk || googleSignInOn ? <Text variant="caption" style={styles.center}>or use your email</Text> : null}
       <Segmented options={['signin', 'signup'] as const} value={mode} onChange={setMode} labels={{ signin: 'Sign in', signup: 'New account' }} />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <Field
@@ -140,4 +162,4 @@ export default function SignIn() {
   );
 }
 
-const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, center: { textAlign: 'center' } });
+const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, google: { height: 52, width: '100%' }, center: { textAlign: 'center' } });
