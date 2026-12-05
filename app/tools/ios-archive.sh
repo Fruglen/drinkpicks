@@ -3,6 +3,8 @@
 # Needs: Xcode signed in to your Apple ID (Xcode > Settings > Accounts), CocoaPods,
 # and APPLE_TEAM_ID in app/.env.local.
 set -euo pipefail
+# CocoaPods needs a UTF-8 locale (it fails with Encoding::CompatibilityError otherwise).
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 cd "$(dirname "$0")/.."
 
 if [ -f .env.local ]; then set -a; . ./.env.local; set +a; fi

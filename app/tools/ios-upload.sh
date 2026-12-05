@@ -2,6 +2,8 @@
 # Uploads the newest local archive to App Store Connect (TestFlight) with your Xcode Apple ID.
 # Run it yourself. It never submits for App Store review.
 set -euo pipefail
+# CocoaPods needs a UTF-8 locale (it fails with Encoding::CompatibilityError otherwise).
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 cd "$(dirname "$0")/.."
 
 if [ -f .env.local ]; then set -a; . ./.env.local; set +a; fi
