@@ -1,0 +1,27 @@
+# GitHub's code scan for common security bugs in the app's TypeScript. Free for public repos.
+name: codeql
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 9 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          paths-ignore: |
+            app/node_modules
+            app/ios
+            app/android
+      - uses: github/codeql-action/analyze@v3

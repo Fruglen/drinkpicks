@@ -1,0 +1,9 @@
+# Secret scan settings. Uses gitleaks' normal rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public by design"
+# The invite web page needs the Supabase publishable (anon) key in the browser.
+# It only allows what row level security allows. Never put a secret key here.
+paths = ['''docs/p/config\.js''']

@@ -1,0 +1,27 @@
+# Weekly checks for out-of-date and unsafe packages. Dependabot opens a pull request;
+# nothing merges on its own. Expo pins many packages to the SDK, so big jumps wait for
+# an SDK upgrade (see ignore rules).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Expo SDK decides these versions. Upgrade them with `npx expo install --fix`.
+      - dependency-name: "expo*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "react-native*"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
