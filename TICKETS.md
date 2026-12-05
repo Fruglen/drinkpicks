@@ -202,7 +202,7 @@ Texas rule kept: guests vote on drinks or say they'll bring one; chip in is for 
 - [ ] **F2-6 Guest web page `/i/`.** Full-bleed cover, host, faces of who's going, drinks with vote, chip in for extras, activities, poll, playlist, album, links. Going / Maybe / Can't go fixed at the bottom. Address after answering. Smart App Banner, Download Drinkpicks card with Open in Drinkpicks, never blocking the answer. Open Graph card.
 - [x] **F2-7 App: Who's coming.** Going, Maybe, No reply, Can't. Remind the no-replies and update everyone through Messages (free). Post an update on the invite page.
 - [ ] **F2-8 App: open an invite.** `drinkpicks://invite/{token}` opens the invite in the app; a guest can answer there.
-- [ ] **F2-9 After the party.** Photo wall, what's left in your bar, restock through the existing Restock flow.
+- [x] **F2-9 After the party.** Photo wall, what's left in your bar, restock through the existing Restock flow.
 - [ ] **F2-10 Tests, Simulator walk, TestFlight build 4.**
 
 Needs Glen before it can be finished:
