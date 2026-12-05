@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import { Button } from '@/design/components/Button';
 import { EmptyShelf } from '@/design/components/Empty';
@@ -13,6 +13,7 @@ import { colors } from '@/design/tokens';
 import { tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
 import { useStore } from '@/state/store';
+import { wishlistMessage } from '@/lib/share-text';
 
 export default function Wishlist() {
   const { wishlist, friends, restock, mutate } = useStore();
@@ -27,6 +28,16 @@ export default function Wishlist() {
         </Text>
         <Text variant="secondary">{wishlist.length ? plural(wishlist.length, 'bottle') + ' you saved.' : 'Bottles you heart show up here.'}</Text>
       </View>
+
+      {wishlist.length ? (
+        <Button
+          kind="secondary"
+          icon="share"
+          label="Share my wishlist"
+          accessibilityHint="Sends the list by text or any app. Handy for gift ideas."
+          onPress={() => Share.share({ message: wishlistMessage(wishlist.map((w) => w.name)) }).catch(() => {})}
+        />
+      ) : null}
 
       {wishlist.length === 0 ? (
         <EmptyShelf icon="heart" title="Nothing saved yet" body="Open a friend's bar and tap a bottle to save it." action="See friends' bars" onAction={() => router.replace('/friends')} />
