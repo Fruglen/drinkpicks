@@ -126,8 +126,36 @@ export async function adoptGuest(token: string, ids: { edit?: string | null; per
   if (ids.personal && PERSONAL_RE.test(ids.personal)) await Storage.setItem(personalKey(token), ids.personal);
 }
 
+export type Attending = { token: string; title: string; startsAt: string; host: string; canceled: boolean };
+const ATTENDING_KEY = 'invites_attending';
+
+/** Invites this phone opened as a guest, newest party first, for the Events home's Attending. */
+export async function listAttending(): Promise<Attending[]> {
+  try {
+    const list = JSON.parse((await Storage.getItem(ATTENDING_KEY)) ?? '[]') as Attending[];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+async function remember(token: string, v: GuestView) {
+  if (!v.invite?.title) return;
+  const rest = (await listAttending()).filter((a) => a.token !== token);
+  const next = [{ token, title: v.invite.title, startsAt: v.invite.starts_at, host: v.invite.host_name, canceled: v.invite.status === 'canceled' }, ...rest]
+    .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
+    .slice(0, 50);
+  await Storage.setItem(ATTENDING_KEY, JSON.stringify(next));
+}
+
+export async function forgetAttending(token: string): Promise<void> {
+  await Storage.setItem(ATTENDING_KEY, JSON.stringify((await listAttending()).filter((a) => a.token !== token)));
+}
+
 export async function openInvite(token: string): Promise<GuestView> {
-  return call<GuestView>('invite-public', await base(token));
+  const v = await call<GuestView>('invite-public', await base(token));
+  await remember(token, v).catch(() => {});
+  return v;
 }
 
 export type AnswerInput = { name: string; answer: Answer; plusOnes: number; kids: number; bringing: Bringing; note: string; email: string };
@@ -153,6 +181,7 @@ export async function leaveInvite(token: string): Promise<void> {
   await call('rsvp-submit', { ...(await base(token)), action: 'leave' });
   await Storage.removeItem(editKey(token));
   await Storage.removeItem(personalKey(token));
+  await forgetAttending(token);
 }
 
 async function registry(token: string, action: 'claim' | 'unclaim' | 'vote' | 'suggest', extra: Record<string, unknown>): Promise<Registry> {

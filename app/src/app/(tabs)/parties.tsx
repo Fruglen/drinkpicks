@@ -1,9 +1,11 @@
-import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import type { Party, PartyItem } from '@/data/types';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
+import { Chip } from '@/design/components/Chip';
 import { EmptyShelf } from '@/design/components/Empty';
 import { Icon } from '@/design/components/Icon';
 import { DateBlock } from '@/design/components/PartyBits';
@@ -13,16 +15,42 @@ import { Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
+import { isSignedIn } from '@/lib/community';
 import { dayDate, plural, shortDate } from '@/lib/format';
+import { listAttending, type Attending } from '@/lib/inviteGuest';
+import { listMyInvites } from '@/lib/invites';
 import { coverage, coverageLine, isPast } from '@/lib/party';
 import { useNow } from '@/lib/useNow';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
 
+type View_ = 'upcoming' | 'past' | 'drafts' | 'hosting' | 'attending';
+const VIEWS: { id: View_; label: string }[] = [
+  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'past', label: 'Past' },
+  { id: 'drafts', label: 'Drafts' },
+  { id: 'hosting', label: 'Hosting' },
+  { id: 'attending', label: 'Attending' },
+];
+
+/** The Events home: Upcoming, Past, Drafts, Hosting and Attending. */
 export default function PartiesTab() {
   const parties = useStore((s) => s.parties);
   const loadSamples = useStore((s) => s.loadSamples);
   const now = useNow();
+  const [view, setView] = useState<View_>('upcoming');
+  const [attending, setAttending] = useState<Attending[]>([]);
+  const [draftIds, setDraftIds] = useState<Set<string>>(new Set());
+  useFocusEffect(
+    useCallback(() => {
+      listAttending().then(setAttending);
+      (async () => {
+        if (!(await isSignedIn().catch(() => false))) return;
+        const mine = await listMyInvites().catch(() => []);
+        setDraftIds(new Set(mine.filter((i) => i.status === 'draft' && i.isHost).map((i) => i.localPartyId)));
+      })();
+    }, []),
+  );
   const items = useQuery(async (db) => {
     const out: Record<string, PartyItem[]> = {};
     for (const p of parties) out[p.id] = await repo.listItems(db, p.id);
@@ -30,11 +58,16 @@ export default function PartiesTab() {
   }, [parties]);
 
   const upcoming = parties.filter((p) => !isPast(p, now));
-  const mine = upcoming.filter((p) => p.isMine);
-  const invited = upcoming.filter((p) => !p.isMine);
-  const pastFriends = parties.filter((p) => isPast(p, now) && !p.isMine).reverse();
-  const pastMine = parties.filter((p) => isPast(p, now) && p.isMine).reverse();
-  const nothing = parties.length === 0;
+  const mineAll = upcoming.filter((p) => p.isMine);
+  const drafts = parties.filter((p) => p.isMine && draftIds.has(p.id));
+  const mine = view === 'drafts' ? drafts : view === 'upcoming' || view === 'hosting' ? mineAll : [];
+  const invited = view === 'upcoming' || view === 'attending' ? upcoming.filter((p) => !p.isMine) : [];
+  const soon = (a: Attending) => Date.parse(a.startsAt) + 6 * 3600_000 > now;
+  const guestOf = attending.filter((a) => (view === 'past' ? !soon(a) : view === 'upcoming' || view === 'attending' ? soon(a) : false));
+  const pastFriends = view === 'past' ? parties.filter((p) => isPast(p, now) && !p.isMine).reverse() : [];
+  const pastMine = view === 'past' || view === 'hosting' ? parties.filter((p) => isPast(p, now) && p.isMine).reverse() : [];
+  const nothing = parties.length === 0 && attending.length === 0;
+  const empty = !nothing && !mine.length && !invited.length && !guestOf.length && !pastFriends.length && !pastMine.length;
 
   return (
     <Screen inTabs>
@@ -70,6 +103,13 @@ export default function PartiesTab() {
         </Card>
       </View>
 
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityRole="tablist">
+        {VIEWS.map((v) => (
+          <Chip key={v.id} label={v.label} selected={view === v.id} onPress={() => setView(v.id)} />
+        ))}
+      </ScrollView>
+      {empty ? <Text variant="secondary">{view === 'drafts' ? 'No drafts. An invite you start and leave shows here.' : view === 'attending' ? 'Invites you open in the app show here.' : 'Nothing here yet.'}</Text> : null}
+
       {nothing ? (
         <EmptyShelf
           icon="calendar"
@@ -80,7 +120,7 @@ export default function PartiesTab() {
         />
       ) : null}
 
-      {mine.length ? <SectionTitle title={mine.length === 1 ? 'My party' : 'My parties'} /> : null}
+      {mine.length ? <SectionTitle title={view === 'drafts' ? 'Draft invites' : mine.length === 1 ? 'My party' : 'My parties'} /> : null}
       {mine.map((p) => (
         <MyPartyCard key={p.id} party={p} items={items?.[p.id] ?? []} />
       ))}
@@ -93,6 +133,20 @@ export default function PartiesTab() {
             <View style={{ flex: 1 }}>
               <Text variant="h3">{p.title}</Text>
               <Text variant="caption">{dayDate(p.dateTime)} · Suggest a drink</Text>
+            </View>
+            <Icon name="chevronRight" size={18} color={colors.brass} />
+          </View>
+        </Card>
+      ))}
+
+      {guestOf.length ? <SectionTitle title={view === 'past' ? 'Invites I went to' : 'Invites'} /> : null}
+      {guestOf.map((a) => (
+        <Card key={a.token} onPress={() => router.push({ pathname: '/invite/[token]', params: { token: a.token } })} accessibilityLabel={`${a.title}, ${dayDate(a.startsAt)}, from ${a.host}.`}>
+          <View style={styles.row}>
+            <DateBlock iso={a.startsAt} size={48} />
+            <View style={{ flex: 1 }}>
+              <Text variant="h3" style={a.canceled ? { textDecorationLine: 'line-through' } : undefined}>{a.title}</Text>
+              <Text variant="caption">{`${dayDate(a.startsAt)}${a.host ? ` · From ${a.host}` : ''}${a.canceled ? ' · Canceled' : ''}`}</Text>
             </View>
             <Icon name="chevronRight" size={18} color={colors.brass} />
           </View>
@@ -168,6 +222,7 @@ function PastRow({ party, count }: { party: Party; count: number }) {
 
 const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 12 },
+  filters: { gap: 8, paddingRight: 20 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   aiRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   aiIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.iconTile, borderWidth: 1, borderColor: colors.oxblood, alignItems: 'center', justifyContent: 'center' },

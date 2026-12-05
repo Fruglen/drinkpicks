@@ -18,7 +18,7 @@ import { toast } from '@/design/components/Toast';
 import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
 import { hhmmLabel, NOTIFY_DAY_NAMES, shortDate } from '@/lib/format';
-import { askReminderPermission } from '@/lib/notifications';
+import { askReminderPermission, claimRemindersOn, setClaimRemindersOn } from '@/lib/notifications';
 import { deleteMyAccount, isSupabaseOn, signOut, useSession } from '@/lib/supabase';
 import { useStore } from '@/state/store';
 import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
@@ -47,6 +47,10 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [stats, setStats] = useState(true);
   const [fbText, setFbText] = useState('');
+  const [partyReminders, setPartyReminders] = useState(true);
+  useEffect(() => {
+    claimRemindersOn().then(setPartyReminders).catch(() => {});
+  }, []);
   const [fbReply, setFbReply] = useState('');
   const [fbBusy, setFbBusy] = useState(false);
   const [admin, setAdmin] = useState(false);
@@ -234,6 +238,23 @@ export default function Settings() {
           </View>
         </>
       ) : null}
+
+      <SectionTitle title="Party invites" />
+      <Group>
+        <ToggleRow
+          label="Bottle reminders"
+          hint="The Friday before a party, a reminder to pick up the bottles you claimed."
+          value={partyReminders}
+          onChange={(on) => {
+            setPartyReminders(on);
+            setClaimRemindersOn(on).catch(() => {});
+          }}
+          last
+        />
+      </Group>
+      <Text variant="caption">
+        Email: add your email when you answer an invite, and the host can send you notes. Calendar: tap Add to Calendar on an invite you said Going to.
+      </Text>
 
       <SectionTitle title="Sound and touch" />
       <Group>

@@ -574,3 +574,24 @@ export async function clearSamples(db: Db) {
     await db.run('DELETE FROM friend_group WHERE is_sample = 1');
   });
 }
+
+/** A copy of a party for its invite's Duplicate: same name, place, drinks and extras, a week later, no guests. */
+export async function duplicateParty(db: Db, partyId: string): Promise<string | null> {
+  const p = await getParty(db, partyId);
+  if (!p) return null;
+  const id = await createParty(db, {
+    title: `${p.title} (copy)`.slice(0, 80),
+    dateTime: new Date(Date.parse(p.dateTime) + 7 * 86_400_000).toISOString(),
+    place: p.place,
+    hostName: p.hostName,
+    isMine: true,
+    guestCount: p.guestCount,
+    kind: p.kind,
+    kindLabel: p.kindLabel,
+    crowd: p.crowd,
+    likes: p.likes,
+  });
+  for (const it of await listItems(db, partyId)) await addItem(db, id, { name: it.name, category: it.category, imageKey: it.imageKey, qty: it.qty, unit: it.unit, source: it.source === 'from_bar' ? 'from_bar' : 'needed', barItemId: it.barItemId });
+  for (const e of await listExtras(db, partyId)) await addExtra(db, id, { label: e.label, amount: e.amount, payeeHandle: e.payeeHandle, payeeApp: e.payeeApp });
+  return id;
+}

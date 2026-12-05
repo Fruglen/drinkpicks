@@ -74,6 +74,7 @@ const config: ExpoConfig = {
     // Sign in with Google: iOS needs the reversed client ID as a URL scheme. Off when no client ID is set.
     ...(GOOGLE_IOS_CLIENT_ID ? [['@react-native-google-signin/google-signin', { iosUrlScheme: `com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID.replace('.apps.googleusercontent.com', '')}` }] as [string, object]] : []),
     ['expo-notifications', { sounds: [] }],
+    ['expo-calendar', { calendarPermission: 'Drinkpicks adds a party to your calendar when you tap Add to Calendar.', remindersPermission: false }],
     [
       'expo-splash-screen',
       {

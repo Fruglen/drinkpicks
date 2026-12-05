@@ -37,6 +37,7 @@ import {
   type Store,
 } from '@/lib/inviteGuest';
 import { inviteLink, type Answer, type Bringing } from '@/lib/invites';
+import { addPartyToCalendar } from '@/lib/calendar';
 import { NO_SALE_LINE, storeUrl } from '@/lib/links';
 import { cancelClaimReminder, scheduleClaimReminder } from '@/lib/notifications';
 import { useStore } from '@/state/store';
@@ -363,6 +364,19 @@ export default function GuestInvite() {
               <Text variant="body">{inv.address}</Text>
               <Button small kind="secondary" icon="pin" label="Directions" onPress={() => Linking.openURL(`https://maps.apple.com/?q=${encodeURIComponent(inv.address!)}`)} />
             </>
+          ) : null}
+          {me.answer === 'going' || me.answer === 'maybe' ? (
+            <Button
+              small
+              kind="secondary"
+              icon="calendar"
+              label="Add to Calendar"
+              onPress={() =>
+                addPartyToCalendar({ title: inv.title, startsAt: inv.starts_at, endsAt: inv.ends_at, allDay: inv.all_day, place: inv.address ?? [inv.place_label, inv.place_name].filter(Boolean).join(', '), link: inviteLink(t) })
+                  .then((saved) => saved && toast('Added to your calendar'))
+                  .catch(() => toast('Could not open Calendar.', 'warn'))
+              }
+            />
           ) : null}
           {!closed ? <Button small kind="secondary" label="Change my answer" onPress={() => openSheet(me.answer === 'invited' ? 'going' : me.answer, view)} /> : null}
         </Card>

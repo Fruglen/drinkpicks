@@ -54,6 +54,22 @@ export function useReminderRouting(enabled: boolean) {
 }
 
 const claimId = (token: string) => `claim-${token}`;
+export const CLAIM_REMINDERS_KEY = 'claim_reminders_off';
+
+/** Party reminders (Friday bottle pickup) are on unless the person turned them off in Settings. */
+export async function claimRemindersOn(): Promise<boolean> {
+  const { default: Storage } = await import('expo-sqlite/kv-store');
+  return (await Storage.getItem(CLAIM_REMINDERS_KEY)) !== '1';
+}
+
+export async function setClaimRemindersOn(on: boolean): Promise<void> {
+  const { default: Storage } = await import('expo-sqlite/kv-store');
+  await Storage.setItem(CLAIM_REMINDERS_KEY, on ? '0' : '1');
+  if (!on) {
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(all.filter((n) => n.identifier.startsWith('claim-')).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+  }
+}
 
 /**
  * A reminder on the Friday before the party to buy the bottles this guest claimed.
@@ -61,7 +77,7 @@ const claimId = (token: string) => `claim-${token}`;
  */
 export async function scheduleClaimReminder(token: string, party: { title: string; startsAt: string }, bottles: string[], now = new Date()): Promise<Date | null> {
   await Notifications.cancelScheduledNotificationAsync(claimId(token)).catch(() => {});
-  if (!bottles.length) return null;
+  if (!bottles.length || !(await claimRemindersOn())) return null;
   const date = claimReminderAt(party.startsAt, now);
   if (!date || !(await askReminderPermission())) return null;
   const list = bottles.length > 2 ? `${bottles.slice(0, 2).join(', ')} and ${bottles.length - 2} more` : bottles.join(' and ');
