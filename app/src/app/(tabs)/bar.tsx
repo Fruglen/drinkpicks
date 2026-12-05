@@ -224,6 +224,17 @@ export default function MyBar() {
         </Card>
       ) : null}
 
+      <Card onPress={() => router.push('/tried')} accessibilityLabel="Tried out. Drinks you had at a bar or restaurant">
+        <View style={styles.rowCenter}>
+          <Icon name="glass" size={24} color={colors.brass} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="h3" style={{ fontSize: 15 }}>Tried out</Text>
+            <Text variant="caption" style={{ color: colors.mist }}>Drinks you had at a bar or restaurant</Text>
+          </View>
+          <Icon name="chevronRight" size={20} color={colors.brass} strokeWidth={2} />
+        </View>
+      </Card>
+
       {soon.length ? (
         <View style={{ gap: 10 }}>
           <SectionTitle title="Use soon" />
