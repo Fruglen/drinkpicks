@@ -1,6 +1,7 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef } from 'react';
 import { Linking, Modal, StyleSheet, View } from 'react-native';
+import { MODAL_ORIENTATIONS } from '@/design/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/design/components/Button';
 import { Icon } from '@/design/components/Icon';
@@ -14,7 +15,7 @@ export function BarcodeScanner({ visible, onClose, onCode }: { visible: boolean;
   const [permission, request] = useCameraPermissions();
   const done = useRef(false);
   return (
-    <Modal visible={visible} animationType="slide" onShow={() => { done.current = false; }} onRequestClose={onClose} presentationStyle="fullScreen">
+    <Modal visible={visible} animationType="slide" onShow={() => { done.current = false; }} onRequestClose={onClose} presentationStyle="fullScreen" supportedOrientations={[...MODAL_ORIENTATIONS]}>
       <View style={styles.root}>
         {permission?.granted ? (
           <CameraView

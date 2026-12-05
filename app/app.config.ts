@@ -26,8 +26,10 @@ const config: ExpoConfig = {
     // Local builds only (no cloud build service). npm run ios:archive bumps build-number.json.
     buildNumber: String(buildNumber.ios),
     appleTeamId: process.env.APPLE_TEAM_ID || undefined,
-    // iPhone only for launch: iPad layouts are not tested, and Apple reviews them when enabled.
-    supportsTablet: false,
+    // iPad: native app (not a scaled phone app). Wide windows get a centered readable column
+    // (src/design/layout.ts). It rotates and runs in Split View and Slide Over, where it uses the phone layout.
+    supportsTablet: true,
+    requireFullScreen: false,
     usesAppleSignIn: true,
     config: { usesNonExemptEncryption: false },
     // Apple privacy manifest: what the app collects (matches the App Privacy answers in docs/app-store)
@@ -51,7 +53,14 @@ const config: ExpoConfig = {
     },
     infoPlist: {
       NSCameraUsageDescription: CAMERA_TEXT,
+      // iPhone stays portrait. iPad turns every way, which multitasking (Split View) needs.
       UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'],
+      'UISupportedInterfaceOrientations~ipad': [
+        'UIInterfaceOrientationPortrait',
+        'UIInterfaceOrientationPortraitUpsideDown',
+        'UIInterfaceOrientationLandscapeLeft',
+        'UIInterfaceOrientationLandscapeRight',
+      ],
     },
   },
   android: {

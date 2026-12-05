@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { gridColumns, useLayout } from '@/design/layout';
 import * as repo from '@/data/repos';
 import { Avatar } from '@/design/components/Avatar';
 import { ShelfGrid } from '@/design/components/Bottle';
@@ -20,7 +21,7 @@ import { useStore } from '@/state/store';
 
 export default function FriendBar() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { width } = useWindowDimensions();
+  const { columnWidth: width } = useLayout();
   const { friends, wishlist, parties, mutate } = useStore();
   const now = useNow();
   const friend = friends.find((f) => f.id === id);
@@ -78,7 +79,7 @@ export default function FriendBar() {
           <ShelfGrid
             bottles={bottles}
             width={width}
-            columns={3}
+            columns={gridColumns(width, 3, 170)}
             onPress={(b) => heart(b.name, b.category, b.imageUri ?? null)}
             hint="Saves it to your wishlist, or removes it"
             badgeFor={(b) => (

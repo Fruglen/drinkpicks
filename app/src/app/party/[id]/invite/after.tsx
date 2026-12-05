@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { gridColumns, useLayout } from '@/design/layout';
 import * as repo from '@/data/repos';
 import { BottleThumb } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
@@ -34,7 +35,8 @@ export default function AfterParty() {
   const profile = useStore((s) => s.profile);
   const mutate = useStore((s) => s.mutate);
   const items = useQuery((db) => repo.listItems(db, id), [id]);
-  const { width } = useWindowDimensions();
+  const { columnWidth: width } = useLayout();
+  const perRow = gridColumns(width, 3, 170);
   const [invite, setInvite] = useState<Invite | null>(null);
   const [came, setCame] = useState(0);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -77,7 +79,7 @@ export default function AfterParty() {
   const used = new Set((items ?? []).map((i) => i.barItemId).filter(Boolean));
   const shelf = bar.filter((b) => used.has(b.id)).sort((a, b) => a.level - b.level);
   const low = shelf.filter((b) => isLow(b.level));
-  const tile = (width - 40 - GAP * 2) / 3;
+  const tile = Math.floor((width - 40 - GAP * (perRow - 1)) / perRow);
   const guestPhotos = photos.filter((p) => p.by !== (profile?.name ?? '')).length;
 
   async function addPhoto() {
@@ -206,5 +208,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  big: { width: '100%', aspectRatio: 3 / 4, borderRadius: 12 },
+  big: { width: '100%', aspectRatio: 3 / 4, maxHeight: 640, alignSelf: 'center', borderRadius: 12 },
 });

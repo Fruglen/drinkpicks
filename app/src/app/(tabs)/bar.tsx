@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { gridColumns, useLayout } from '@/design/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BASE_CATEGORIES } from '@/data/catalog';
 import { sceneImages } from '@/data/images';
@@ -31,8 +32,9 @@ import { track } from '@/lib/analytics';
 
 export default function MyBar() {
   useFocusEffect(useCallback(() => track('bar_opened'), []));
-  const { width, height: screenH } = useWindowDimensions();
+  const { columnWidth: width, height: screenH, wide } = useLayout();
   const heroH = Math.min(300, Math.round(screenH * 0.33));
+  const shelfColumns = gridColumns(width, 4, 150);
   const insets = useSafeAreaInsets();
   const { bar, profile, readings, parties, mutate } = useStore();
   const [filter, setFilter] = useState<string>('All');
@@ -70,7 +72,7 @@ export default function MyBar() {
   return (
     <Screen inTabs bleedTop>
       {/* Hero: the home bar photo with greeting and counts */}
-      <View style={[styles.hero, { height: heroH + insets.top }]}>
+      <View style={[styles.hero, wide && styles.heroWide, { height: heroH + insets.top }]}>
         <Image source={sceneImages.shelfHero} contentFit="cover" contentPosition={{ left: '50%', top: '30%' }} style={StyleSheet.absoluteFill} accessible accessibilityLabel="Your home bar: lit walnut shelves full of bottles" />
         <LinearGradient
           colors={['rgba(20,13,15,0.55)', 'rgba(20,13,15,0)', 'rgba(20,13,15,0)', colors.ink]}
@@ -115,7 +117,7 @@ export default function MyBar() {
           <>
             <ChipRow options={categories} value={filter} onChange={setFilter} />
             {shown.length ? (
-              <ShelfGrid bottles={shown} width={width} onPress={(b) => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} />
+              <ShelfGrid bottles={shown} width={width} columns={shelfColumns} onPress={(b) => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} />
             ) : (
               <Text variant="secondary">No {filter.toLowerCase()} on your shelf yet.</Text>
             )}
@@ -215,6 +217,8 @@ function Tile({ icon, title, body, onPress }: { icon: 'camera' | 'glass'; title:
 
 const styles = StyleSheet.create({
   hero: { marginHorizontal: -20, overflow: 'hidden' },
+  // iPad: the photo is a card in the centered column, not a strip cut off at its sides.
+  heroWide: { borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   header: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   greet: { fontFamily: fonts.regular, fontSize: 15, color: '#EADDD0', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 8 },
   heroTitle: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 44, color: colors.cream, marginTop: 2, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 2 } },

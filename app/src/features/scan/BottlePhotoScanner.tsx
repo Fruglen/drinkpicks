@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { extractTextFromImage, isSupported } from 'expo-text-extractor';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, StyleSheet, View } from 'react-native';
+import { MODAL_ORIENTATIONS } from '@/design/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/design/components/Button';
 import { Icon } from '@/design/components/Icon';
@@ -123,7 +124,7 @@ export function BottlePhotoScanner({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onShow={() => setBusy(false)} onDismiss={onClosed} onRequestClose={onClose} presentationStyle="fullScreen">
+    <Modal visible={visible} animationType="slide" onShow={() => setBusy(false)} onDismiss={onClosed} onRequestClose={onClose} presentationStyle="fullScreen" supportedOrientations={[...MODAL_ORIENTATIONS]}>
       <View style={styles.root}>
         {permission?.granted ? (
           <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" onCameraReady={() => setReady(true)} />
