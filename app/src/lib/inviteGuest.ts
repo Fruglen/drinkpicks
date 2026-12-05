@@ -195,6 +195,11 @@ export async function followInvite(token: string): Promise<boolean> {
 }
 
 /** Takes this guest off the invite. Their bottles go back on the registry. */
+/** Report this invite to the Drinkpicks team. Works without an account. */
+export async function reportInvite(token: string, reason: string, note: string): Promise<void> {
+  await call('rsvp-submit', { ...(await base(token)), action: 'report', reason, note: note.trim() });
+}
+
 export async function leaveInvite(token: string): Promise<void> {
   await call('rsvp-submit', { ...(await base(token)), action: 'leave' });
   await Storage.removeItem(editKey(token));

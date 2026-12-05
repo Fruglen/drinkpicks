@@ -152,7 +152,7 @@ export async function recordPlanned(drinks: string[], kind: PartyKind, crowd: Cr
   }
 }
 
-export async function report(kind: 'party' | 'list' | 'user', targetId: string, reason: ReportReason, note?: string): Promise<void> {
+export async function report(kind: 'party' | 'list' | 'user' | 'invite' | 'guest', targetId: string, reason: ReportReason, note?: string): Promise<void> {
   const { sb, userId } = await client();
   const { error } = await sb.from('content_report').insert({ reporter: userId, target_kind: kind, target_id: targetId, reason, note: note?.slice(0, 500) || null });
   // Reporting the same thing twice is fine.

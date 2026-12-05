@@ -147,7 +147,7 @@
 
     <footer class="small">
       Drinkpicks never sells alcohol. Please drink responsibly and plan your ride home.<br>
-      <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a> · <a href="../support/">Support</a>
+      <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a> · <a href="../support/">Support</a> · <button class="link plain" id="report-open" type="button">Report this invite</button>
     </footer>
   </main>
 
@@ -208,6 +208,28 @@
     <button class="btn wide" id="send" type="submit">Send my answer</button>
     <button class="btn ghost wide" id="cancel" type="button">Cancel</button>
     <button class="link wide" id="leave" type="button" hidden>Leave this invite</button>
+  </form>
+</div>
+
+<div class="sheet-back" id="report-sheet" hidden>
+  <form class="sheet" id="report-form" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="grab" aria-hidden="true"></div>
+    <h2 class="serif" id="report-title">Report this invite</h2>
+    <p class="muted">The Drinkpicks team reviews reports within 24 hours. The host is not told who reported.</p>
+    <div class="chips" id="report-reasons" role="radiogroup" aria-label="What is wrong">
+      <button type="button" role="radio" aria-checked="false" data-r="spam">Spam or ads</button>
+      <button type="button" role="radio" aria-checked="false" data-r="abuse">Bullying or harassment</button>
+      <button type="button" role="radio" aria-checked="false" data-r="hate">Hate or slurs</button>
+      <button type="button" role="radio" aria-checked="false" data-r="sexual">Sexual content</button>
+      <button type="button" role="radio" aria-checked="false" data-r="underage">Someone under 21</button>
+      <button type="button" role="radio" aria-checked="false" data-r="unsafe_drinking">Pushes unsafe drinking</button>
+      <button type="button" role="radio" aria-checked="false" data-r="other">Something else</button>
+    </div>
+    <label class="lbl" for="report-note">Anything to add? (optional)</label>
+    <input id="report-note" maxlength="500">
+    <p class="err" id="report-err" role="alert"></p>
+    <button class="btn wide" id="report-send" type="submit">Send report</button>
+    <button class="btn ghost wide" id="report-cancel" type="button">Cancel</button>
   </form>
 </div>
 

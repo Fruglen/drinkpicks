@@ -3,6 +3,7 @@
 //   answer        { name, answer, plus_ones?, kids?, bringing?, drinks?, suggestion?, note?, email?, push_token? }  -> { edit_token? }
 //                 First answer: the server makes an edit token and returns it once. Later: send it (or the
 //                 personal link code as personal) to change the answer. With Approve guests on, a new answer waits.
+//   report        { reason, note? }       report this invite to the Drinkpicks team
 //   push          { push_token }         this phone's Apple push token, so the guest hears about notes and changes
 //   leave         {}                     takes the guest off the invite, with their claims and votes
 //   profile       { display_name?, avatar: 'start' | 'done' | 'remove', path? }  the name and photo other guests see
@@ -79,6 +80,8 @@ Deno.serve(async (req) => {
       return photoUrl(inv, b);
     case 'photo_done':
       return photoDone(inv, b);
+    case 'report':
+      return reportInvite(req, inv, voter, b);
     default:
       return json({ error: 'Unknown action' }, 400);
   }
@@ -131,6 +134,19 @@ async function answer(inv: InviteRow, voter: string, b: Body) {
   if (error) return json({ error: 'Could not save. Try again.' }, 500);
   await pushTo(inv.host_push_token, inv.title, approval === 'pending' ? `${shortName(name)} asks to come` : said, { url: hostUrl(inv) });
   return json({ ok: true, edit_token: editToken, approval });
+}
+
+const REASONS = ['spam', 'abuse', 'hate', 'sexual', 'underage', 'unsafe_drinking', 'other'];
+
+/** A guest reports this invite (spam, abuse...). Reviewed by the Drinkpicks team. 3 an hour per device. */
+async function reportInvite(req: Request, inv: InviteRow, voter: string, b: Body) {
+  const reason = REASONS.find((r) => r === b.reason);
+  if (!reason) return json({ error: 'Pick a reason.' }, 400);
+  const { data: ok } = await db.rpc('invite_rate_ok', { p_bucket: `report:${voter}`, p_limit: 3, p_window_seconds: 3600 });
+  if (ok === false) return json({ error: 'Thanks, we already have your report.' }, 429);
+  const { error } = await db.from('content_report').insert({ reporter_key: voter, target_kind: 'invite', target_id: inv.id, reason, note: text(b.note, 500) || null });
+  if (error) return json({ error: 'Could not send the report. Try again.' }, 500);
+  return json({ ok: true });
 }
 
 const DRINKS = ['beer', 'wine', 'bubbly', 'cocktails', 'whiskey', 'tequila', 'vodka', 'rum', 'gin', 'seltzer', 'na'];

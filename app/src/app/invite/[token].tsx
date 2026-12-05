@@ -27,6 +27,7 @@ import {
   ITEM_RE,
   leaveInvite,
   openInvite,
+  reportInvite,
   storeLink,
   suggestDrink,
   TOKEN_RE,
@@ -46,6 +47,7 @@ import { pushPermission } from '@/lib/push';
 import { useStore } from '@/state/store';
 import { useNow } from '@/lib/useNow';
 import { RideHome } from '@/features/party/RideHome';
+import { SafetySheet } from '@/features/safety/SafetySheet';
 
 const ANSWERS = ['going', 'maybe', 'cant'] as const;
 const ANSWER_LABEL: Record<Answer, string> = { going: 'Going', maybe: 'Maybe', cant: 'Not going' };
@@ -89,6 +91,7 @@ export default function GuestInvite() {
   const [kids, setKids] = useState(0);
   const [bring, setBring] = useState<Bringing>('none');
   const [drinks, setDrinks] = useState<DrinkPref[]>([]);
+  const [safety, setSafety] = useState(false);
   const [note, setNote] = useState('');
   const [email, setEmail] = useState('');
   const [idea, setIdea] = useState('');
@@ -505,6 +508,8 @@ export default function GuestInvite() {
       {inv.chip_in_links.length ? <Text variant="caption">The host added Chip in links for extras like ice and snacks. Open the full invite to see them.</Text> : null}
       {inv.playlist ? <Button kind="secondary" label={inv.playlist.title} onPress={() => Linking.openURL(inv.playlist!.url)} /> : null}
       <Button kind="ghost" label="See the full invite (album, polls, links)" onPress={() => Linking.openURL(inviteLink(t))} />
+      <Button kind="ghost" small icon="info" label="Report this invite" onPress={() => setSafety(true)} accessibilityHint="Tell the Drinkpicks team about spam or abuse" />
+      <SafetySheet visible={safety} onClose={() => setSafety(false)} what={inv.title || 'This invite'} onReport={(reason, note) => reportInvite(t, reason, note)} />
 
       <Sheet visible={sheet} onClose={() => setSheet(false)} title={replied ? 'Change your answer' : 'Your answer'}>
         {pendingItem && answer !== 'cant' ? <Text variant="caption">{`After you send this, your ${pendingItem.name} is held for you.`}</Text> : null}

@@ -56,6 +56,7 @@ import {
   saveHostPushToken,
 } from '@/lib/invites';
 import { prefLabel, prefSummary } from '@/lib/drink-prefs';
+import { SafetySheet } from '@/features/safety/SafetySheet';
 import { currentPushToken } from '@/lib/push';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
@@ -104,6 +105,7 @@ export default function Guests() {
   const [note, setNote] = useState('');
   const [posting, setPosting] = useState(false);
   const [guest, setGuest] = useState<Rsvp | null>(null);
+  const [safety, setSafety] = useState<Rsvp | null>(null);
   const [editAnswer, setEditAnswer] = useState<Answer>('going');
   const [editPlus, setEditPlus] = useState(0);
   const [adding, setAdding] = useState(false);
@@ -495,6 +497,7 @@ export default function Guests() {
               />
             ) : null}
             <Button kind="danger" label="Remove from invite" onPress={() => confirmRemove(guest)} />
+            <Button kind="ghost" small icon="info" label="Report or block" onPress={() => { setSafety(guest); setGuest(null); }} />
           </>
         ) : null}
       </Sheet>
@@ -515,6 +518,19 @@ export default function Guests() {
           }
         />
       </Sheet>
+      <SafetySheet
+        visible={!!safety}
+        onClose={() => setSafety(null)}
+        what={safety?.name ?? 'Guest'}
+        reportTarget={safety ? { kind: 'guest', id: safety.id } : undefined}
+        blockLabel="Block from this invite"
+        blockDone="Blocked. They can't answer again from that phone."
+        onBlock={async () => {
+          if (!safety) return;
+          await setApproval(safety.id, 'denied');
+          await load();
+        }}
+      />
     </Screen>
   );
 }

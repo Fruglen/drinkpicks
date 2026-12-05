@@ -788,6 +788,40 @@
     setTimeout(function () { t.remove(); }, 4000);
   }
 
+  // ------------------------------------------------------------ report
+  var reportReason = null;
+  function closeReport() { $('report-sheet').hidden = true; document.body.style.overflow = ''; if (lastFocus) lastFocus.focus(); }
+  $('report-open').onclick = function () {
+    lastFocus = document.activeElement;
+    reportReason = null;
+    document.querySelectorAll('#report-reasons button').forEach(function (b) { b.setAttribute('aria-checked', 'false'); });
+    $('report-note').value = '';
+    $('report-err').textContent = '';
+    $('report-sheet').hidden = false;
+    document.body.style.overflow = 'hidden';
+  };
+  document.querySelectorAll('#report-reasons button').forEach(function (b) {
+    b.onclick = function () {
+      reportReason = b.dataset.r;
+      document.querySelectorAll('#report-reasons button').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); });
+    };
+  });
+  $('report-cancel').onclick = closeReport;
+  $('report-sheet').onclick = function (e) { if (e.target === $('report-sheet')) closeReport(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('report-sheet').hidden) closeReport(); });
+  $('report-form').onsubmit = function (e) {
+    e.preventDefault();
+    if (!reportReason) { $('report-err').textContent = 'Pick what is wrong.'; return; }
+    var btn = $('report-send');
+    btn.disabled = true;
+    act('report', { reason: reportReason, note: $('report-note').value.trim() }).then(function () {
+      closeReport();
+      toast('Thanks. We will look at it.');
+    }).catch(function (err) {
+      $('report-err').textContent = err.message;
+    }).then(function () { btn.disabled = false; });
+  };
+
   // ------------------------------------------------------------ start
   if (!/^[0-9a-f]{32}$/.test(token)) {
     message('This link is not complete', 'Ask the host to send the invite link again.');
