@@ -232,7 +232,8 @@ export default function Settings() {
         session ? (
           <>
             <Group>
-              <InfoRow label="Signed in as" value={session.user.email ?? 'Email account'} last={!admin} />
+              <InfoRow label="Signed in as" value={session.user.email ?? 'Email account'} />
+              <InfoRow label="Signed-in devices" onPress={() => router.push('/devices')} last={!admin} />
               {admin ? <InfoRow label="Review reports" value="Team only" onPress={() => router.push('/admin-reports')} last /> : null}
             </Group>
             <BackupSection />

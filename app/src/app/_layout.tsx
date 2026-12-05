@@ -20,6 +20,7 @@ import { Button } from '@/design/components/Button';
 import { Text } from '@/design/components/Text';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useCloudBackup } from '@/features/backup/useCloudBackup';
+import { useSignInAlerts } from '@/features/account/useSignInAlerts';
 import { AppLock } from '@/features/lock/AppLock';
 import { rescheduleWeekendReminder, scheduleHolidayReminders, scheduleMonthlyRecap, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
@@ -67,6 +68,8 @@ export default function RootLayout() {
   useReminderRouting(allowed && ready);
   // Cloud backup for signed-in people (Settings can turn it off).
   useCloudBackup(allowed && ready);
+  // A heads-up when the account was signed in somewhere new.
+  useSignInAlerts(allowed && ready);
 
   // Usage analytics (no personal data; Settings can turn it off). Starts once past the age gate.
   const segments = useSegments();
@@ -142,6 +145,7 @@ export default function RootLayout() {
           <Stack.Screen name="wishlist" />
           <Stack.Screen name="tried" />
           <Stack.Screen name="privacy" />
+          <Stack.Screen name="devices" />
           <Stack.Screen name="paywall" />
         </Stack.Protected>
       </Stack>
