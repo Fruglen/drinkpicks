@@ -7,7 +7,7 @@
 // Drink data from Open Food Facts (openfoodfacts.org), under the Open Database License (ODbL).
 import { supabase } from './supabase';
 
-export const OFF_ATTRIBUTION = 'Barcode data from Open Food Facts, under the Open Database License (ODbL).';
+export const OFF_ATTRIBUTION = 'Drink data and product photos from Open Food Facts (data: ODbL, photos: CC BY-SA).';
 
 export type BarcodeHit = { name: string; brand: string | null; category: string; sizeMl: number | null; imageUrl?: string | null; from?: 'table' | 'api' | 'device' };
 
@@ -26,7 +26,9 @@ const CATEGORY_WORDS: [RegExp, string][] = [
   [/wine/, 'Wine'],
   [/liqueur|cream-liqueur|amaro|aperitif/, 'Liqueur'],
   [/vermouth/, 'Vermouth'],
-  [/beer|lager|ale/, 'Beer'],
+  [/hard-seltzer|hard seltzer|seltzer/, 'Seltzer'],
+  [/\bciders?\b/, 'Cider'],
+  [/beer|lager|\bales?\b|\bipa\b|pilsner|stout/, 'Beer'],
   [/non-alcoholic|alcohol-free|soda|juice|water/, 'Non-alcoholic'],
 ];
 

@@ -174,11 +174,11 @@ export default function MyBar() {
           <SectionTitle title="Refill soon" />
           {refill.map((b) => (
             <View key={b.id} style={styles.refill}>
-              <Press onPress={() => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} accessibilityLabel={`${b.name}, ${statusText(b.level)}`} style={styles.refillMain}>
+              <Press onPress={() => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} accessibilityLabel={`${b.name}, ${statusText(b.level, b.packSize)}`} style={styles.refillMain}>
                 <BottleThumb imageUri={b.imageUri} category={b.category} level={b.level} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text variant="h3" style={{ fontSize: 15 }}>{b.name}</Text>
-                  <Text variant="caption" style={{ color: colors.wineRose }}>{statusText(b.level)}</Text>
+                  <Text variant="caption" style={{ color: colors.wineRose }}>{statusText(b.level, b.packSize)}</Text>
                 </View>
               </Press>
               <Button label="Restock" kind="secondary" small onPress={() => restock(b.id, b.name, b.category)} accessibilityLabel={`Restock ${b.name}`} />

@@ -195,6 +195,13 @@ CREATE TABLE IF NOT EXISTS hidden_content (
 CREATE UNIQUE INDEX IF NOT EXISTS hidden_content_target ON hidden_content(kind, target);
 `,
   },
+  {
+    // Beer, seltzer and cider are counted by the pack (level = left / pack_size). NULL means a bottle.
+    version: 3,
+    sql: `
+ALTER TABLE bar_item ADD COLUMN pack_size INTEGER;
+`,
+  },
 ];
 
 export const LATEST_VERSION = migrations[migrations.length - 1].version;

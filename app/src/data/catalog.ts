@@ -4,6 +4,8 @@ import type { CatalogBottle } from './types';
 // unknown barcodes fall back to Open Food Facts, then manual entry.
 type C = Omit<CatalogBottle, 'id'>;
 const c = (name: string, brand: string, category: string, image: string | null = null, defaultSizeMl = 750): C => ({ name, brand, category, defaultSizeMl, barcode: null, image });
+/** A beer, seltzer or cider (12 oz cans or bottles, counted by the pack). */
+const p = (name: string, brand: string, category: string): C => ({ name, brand, category, defaultSizeMl: 355, barcode: null, image: null });
 
 export const CATALOG: C[] = [
   c('Hennessy VS', 'Hennessy', 'Cognac', 'b-cognac-vs'),
@@ -84,10 +86,45 @@ export const CATALOG: C[] = [
   c('Josh Cellars Cabernet', 'Josh Cellars', 'Wine', 'b-redwine'),
   c('Caymus Cabernet', 'Caymus', 'Wine', 'b-redwine'),
   c('Meiomi Pinot Noir', 'Meiomi', 'Wine', 'b-redwine'),
+  // Beer, seltzer and cider: counted by the pack. No bundled photo; the person's own snap or a product photo shows instead.
+  p('Heineken', 'Heineken', 'Beer'),
+  p('Heineken 0.0', 'Heineken', 'Non-alcoholic'),
+  p('Corona Extra', 'Corona', 'Beer'),
+  p('Corona Premier', 'Corona', 'Beer'),
+  p('Modelo Especial', 'Modelo', 'Beer'),
+  p('Modelo Negra', 'Modelo', 'Beer'),
+  p('Pacifico', 'Pacifico', 'Beer'),
+  p('Dos Equis Lager', 'Dos Equis', 'Beer'),
+  p('Michelob Ultra', 'Michelob', 'Beer'),
+  p('Bud Light', 'Bud Light', 'Beer'),
+  p('Budweiser', 'Budweiser', 'Beer'),
+  p('Coors Light', 'Coors', 'Beer'),
+  p('Miller Lite', 'Miller', 'Beer'),
+  p('Stella Artois', 'Stella Artois', 'Beer'),
+  p('Guinness Draught', 'Guinness', 'Beer'),
+  p('Blue Moon Belgian White', 'Blue Moon', 'Beer'),
+  p('Shiner Bock', 'Shiner', 'Beer'),
+  p('Lone Star', 'Lone Star', 'Beer'),
+  p('Yuengling Lager', 'Yuengling', 'Beer'),
+  p('Sierra Nevada Pale Ale', 'Sierra Nevada', 'Beer'),
+  p('Samuel Adams Boston Lager', 'Samuel Adams', 'Beer'),
+  p('Lagunitas IPA', 'Lagunitas', 'Beer'),
+  p('Voodoo Ranger IPA', 'New Belgium', 'Beer'),
+  p('Tecate', 'Tecate', 'Beer'),
+  p('Busch Light', 'Busch', 'Beer'),
+  p('Natural Light', 'Natural Light', 'Beer'),
+  p('Kona Big Wave', 'Kona', 'Beer'),
+  p('Peroni Nastro Azzurro', 'Peroni', 'Beer'),
+  p('White Claw Hard Seltzer', 'White Claw', 'Seltzer'),
+  p('Truly Hard Seltzer', 'Truly', 'Seltzer'),
+  p('High Noon Sun Sips', 'High Noon', 'Seltzer'),
+  p('Topo Chico Hard Seltzer', 'Topo Chico', 'Seltzer'),
+  p('Angry Orchard Crisp Apple', 'Angry Orchard', 'Cider'),
+  p('Strongbow', 'Strongbow', 'Cider'),
 ];
 
-export const BASE_CATEGORIES = ['Cognac', 'Whiskey', 'Tequila', 'Vodka', 'Champagne', 'Liqueur'] as const;
-export const ALL_CATEGORIES = ['Cognac', 'Whiskey', 'Tequila', 'Mezcal', 'Vodka', 'Gin', 'Rum', 'Liqueur', 'Vermouth', 'Champagne', 'Sparkling', 'Wine', 'Beer', 'Non-alcoholic', 'Other'] as const;
+export const BASE_CATEGORIES = ['Cognac', 'Whiskey', 'Tequila', 'Vodka', 'Beer', 'Wine', 'Champagne', 'Liqueur'] as const;
+export const ALL_CATEGORIES = ['Cognac', 'Whiskey', 'Tequila', 'Mezcal', 'Vodka', 'Gin', 'Rum', 'Liqueur', 'Vermouth', 'Champagne', 'Sparkling', 'Wine', 'Beer', 'Seltzer', 'Cider', 'Non-alcoholic', 'Other'] as const;
 
 export const PURCHASE_STORES = ['Total Wine', "Spec's", 'Other'] as const;
 export const SIZES = [750, 1000, 1750] as const;

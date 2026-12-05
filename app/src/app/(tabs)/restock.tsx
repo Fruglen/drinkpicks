@@ -96,11 +96,11 @@ export default function Restock() {
                     </Text>
                     {linked ? (
                       <Text variant="caption" style={{ color: colors.wineRose }}>
-                        {statusText(linked.level)}
+                        {statusText(linked.level, linked.packSize)}
                       </Text>
                     ) : have ? (
                       <Text variant="caption" style={{ color: colors.sage }}>
-                        Already in My Bar: {statusText(have.level).toLowerCase()}
+                        Already in My Bar: {statusText(have.level, have.packSize).toLowerCase()}
                       </Text>
                     ) : null}
                   </View>

@@ -14,6 +14,9 @@ jest.mock('@/lib/supabase', () => ({
 describe('barcode helpers', () => {
   it('guesses categories', () => {
     expect(guessCategory('en:cognacs en:brandies')).toBe('Cognac');
+    expect(guessCategory('en:hard-seltzers')).toBe('Seltzer');
+    expect(guessCategory('en:ciders')).toBe('Cider');
+    expect(guessCategory('en:beers en:lagers')).toBe('Beer');
     expect(guessCategory('en:irish-whiskeys')).toBe('Whiskey');
     expect(guessCategory('en:sparkling-wines prosecco')).toBe('Sparkling');
     expect(guessCategory('something else')).toBe('Other');

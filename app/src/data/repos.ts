@@ -77,6 +77,7 @@ const toBarItem = (r: Row): BarItem => ({
   name: r.name,
   category: r.category,
   sizeMl: r.size_ml,
+  packSize: r.pack_size ?? null,
   level: r.level,
   status: bucketFor(r.level),
   boughtAtStore: r.bought_at_store,
@@ -108,19 +109,19 @@ export async function addBarItem(db: Db, input: NewBarItem, at = nowIso()): Prom
   const id = newId();
   const level = clampLevel(input.level ?? 1);
   await db.run(
-    `INSERT INTO bar_item (id, catalog_id, name, category, size_ml, level, status, bought_at_store, price_paid, image_uri, visible_to_friends, is_sample, added_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, input.catalogId ?? null, input.name.trim(), input.category, input.sizeMl ?? null, level, bucketFor(level), input.boughtAtStore ?? null,
+    `INSERT INTO bar_item (id, catalog_id, name, category, size_ml, pack_size, level, status, bought_at_store, price_paid, image_uri, visible_to_friends, is_sample, added_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, input.catalogId ?? null, input.name.trim(), input.category, input.sizeMl ?? null, input.packSize ?? null, level, bucketFor(level), input.boughtAtStore ?? null,
       input.pricePaid ?? null, input.imageUri ?? null, i(input.visibleToFriends ?? true), i(!!input.isSample), at, at],
   );
   await addReading(db, id, level, 'tap', at);
   return (await getBarItem(db, id))!;
 }
 
-export type BarPatch = Partial<Pick<BarItem, 'name' | 'category' | 'sizeMl' | 'boughtAtStore' | 'pricePaid' | 'imageUri' | 'rating' | 'notes' | 'visibleToFriends'>>;
+export type BarPatch = Partial<Pick<BarItem, 'name' | 'category' | 'sizeMl' | 'packSize' | 'boughtAtStore' | 'pricePaid' | 'imageUri' | 'rating' | 'notes' | 'visibleToFriends'>>;
 const barCols: Record<keyof BarPatch, string> = {
   name: 'name', category: 'category', sizeMl: 'size_ml', boughtAtStore: 'bought_at_store', pricePaid: 'price_paid',
-  imageUri: 'image_uri', rating: 'rating', notes: 'notes', visibleToFriends: 'visible_to_friends',
+  imageUri: 'image_uri', packSize: 'pack_size', rating: 'rating', notes: 'notes', visibleToFriends: 'visible_to_friends',
 };
 
 export async function updateBarItem(db: Db, id: string, patch: BarPatch): Promise<void> {
@@ -184,11 +185,12 @@ export async function listReadings(db: Db, barItemId?: string): Promise<LevelRea
 const toCatalog = (r: Row): CatalogBottle => ({ id: r.id, name: r.name, brand: r.brand, category: r.category, defaultSizeMl: r.default_size_ml, barcode: r.barcode, image: r.image });
 
 export async function seedCatalog(db: Db, items: Omit<CatalogBottle, 'id'>[]): Promise<void> {
-  const count = await db.first<{ n: number }>('SELECT COUNT(*) AS n FROM catalog_bottle');
-  if ((count?.n ?? 0) >= items.length) return;
+  // Adds bottles the phone doesn't have yet. Existing rows keep their ids, so bar items stay linked.
+  const have = new Set((await db.all<{ name: string }>('SELECT name FROM catalog_bottle')).map((r) => r.name));
+  const missing = items.filter((c) => !have.has(c.name));
+  if (!missing.length) return;
   await db.tx(async () => {
-    await db.run('DELETE FROM catalog_bottle');
-    for (const c of items) {
+    for (const c of missing) {
       await db.run('INSERT INTO catalog_bottle (id, name, brand, category, default_size_ml, barcode, image) VALUES (?, ?, ?, ?, ?, ?, ?)', [
         newId(), c.name, c.brand, c.category, c.defaultSizeMl, c.barcode, c.image,
       ]);

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { ALL_CATEGORIES, PURCHASE_STORES, SIZES } from '@/data/catalog';
 import * as repo from '@/data/repos';
@@ -17,11 +17,13 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { BarcodeScanner } from '@/features/scan/BarcodeScanner';
-import { BottlePhotoScanner, pickLabelPhoto } from '@/features/scan/BottlePhotoScanner';
+import { BottlePhotoScanner, forgetTempPhoto, pickLabelPhoto, type LabelShot } from '@/features/scan/BottlePhotoScanner';
+import { keepBottlePhoto } from '@/lib/bottle-photos';
 import { lookupBarcode, OFF_ATTRIBUTION } from '@/lib/barcode';
 import { matchLabel, type LabelCandidate } from '@/lib/label-match';
 import { bottleAddedFeel, warnHaptic } from '@/lib/feel';
-import { BUCKET_LEVEL, type Bucket } from '@/lib/levels';
+import { BUCKET_LEVEL, isCountKind, levelOf, PACK_SIZES, type Bucket } from '@/lib/levels';
+import { Stepper } from '@/design/components/Stepper';
 import { useStore } from '@/state/store';
 import { useQuery } from '@/state/useQuery';
 import { track } from '@/lib/analytics';
@@ -40,6 +42,14 @@ export default function AddBottle() {
   const [store, setStore] = useState<string | null>(null);
   const [price, setPrice] = useState('');
   const [bucket, setBucket] = useState<Bucket>('full');
+  // Beer, seltzer and cider: how many in the pack and how many are left.
+  const [pack, setPack] = useState<number>(12);
+  const [left, setLeft] = useState<number>(12);
+  const counted = isCountKind(category);
+  const choosePack = (n: number) => {
+    setPack(n);
+    setLeft(n);
+  };
   // ?scan=photo opens the label camera straight away, ?scan=1 the barcode camera (both from the Scan tab).
   const [snapping, setSnapping] = useState(params.scan === 'photo');
   const [scanning, setScanning] = useState(params.scan === '1');
@@ -47,6 +57,15 @@ export default function AddBottle() {
   const [scanNote, setScanNote] = useState<string | null>(null);
   const [via, setVia] = useState<'photo' | 'scan' | null>(null);
   const [candidates, setCandidates] = useState<LabelCandidate[]>([]);
+  // The last label photo. If the bottle is added, it becomes the bottle's picture; otherwise it is deleted.
+  const [shot, setShotState] = useState<LabelShot | null>(null);
+  const shotRef = useRef<LabelShot | null>(null);
+  const setShot = (next: LabelShot | null) => {
+    if (shotRef.current && shotRef.current.uri !== next?.uri) forgetTempPhoto(shotRef.current.uri);
+    shotRef.current = next;
+    setShotState(next);
+  };
+  useEffect(() => () => forgetTempPhoto(shotRef.current?.uri), []);
 
   const results = useQuery((db) => (query.trim().length >= 2 ? repo.searchCatalog(db, query, 8) : Promise.resolve([] as CatalogBottle[])), [query]) ?? [];
   const exact = results.some((r) => r.name.toLowerCase() === query.trim().toLowerCase());
@@ -74,7 +93,9 @@ export default function AddBottle() {
   };
 
   // The phone read the label. Match the words against our drinks.
-  const onLabel = async (lines: string[]) => {
+  const onShot = async (photo: LabelShot | null) => {
+    setShot(photo);
+    const lines = photo?.lines ?? [];
     setSnapping(false);
     setScanNote(null);
     setCandidates([]);
@@ -111,12 +132,13 @@ export default function AddBottle() {
 
   const onCode = async (code: string) => {
     setScanning(false);
+    setShot(null);
     setLooking(true);
     setScanNote(null);
     setCandidates([]);
     const db = useStore.getState().db!;
     const local = await repo.catalogByBarcode(db, code);
-    const hit = local ? { name: local.name, category: local.category, sizeMl: local.defaultSizeMl, catalogId: local.id, image: local.image } : await lookupBarcode(code).then((h) => (h ? { ...h, catalogId: null, image: null } : null));
+    const hit = local ? { name: local.name, category: local.category, sizeMl: local.defaultSizeMl, catalogId: local.id, image: local.image } : await lookupBarcode(code).then((h) => (h ? { ...h, catalogId: null, image: h.imageUrl ?? null } : null));
     setLooking(false);
     track('bottle_scanned', { found: !!hit, from: local ? 'catalog' : hit && 'from' in hit && hit.from ? hit.from : 'none' });
     if (!hit) {
@@ -138,10 +160,14 @@ export default function AddBottle() {
 
   const add = async () => {
     if (!canAdd) return;
+    // Their own photo of this bottle is the truest picture. Fall back to the product photo or the kind's photo.
+    const own = shot ? await keepBottlePhoto(shot.uri, shot.fromCamera) : null;
+    const imageUri = own ?? picked?.image ?? null;
     const item = await mutate((db) =>
       repo.addBarItem(db, {
-        name, category, catalogId: picked?.catalogId ?? null, sizeMl, level: BUCKET_LEVEL[bucket], boughtAtStore: store,
-        pricePaid: priceNum != null && Number.isFinite(priceNum) ? priceNum : null, imageUri: picked?.image ?? null,
+        name, category, catalogId: picked?.catalogId ?? null, sizeMl: counted ? null : sizeMl, packSize: counted ? pack : null,
+        level: counted ? levelOf(left, pack) : BUCKET_LEVEL[bucket], boughtAtStore: store,
+        pricePaid: priceNum != null && Number.isFinite(priceNum) ? priceNum : null, imageUri,
       }),
     );
     track('bottle_added', { via: via && picked?.name === name ? via : picked?.catalogId ? 'search' : 'typed' });
@@ -167,7 +193,7 @@ export default function AddBottle() {
         <Text style={styles.barcodeText}>Scan the barcode instead</Text>
       </Press>
       {scanNote ? <Text variant="bodySm" style={{ color: colors.champagne }} accessibilityLiveRegion="polite">{scanNote}</Text> : null}
-      {scanNote && via === 'scan' ? <Text variant="caption">{OFF_ATTRIBUTION}</Text> : null}
+      {scanNote && (via === 'scan' || (via === 'photo' && picked && !picked.catalogId)) ? <Text variant="caption">{OFF_ATTRIBUTION}</Text> : null}
 
       {candidates.length ? (
         <View style={{ gap: 8 }}>
@@ -201,7 +227,7 @@ export default function AddBottle() {
         </View>
       ) : null}
 
-      {picked ? <ResultRow name={picked.name} kind={category} image={picked.image} selected onPress={() => setPicked(null)} /> : null}
+      {picked ? <ResultRow name={picked.name} kind={category} image={shot?.uri ?? picked.image} selected onPress={() => setPicked(null)} /> : null}
 
       {picked && !picked.catalogId ? (
         <Section label="Kind">
@@ -209,17 +235,33 @@ export default function AddBottle() {
         </Section>
       ) : null}
 
-      <Section label="How full is it?">
-        <View style={{ flex: 1 }}>
-          <LevelSegmented value={bucket} onChange={setBucket} compact />
-        </View>
-      </Section>
+      {counted ? (
+        <>
+          <Section label="Pack">
+            {PACK_SIZES.map((n) => <Chip key={n} label={n === 1 ? 'Single' : `${n}-pack`} selected={pack === n} onPress={() => choosePack(n)} />)}
+          </Section>
+          {pack > 1 ? (
+            <View style={styles.leftRow}>
+              <Text style={styles.label}>How many are left?</Text>
+              <Stepper value={left} onChange={setLeft} min={0} max={pack} label="Cans or bottles left" suffix={`of ${pack}`} />
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Section label="How full is it?">
+            <View style={{ flex: 1 }}>
+              <LevelSegmented value={bucket} onChange={setBucket} compact />
+            </View>
+          </Section>
 
-      <Section label="Size">
-        {SIZES.map((s) => <Chip key={s} label={sizeLabel(s)} selected={size === s} onPress={() => setSize(s)} />)}
-        <Chip label="Other" selected={size === 'other'} onPress={() => setSize('other')} />
-      </Section>
-      {size === 'other' ? <Field label="Size in ml" value={otherMl} onChangeText={setOtherMl} keyboardType="number-pad" placeholder="375" /> : null}
+          <Section label="Size">
+            {SIZES.map((s) => <Chip key={s} label={sizeLabel(s)} selected={size === s} onPress={() => setSize(s)} />)}
+            <Chip label="Other" selected={size === 'other'} onPress={() => setSize('other')} />
+          </Section>
+          {size === 'other' ? <Field label="Size in ml" value={otherMl} onChangeText={setOtherMl} keyboardType="number-pad" placeholder="375" /> : null}
+        </>
+      )}
 
       <Section label="Where did you buy it?">
         {PURCHASE_STORES.map((s) => <Chip key={s} label={s} selected={store === s} onPress={() => setStore(store === s ? null : s)} />)}
@@ -230,7 +272,7 @@ export default function AddBottle() {
       <BottlePhotoScanner
         visible={snapping}
         onClose={() => setSnapping(false)}
-        onText={onLabel}
+        onShot={onShot}
         onBarcode={() => {
           setSnapping(false);
           // iOS can't show the next screen until this one has closed.
@@ -239,9 +281,9 @@ export default function AddBottle() {
         onPick={() => {
           setSnapping(false);
           setTimeout(async () => {
-            const lines = await pickLabelPhoto(() => setLooking(true)).catch(() => []);
+            const picked = await pickLabelPhoto(() => setLooking(true)).catch(() => null);
             setLooking(false);
-            if (lines) onLabel(lines);
+            if (picked) onShot(picked);
           }, 450);
         }}
       />
@@ -277,6 +319,7 @@ function ResultRow({ name, kind, image, onPress, selected, manual }: { name: str
 }
 
 const styles = StyleSheet.create({
+  leftRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   scan: { height: 150, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#64494C', backgroundColor: '#1B1214', alignItems: 'center', justifyContent: 'center', gap: 10 },
   scanTitle: { fontFamily: fonts.bold, fontSize: 17, color: colors.cream },
   scanSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.champagne },

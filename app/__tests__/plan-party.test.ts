@@ -5,7 +5,7 @@ import { defaultTitle, kindLabel } from '@/lib/party-kinds';
 import { drinksFor, favoritesFrom, planParty } from '@/lib/plan-party';
 
 const bottle = (name: string, category: string, level = 0.8): BarItem => ({
-  id: name, catalogId: null, name, category, sizeMl: 750, level, status: 'full', boughtAtStore: null, pricePaid: null, imageUri: null, rating: null, notes: null,
+  id: name, catalogId: null, name, category, sizeMl: 750, packSize: null, level, status: 'full', boughtAtStore: null, pricePaid: null, imageUri: null, rating: null, notes: null,
   visibleToFriends: true, isSample: false, addedAt: '', updatedAt: '',
 });
 

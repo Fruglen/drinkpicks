@@ -26,7 +26,8 @@ import { fonts } from '@/design/typography';
 import { selectHaptic, tapHaptic } from '@/lib/feel';
 import { shortDate } from '@/lib/format';
 import { PURCHASE_STORES as STORES } from '@/data/catalog';
-import { BUCKET_LEVEL, BUCKETS, clampLevel, isEmpty, levelHeadline, LOW } from '@/lib/levels';
+import { BUCKET_LEVEL, BUCKETS, clampLevel, isEmpty, leftOf, levelHeadline, levelOf, LOW } from '@/lib/levels';
+import { Stepper } from '@/design/components/Stepper';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
@@ -54,7 +55,9 @@ export default function BottleDetail() {
 
   const low = level < LOW;
   const statusColor = low ? colors.wineRose : colors.brass;
-  const pct = `${Math.round(clampLevel(level) * 100)}%`;
+  const pack = item.packSize && item.packSize > 0 ? item.packSize : null;
+  const left = pack ? leftOf(level, pack) : 0;
+  const pct = pack ? `${left}/${pack}` : `${Math.round(clampLevel(level) * 100)}%`;
   const src = imageFor(item.imageUri, item.category);
   const myParties = parties.filter((p) => p.isMine && Date.parse(p.dateTime) > now - 86_400_000);
 
@@ -99,7 +102,7 @@ export default function BottleDetail() {
             <Silhouette empty={isEmpty(level)} size={180} />
           )}
         </View>
-        <View style={styles.gauge} accessible accessibilityLabel={`${pct} left`}>
+        <View style={styles.gauge} accessible accessibilityLabel={pack ? `${left} of ${pack} left` : `${pct} left`}>
           <Text style={[styles.gaugePct, { color: statusColor }]}>{pct}</Text>
           <View style={styles.gaugeTrack}>
             <LiquidLine level={level} vertical thickness={12} length={178} />
@@ -111,32 +114,43 @@ export default function BottleDetail() {
       <View style={{ gap: 4 }}>
         <Text variant="title" accessibilityRole="header">{item.name}</Text>
         <Text variant="secondary">{[item.category, item.sizeMl ? `${item.sizeMl >= 1000 ? item.sizeMl / 1000 + ' L' : item.sizeMl + ' ml'}` : null].filter(Boolean).join(' · ')}</Text>
-        <Text style={[styles.status, { color: statusColor }]}>{levelHeadline(level)}</Text>
+        <Text style={[styles.status, { color: statusColor }]}>{levelHeadline(level, pack)}</Text>
       </View>
 
-      <View style={{ gap: 10 }}>
-        <SectionTitle title="How full is it?" />
-        <LevelSegmented
-          value={BUCKETS.find((b) => Math.abs(BUCKET_LEVEL[b] - level) < 0.001) ?? null}
-          onChange={(b) => saveLevel(BUCKET_LEVEL[b])}
-        />
-        <Slider
-          accessibilityLabel="Fine level"
-          value={level}
-          minimumValue={0}
-          maximumValue={1}
-          step={0.05}
-          minimumTrackTintColor={statusColor}
-          maximumTrackTintColor={colors.line}
-          thumbTintColor={colors.cream}
-          onValueChange={(v) => {
-            if (Math.round(v * 20) !== Math.round(level * 20)) selectHaptic();
-            setDrag(v);
-          }}
-          onSlidingComplete={(v) => saveLevel(v).then(() => setDrag(null))}
-          style={{ height: 44 }}
-        />
-      </View>
+      {pack ? (
+        <View style={{ gap: 10 }}>
+          <SectionTitle title="How many are left?" />
+          <View style={styles.countRow}>
+            <Stepper value={left} onChange={(v) => saveLevel(levelOf(v, pack))} min={0} max={pack} label="Cans or bottles left" suffix={`of ${pack}`} />
+            <Button kind="secondary" label="New pack" onPress={() => saveLevel(1)} />
+          </View>
+          <Text variant="caption">Tap minus each time one is gone.</Text>
+        </View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          <SectionTitle title="How full is it?" />
+          <LevelSegmented
+            value={BUCKETS.find((b) => Math.abs(BUCKET_LEVEL[b] - level) < 0.001) ?? null}
+            onChange={(b) => saveLevel(BUCKET_LEVEL[b])}
+          />
+          <Slider
+            accessibilityLabel="Fine level"
+            value={level}
+            minimumValue={0}
+            maximumValue={1}
+            step={0.05}
+            minimumTrackTintColor={statusColor}
+            maximumTrackTintColor={colors.line}
+            thumbTintColor={colors.cream}
+            onValueChange={(v) => {
+              if (Math.round(v * 20) !== Math.round(level * 20)) selectHaptic();
+              setDrag(v);
+            }}
+            onSlidingComplete={(v) => saveLevel(v).then(() => setDrag(null))}
+            style={{ height: 44 }}
+          />
+        </View>
+      )}
 
       <Group>
         <InfoRow label="Bought at" value={item.boughtAtStore ?? 'Add'} onPress={() => setStoreSheet(true)} />
@@ -217,6 +231,7 @@ export default function BottleDetail() {
 }
 
 const styles = StyleSheet.create({
+  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   stage: { marginHorizontal: -20, height: 300, justifyContent: 'flex-end', borderBottomWidth: 1, borderBottomColor: '#25191B' },
   photo: { height: 260, paddingHorizontal: 80, justifyContent: 'flex-end' },
   shelf: { position: 'absolute', left: 0, right: 0, bottom: 0 },

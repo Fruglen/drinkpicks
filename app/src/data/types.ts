@@ -37,6 +37,8 @@ export type BarItem = {
   name: string;
   category: string;
   sizeMl: number | null;
+  /** Beer, seltzer, cider: how many in the pack. Level is then left / packSize. Null for bottles. */
+  packSize: number | null;
   level: number;
   status: Bucket;
   boughtAtStore: string | null;
@@ -55,6 +57,7 @@ export type NewBarItem = {
   category: string;
   catalogId?: string | null;
   sizeMl?: number | null;
+  packSize?: number | null;
   level?: number;
   boughtAtStore?: string | null;
   pricePaid?: number | null;
