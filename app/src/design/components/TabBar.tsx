@@ -11,7 +11,7 @@ import { Text } from './Text';
 const TABS: Record<string, { label: string; icon: IconName; a11y?: string }> = {
   bar: { label: 'My Bar', icon: 'bottle' },
   parties: { label: 'Parties', icon: 'glass' },
-  scan: { label: 'Scan', icon: 'barcode', a11y: 'Scan a bottle' },
+  scan: { label: 'Scan', icon: 'camera', a11y: 'Snap or scan a bottle' },
   friends: { label: 'Friends', icon: 'friends' },
   restock: { label: 'Restock', icon: 'bag' },
 };
@@ -37,7 +37,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           return (
             <Press key={route.key} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={meta.a11y} style={styles.tab}>
               <View style={styles.scanCircle}>
-                <Icon name="barcode" size={26} color={colors.cream} strokeWidth={2} />
+                <Icon name="camera" size={26} color={colors.cream} strokeWidth={2} />
               </View>
               <Text style={[styles.label, { color: colors.brass }]}>{meta.label}</Text>
             </Press>

@@ -1,6 +1,7 @@
 # Drinkpicks 1.0: Simulator test report
 
 Date: December 4, 2026. Debug build (dev client) on iOS 27.0 Simulator.
+Updated December 5, 2026: photo scan tested with a Release build on the iPhone 18 Pro Max Simulator.
 
 ## Devices
 
@@ -8,7 +9,7 @@ Date: December 4, 2026. Debug build (dev client) on iOS 27.0 Simulator.
 | --- | --- | --- |
 | iPhone 16e | 6.1", 390 x 844 pt | Tested, every tab and the screens below |
 | iPhone SE (3rd gen) | 4.7", 375 x 667 pt, smallest | Tested: welcome, 21+ check, name, start, all five tabs, Settings, Help. Everything fits and scrolls. |
-| iPhone 18 Pro Max | 6.9", 440 x 956 pt, largest | NOT TESTED YET: Glen must allow the Simulator panel for this device |
+| iPhone 18 Pro Max | 6.9", 440 x 956 pt, largest | Tested: My Bar, Scan tab, Add a bottle, photo scan (label photo to bottle added) |
 
 iPad is off (`supportsTablet: false`), so no iPad layout ships.
 
@@ -21,9 +22,12 @@ Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this 
 | Welcome and 21+ birth-date gate | OK | Checked earlier in this pass |
 | My Bar tab | OK | "Only you" badge, filters, bottle grid |
 | Bottle detail | OK | "Include in Share my bar" toggle |
-| Scan tab | FIXED | Was a placeholder. Now three real actions and the Open Food Facts credit. Icon is now a barcode. |
+| Scan tab | FIXED | Was a placeholder. Now "Snap a bottle" first, then barcode, type a name, and update how full. Tab icon is now a camera. |
 | Barcode scanner, camera not allowed | FIXED | Close button was invisible and dead. Now shows and works. Added "Type the name instead". |
-| Add a bottle form | OK | |
+| Add a bottle form | OK | Opens on "Snap the bottle". "Scan the barcode instead" link below it. |
+| Photo scan, local match | OK (Pro Max) | Don Julio Reposado label photo: found, selected, 750 ml set. Text read in about 1.5 s. |
+| Photo scan, online match | OK (Pro Max) | Crown Royal Regal Apple label photo: found in our Supabase drinks list, Whiskey and 1.75 L set, added to My Bar. |
+| Photo scan, choose a photo | FIXED | Apple's photo picker opened behind the camera screen and the app froze. The camera screen now closes first. "Looking it up" now shows only after a photo is chosen. |
 | Parties tab | OK | Plan the drinks, Crowd lists, Trending, my parties, invited, friends' past parties |
 | Party detail (host) | FIXED | "Only guests can see this list" toggle did nothing. Removed. |
 | Party: Share a link (signed out) | OK | Shows sign-in prompt |
@@ -47,9 +51,8 @@ Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this 
 ## Not tapped in the Simulator
 
 1. Signed-in flows: make a party link, publish a crowd list, copy a list, report, hide, block, trending data. Making a test account needs Glen's OK. The server side of these was tested with direct calls (load, vote, unvote, rate, report, bad token, anon table read is refused) and the live party web page was tested in a browser.
-2. Real camera scan. The Simulator has no camera.
-3. iPhone 18 Pro Max layout (panel access not answered yet).
-4. Review reports screen. It needs an admin account signed in. The server side was tested: a non-admin gets nothing and is refused, the admin sees grouped reports, Hide hides the list and closes its reports.
+2. Real camera shutter (photo scan and barcode). The Simulator has no camera. The same label reader was tested through "Choose a photo".
+3. Review reports screen. It needs an admin account signed in. The server side was tested: a non-admin gets nothing and is refused, the admin sees grouped reports, Hide hides the list and closes its reports.
 
 ## Small-screen check by code review
 
@@ -69,4 +72,4 @@ The test account, test party, test report, test votes and test web events made d
 
 - TypeScript: no errors.
 - Lint: clean.
-- Jest: 99 of 99 pass.
+- Jest: 106 of 106 pass (7 new label-match tests).

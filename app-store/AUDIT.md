@@ -28,7 +28,7 @@ Legend: FIXED = changed in this pass. OK = already met. GLEN = needs Glen (accou
 | 2.4.1 iPad | OK | `supportsTablet: false`. iPhone portrait only. |
 | 2.5.1 Public APIs only | OK | Expo SDK 58 modules. |
 | 2.5.4 Background modes | OK | None. |
-| 2.5.14 / 5.1.1 Permissions only when used | FIXED | Removed the unused photo library permission and image picker. Turned off the expo-audio microphone permission. Camera text says what it is for. Denied camera shows a "type the name" path and an Open Settings button. |
+| 2.5.14 / 5.1.1 Permissions only when used | FIXED | Turned off the expo-audio and image-picker microphone permissions. The image picker is used only for "Choose a photo" in Snap a bottle; it uses Apple's photo picker, which asks for no library access (a purpose text is still set in case iOS asks). Camera text says what it is for. Denied camera shows a "type the name" path and an Open Settings button. |
 
 ## 3. Business
 

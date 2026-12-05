@@ -5,7 +5,9 @@ import buildNumber from './build-number.json';
 // TestFlight build (Linear GLE-244): it cannot change once the app exists in
 // App Store Connect.
 // Shown by iOS when the app first asks for the camera. Says what it is for, in plain words.
-const CAMERA_TEXT = 'Drinkpicks uses the camera to scan the barcode on a bottle so it can add the bottle to your bar. Photos are not saved.';
+const CAMERA_TEXT = 'Drinkpicks uses the camera to read the label or barcode on a bottle so it can add the bottle to your bar. Photos stay on your phone and are not saved.';
+// Only shown if iOS ever asks. Picking one photo uses Apple's picker, which needs no access.
+const PHOTOS_TEXT = 'Drinkpicks lets you pick a photo of a bottle label so it can add the bottle to your bar. The photo is read on your phone and not saved.';
 
 const config: ExpoConfig = {
   name: 'Drinkpicks',
@@ -64,6 +66,7 @@ const config: ExpoConfig = {
         recordAudioAndroid: false,
       },
     ],
+    ['expo-image-picker', { photosPermission: PHOTOS_TEXT, cameraPermission: CAMERA_TEXT, microphonePermission: false }],
     'expo-apple-authentication',
     ['expo-notifications', { sounds: [] }],
     [

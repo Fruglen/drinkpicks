@@ -76,7 +76,7 @@ export default function Welcome() {
       await repo.updateProfile(db, { name: name.trim(), onboarded: true });
     });
     successHaptic();
-    router.replace(start === 'scan' ? { pathname: '/add-bottle', params: { scan: '1' } } : '/bar');
+    router.replace(start === 'scan' ? { pathname: '/add-bottle', params: { scan: 'photo' } } : '/bar');
   };
 
   if (step === 'hello') {
@@ -106,7 +106,7 @@ export default function Welcome() {
             <Text variant="body" style={{ fontSize: 18, lineHeight: 24, color: colors.heroSub, textAlign: 'center' }}>Your home bar, tracked. Parties, planned.</Text>
           </View>
           <View style={{ gap: 16, paddingHorizontal: 4, paddingTop: 8 }}>
-            <Feature icon="barcode" title="Scan your bottles" body="Scan a barcode to add a bottle and track how full it is." />
+            <Feature icon="camera" title="Snap your bottles" body="Take a photo of a bottle to add it and track how full it is." />
             <Feature icon="truck" title="Never run dry" body="Get a heads-up before a bottle runs out. Restock from a store you pick." />
             <Feature icon="glass" title="Plan parties together" body="Picks builds the drink list. Friends bring or gift a bottle." />
           </View>
@@ -180,7 +180,7 @@ export default function Welcome() {
       <View style={{ gap: 10 }} accessibilityRole="radiogroup">
         <Choice on={start === 'empty'} onPress={() => setStart('empty')} icon="bottle" title="Start empty" body="Add bottles one at a time." />
         <Choice on={start === 'sample'} onPress={() => setStart('sample')} icon="glass" title="Load sample bar" body="8 bottles, friends and parties to look around. Clear it any time in Settings." />
-        <Choice on={start === 'scan'} onPress={() => setStart('scan')} icon="barcode" title="Scan my first bottle" body="Opens the camera to scan a barcode." />
+        <Choice on={start === 'scan'} onPress={() => setStart('scan')} icon="camera" title="Snap my first bottle" body="Opens the camera. Take a photo of the label." />
       </View>
     </Screen>
   );

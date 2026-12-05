@@ -17,7 +17,9 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { BarcodeScanner } from '@/features/scan/BarcodeScanner';
+import { BottlePhotoScanner, pickLabelPhoto } from '@/features/scan/BottlePhotoScanner';
 import { lookupBarcode, OFF_ATTRIBUTION } from '@/lib/barcode';
+import { matchLabel, type LabelCandidate } from '@/lib/label-match';
 import { bottleAddedFeel, warnHaptic } from '@/lib/feel';
 import { BUCKET_LEVEL, type Bucket } from '@/lib/levels';
 import { useStore } from '@/state/store';
@@ -38,10 +40,13 @@ export default function AddBottle() {
   const [store, setStore] = useState<string | null>(null);
   const [price, setPrice] = useState('');
   const [bucket, setBucket] = useState<Bucket>('full');
-  // ?scan=1 (from the Scan tab) opens the camera straight away.
+  // ?scan=photo opens the label camera straight away, ?scan=1 the barcode camera (both from the Scan tab).
+  const [snapping, setSnapping] = useState(params.scan === 'photo');
   const [scanning, setScanning] = useState(params.scan === '1');
   const [looking, setLooking] = useState(false);
   const [scanNote, setScanNote] = useState<string | null>(null);
+  const [via, setVia] = useState<'photo' | 'scan' | null>(null);
+  const [candidates, setCandidates] = useState<LabelCandidate[]>([]);
 
   const results = useQuery((db) => (query.trim().length >= 2 ? repo.searchCatalog(db, query, 8) : Promise.resolve([] as CatalogBottle[])), [query]) ?? [];
   const exact = results.some((r) => r.name.toLowerCase() === query.trim().toLowerCase());
@@ -51,10 +56,64 @@ export default function AddBottle() {
     if (p?.category) setCategory(p.category);
   };
 
+  const applySize = (ml: number | null) => {
+    if (ml && (SIZES as readonly number[]).includes(ml)) setSize(ml);
+    else if (ml) {
+      setSize('other');
+      setOtherMl(String(ml));
+    }
+  };
+
+  const pickCandidate = (c: LabelCandidate, sizeFromLabel: number | null) => {
+    setCandidates([]);
+    setQuery(c.name);
+    setPicked({ name: c.name, category: c.category, catalogId: c.catalogId, image: c.image });
+    applySize(sizeFromLabel ?? c.sizeMl);
+    setVia('photo');
+    setScanNote(`Found ${c.name}. Check it, then add it.`);
+  };
+
+  // The phone read the label. Match the words against our drinks.
+  const onLabel = async (lines: string[]) => {
+    setSnapping(false);
+    setScanNote(null);
+    setCandidates([]);
+    if (!lines.length) {
+      warnHaptic();
+      setScanNote("We couldn't read that label. Try again closer up, or type the name below.");
+      return;
+    }
+    setLooking(true);
+    const db = useStore.getState().db!;
+    const catalog = (await repo.searchCatalog(db, '', 500)).map((c) => ({ name: c.name, brand: c.brand, category: c.category, sizeMl: c.defaultSizeMl, image: c.image, catalogId: c.id }));
+    const m = await matchLabel(lines, catalog);
+    setLooking(false);
+    track('bottle_scanned', { found: m.candidates.length > 0, from: 'photo' });
+    const [top, next] = m.candidates;
+    if (top && (!next || top.score - next.score >= 1)) {
+      pickCandidate(top, m.sizeMl);
+      return;
+    }
+    if (m.candidates.length) {
+      setPicked(null);
+      setQuery('');
+      setCandidates(m.candidates);
+      setScanNote('Which one is it?');
+      return;
+    }
+    warnHaptic();
+    setPicked(null);
+    setQuery(m.guess);
+    if (m.category !== 'Other') setCategory(m.category);
+    applySize(m.sizeMl);
+    setScanNote(m.guess ? 'We read the label but don\'t know this bottle yet. Check the name below.' : "We couldn't read that label. Type the name below.");
+  };
+
   const onCode = async (code: string) => {
     setScanning(false);
     setLooking(true);
     setScanNote(null);
+    setCandidates([]);
     const db = useStore.getState().db!;
     const local = await repo.catalogByBarcode(db, code);
     const hit = local ? { name: local.name, category: local.category, sizeMl: local.defaultSizeMl, catalogId: local.id, image: local.image } : await lookupBarcode(code).then((h) => (h ? { ...h, catalogId: null, image: null } : null));
@@ -67,11 +126,8 @@ export default function AddBottle() {
     }
     setQuery(hit.name);
     setPicked({ name: hit.name, category: hit.category, catalogId: hit.catalogId, image: hit.image });
-    if (hit.sizeMl && (SIZES as readonly number[]).includes(hit.sizeMl)) setSize(hit.sizeMl);
-    else if (hit.sizeMl) {
-      setSize('other');
-      setOtherMl(String(hit.sizeMl));
-    }
+    applySize(hit.sizeMl);
+    setVia('scan');
     setScanNote(`Found ${hit.name}. Check it, then add it.`);
   };
 
@@ -88,7 +144,7 @@ export default function AddBottle() {
         pricePaid: priceNum != null && Number.isFinite(priceNum) ? priceNum : null, imageUri: picked?.image ?? null,
       }),
     );
-    track('bottle_added', { via: scanNote?.startsWith('Found') ? 'scan' : picked?.catalogId ? 'search' : 'typed' });
+    track('bottle_added', { via: via && picked?.name === name ? via : picked?.catalogId ? 'search' : 'typed' });
     bottleAddedFeel();
     toast(`${item.name} is on your shelf`);
     router.back();
@@ -101,13 +157,25 @@ export default function AddBottle() {
       <BackLink label="My Bar" />
       <Text variant="title" accessibilityRole="header">Add a bottle</Text>
 
-      <Press onPress={() => setScanning(true)} accessibilityLabel="Scan the barcode" accessibilityHint="Opens the camera" style={styles.scan}>
-        {looking ? <ActivityIndicator color={colors.brass} /> : <Icon name="barcode" size={34} color={colors.brass} strokeWidth={1.8} />}
-        <Text style={styles.scanTitle}>{looking ? 'Looking it up…' : 'Scan the barcode'}</Text>
-        <Text style={styles.scanSub}>Point the camera at the barcode on the bottle</Text>
+      <Press onPress={() => setSnapping(true)} accessibilityLabel="Snap the bottle" accessibilityHint="Opens the camera. Take a photo of the front label" style={styles.scan}>
+        {looking ? <ActivityIndicator color={colors.brass} /> : <Icon name="camera" size={34} color={colors.brass} strokeWidth={1.8} />}
+        <Text style={styles.scanTitle}>{looking ? 'Looking it up…' : 'Snap the bottle'}</Text>
+        <Text style={styles.scanSub}>Take a photo of the front label</Text>
+      </Press>
+      <Press onPress={() => setScanning(true)} accessibilityLabel="Scan the barcode" accessibilityHint="Opens the camera" style={styles.barcodeLink}>
+        <Icon name="barcode" size={18} color={colors.champagne} />
+        <Text style={styles.barcodeText}>Scan the barcode instead</Text>
       </Press>
       {scanNote ? <Text variant="bodySm" style={{ color: colors.champagne }} accessibilityLiveRegion="polite">{scanNote}</Text> : null}
-      {scanNote ? <Text variant="caption">{OFF_ATTRIBUTION}</Text> : null}
+      {scanNote && via === 'scan' ? <Text variant="caption">{OFF_ATTRIBUTION}</Text> : null}
+
+      {candidates.length ? (
+        <View style={{ gap: 8 }}>
+          {candidates.map((c) => (
+            <ResultRow key={`${c.name}-${c.catalogId ?? 'db'}`} name={c.name} kind={c.category} image={c.image} onPress={() => pickCandidate(c, null)} />
+          ))}
+        </View>
+      ) : null}
 
       <Field
         label="Or search"
@@ -159,6 +227,24 @@ export default function AddBottle() {
 
       <Field label="Price paid (optional)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="$0.00" hint="Only you see this. It helps with bar value later." />
 
+      <BottlePhotoScanner
+        visible={snapping}
+        onClose={() => setSnapping(false)}
+        onText={onLabel}
+        onBarcode={() => {
+          setSnapping(false);
+          // iOS can't show the next screen until this one has closed.
+          setTimeout(() => setScanning(true), 450);
+        }}
+        onPick={() => {
+          setSnapping(false);
+          setTimeout(async () => {
+            const lines = await pickLabelPhoto(() => setLooking(true)).catch(() => []);
+            setLooking(false);
+            if (lines) onLabel(lines);
+          }, 450);
+        }}
+      />
       <BarcodeScanner visible={scanning} onClose={() => setScanning(false)} onCode={onCode} />
     </Screen>
   );
@@ -194,6 +280,8 @@ const styles = StyleSheet.create({
   scan: { height: 150, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#64494C', backgroundColor: '#1B1214', alignItems: 'center', justifyContent: 'center', gap: 10 },
   scanTitle: { fontFamily: fonts.bold, fontSize: 17, color: colors.cream },
   scanSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.champagne },
+  barcodeLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, alignSelf: 'center', paddingHorizontal: 12 },
+  barcodeText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.champagne },
   label: { fontFamily: fonts.semibold, fontSize: 14, color: colors.cream },
   result: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, paddingLeft: 8, paddingRight: 14, borderRadius: 14, borderWidth: 1.5, borderColor: colors.raised, backgroundColor: colors.surface },
   manualIcon: { width: 44, height: 60, borderRadius: 10, backgroundColor: colors.backWall, alignItems: 'center', justifyContent: 'center' },

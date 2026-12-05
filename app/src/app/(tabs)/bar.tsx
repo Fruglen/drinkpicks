@@ -123,10 +123,10 @@ export default function MyBar() {
         ) : (
           <EmptyShelf
             title="Add your first bottle"
-            body="Scan a barcode to add a bottle. Or type its name."
-            action="Scan a bottle"
-            icon="barcode"
-            onAction={() => router.push({ pathname: '/add-bottle', params: { scan: '1' } })}
+            body="Snap a photo of a bottle to add it. Or type its name."
+            action="Snap a bottle"
+            icon="camera"
+            onAction={() => router.push({ pathname: '/add-bottle', params: { scan: 'photo' } })}
           />
         )}
       </View>
@@ -165,7 +165,7 @@ export default function MyBar() {
       ) : null}
 
       <View style={styles.tiles}>
-        <Tile icon="barcode" title="Scan a bottle" body="Add it by barcode" onPress={() => router.push({ pathname: '/add-bottle', params: { scan: '1' } })} />
+        <Tile icon="camera" title="Snap a bottle" body="Add it from a photo" onPress={() => router.push({ pathname: '/add-bottle', params: { scan: 'photo' } })} />
         <Tile icon="glass" title="What can I make?" body="Drinks from your bar" onPress={() => router.push('/cocktails')} />
       </View>
 
@@ -203,7 +203,7 @@ function CountPill({ n, label, warn }: { n: number; label: string; warn?: boolea
   );
 }
 
-function Tile({ icon, title, body, onPress }: { icon: 'barcode' | 'glass'; title: string; body: string; onPress: () => void }) {
+function Tile({ icon, title, body, onPress }: { icon: 'camera' | 'glass'; title: string; body: string; onPress: () => void }) {
   return (
     <Card onPress={onPress} accessibilityLabel={`${title}. ${body}`} style={{ flex: 1, gap: 8 }}>
       <Icon name={icon} size={24} color={colors.brass} />

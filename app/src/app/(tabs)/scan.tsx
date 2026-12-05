@@ -25,7 +25,7 @@ function Action({ icon, title, body, onPress, hint }: { icon: IconName; title: s
   );
 }
 
-/** Scan tab: add a bottle by barcode or by name, or update how full your bottles are. */
+/** Scan tab: add a bottle from a photo of its label, by barcode or by name, or update how full your bottles are. */
 export default function ScanTab() {
   const barCount = useStore((s) => s.bar.length);
   return (
@@ -34,6 +34,13 @@ export default function ScanTab() {
       <Text variant="secondary">Add bottles to your bar in a few seconds.</Text>
 
       <View style={styles.list}>
+        <Action
+          icon="camera"
+          title="Snap a bottle"
+          body="Take a photo of the front label. We find the bottle for you."
+          hint="Opens the camera"
+          onPress={() => router.push({ pathname: '/add-bottle', params: { scan: 'photo' } })}
+        />
         <Action
           icon="barcode"
           title="Scan a barcode"
@@ -49,7 +56,7 @@ export default function ScanTab() {
 
       <Card tinted>
         <Text variant="h3">Tip</Text>
-        <Text variant="secondary">Most US bottles have a UPC barcode on the back label. If a scan finds nothing, type the name instead.</Text>
+        <Text variant="secondary">Fill the frame with the front label in good light. Your photo stays on your phone and is deleted straight away. If we can&apos;t find the bottle, type the name instead.</Text>
       </Card>
       <Text variant="caption" style={styles.center}>{OFF_ATTRIBUTION}</Text>
     </Screen>

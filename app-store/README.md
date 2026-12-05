@@ -32,7 +32,7 @@ Scan your bottles, see what is running low, and plan party drinks with friends. 
 Drinkpicks keeps track of your home bar and helps you plan the drinks for a party.
 
 YOUR BAR
-- Scan the barcode on a bottle to add it. Or type the name.
+- Snap a photo of a bottle to add it. Your phone reads the label and finds the bottle. Or scan the barcode, or type the name.
 - Mark how full each bottle is. See what is running low.
 - Restock list with links to stores. Drinkpicks never sells alcohol.
 
@@ -91,7 +91,7 @@ Tracking: **No**. No data is used to track people across other companies' apps o
 | Usage Data: Product Interaction | Yes (user can turn off) | No | No | Analytics |
 | Diagnostics: Crash Data | Yes (user can turn off) | No | No | App Functionality |
 
-Not collected: location (city is typed by the user and only stored with a shared list), contacts, photos (camera reads barcodes, nothing saved), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
+Not collected: location (city is typed by the user and only stored with a shared list), contacts, photos (the phone reads the label or barcode itself, then deletes the photo; nothing is saved or uploaded), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
 
 This matches `ios.privacyManifests` in `app/app.config.ts`.
 
@@ -126,7 +126,7 @@ iPhone 6.9" (1320 x 2868) is required. Apple scales it for smaller phones.
 Suggested set, in order:
 
 1. Bar tab with bottles and fill levels
-2. Scan a barcode
+2. Snap a bottle (label photo)
 3. Restock list
 4. New party: type and crowd
 5. Party drink list with claims and votes
