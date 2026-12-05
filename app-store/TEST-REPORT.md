@@ -2,6 +2,7 @@
 
 Date: December 4, 2026. Debug build (dev client) on iOS 27.0 Simulator.
 Updated December 5, 2026: photo scan tested with a Release build on the iPhone 18 Pro Max Simulator.
+Updated again December 5, 2026 for build 3: bottle photos, beer packs, Google sign-in and sign-in errors.
 
 ## Devices
 
@@ -30,6 +31,8 @@ Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this 
 | Photo scan, sideways photo | OK (Pro Max) | Tito's label stored sideways with a rotate tag (like real iPhone photos): read upright, found and selected. |
 | Photo scan, slow shrink step | FIXED | The separate photo shrink step sometimes stalled for over 8 s. Removed. The text reader now shrinks and turns the photo itself (patches/expo-text-extractor). |
 | Photo scan, choose a photo | FIXED | Apple's photo picker opened behind the camera screen and the app froze. The camera screen now closes first. "Looking it up" now shows only after a photo is chosen. |
+| Photo scan, real photo kept | OK (Pro Max, build 3) | Picked a Tito's label photo: found, added, and the shelf tile shows that photo, not a stock picture. The picker now opens when the camera screen has fully closed, not after a fixed timer. |
+| Beer, seltzer and cider by the pack | OK (Pro Max, build 3) | Heineken added and counted by the pack, end to end. |
 | Parties tab | OK | Plan the drinks, Crowd lists, Trending, my parties, invited, friends' past parties |
 | Party detail (host) | FIXED | "Only guests can see this list" toggle did nothing. Removed. |
 | Party: Share a link (signed out) | OK | Shows sign-in prompt |
@@ -40,6 +43,8 @@ Legend: OK = works, no crash, no dead button. FIXED = was broken, fixed in this 
 | Crowd lists (signed out) | OK | Sign-in gate |
 | Trending (signed out) | OK | Sign-in gate |
 | Sign in | OK | Native Sign in with Apple button and email |
+| Sign in with Google | OK (Pro Max, build 3) | Button matches Apple's size and shape. Opens Apple's "wants to use accounts.google.com" prompt. Cancel goes back quietly. |
+| Sign-in errors | OK (Pro Max, build 3) | Apple or Google errors show under their buttons with a plain fix and a small error code. VoiceOver reads them out. The Simulator has no Apple Account, so Apple sign-in itself can only be tried on a phone. |
 | Friends tab | OK | Share my bar, wishlist, groups, sample friends marked, Send an invite opens the share sheet |
 | Restock tab | FIXED | History said "Sent to Total Wine" though nothing is sent. Now "Opened Total Wine". Store links open Safari. |
 | Settings | FIXED | Account text claimed sign-in backs up and shares the bar. Now says what sign-in really does. Send feedback sheet works. Help links open. |
@@ -82,4 +87,4 @@ The test account, test party, test report, test votes and test web events made d
 
 - TypeScript: no errors.
 - Lint: clean.
-- Jest: 106 of 106 pass (7 new label-match tests).
+- Jest: 114 of 114 pass in 15 suites (5 new sign-in error tests).
