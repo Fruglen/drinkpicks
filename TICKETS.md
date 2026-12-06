@@ -284,6 +284,12 @@ Needs Glen before it can be finished:
 - [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
 - [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
 
+## Build 16 (December 6, 2026): encrypted storage, Siri, drinks library on the server
+- [x] **B16-1 Encrypted bar database (round 3, item 48).** The bar, parties and friends on the phone are stored with SQLCipher (256-bit key made on the phone, kept in the iPhone keychain). Phones on an older build copy their plain database into the encrypted one once, then the plain file is deleted.
+- [x] **B16-2 Secrets in the keychain.** The sign-in session, the vote key and party edit tokens moved from a plain file into the iPhone keychain. They move over by themselves on first use, so nobody is signed out.
+- [x] **B16-3 Siri and Shortcuts (round 3, item 27).** "Scan a bottle in Drinkpicks", "Open my bar in Drinkpicks", "Add a bottle in Drinkpicks", "Show my restock list in Drinkpicks". Also in Spotlight, the Shortcuts app and the Action button. iOS 18 or later.
+- [x] **B16-4 Drinks library on the server.** All 63,617 drinks are in Supabase (`drink_library`, read-only for the app, with `search_drinks` search). 40,152 barcodes are in `barcode_product`, so the server barcode lookup finds them. No prices. Reload with `node app/tools/upload-drink-library.mjs`. The offline copy stays in the app.
+
 ## Build 15 (December 6, 2026): forgot password and the household bar
 - [x] **B15-1 Forgot password.** "Forgot password?" on sign-in sends a reset link. The link opens Drinkpicks on a "Choose a new password" screen, then My Bar. Tested live with a test account (deleted after).
 - [x] **B15-2 Confirm link opens the app.** The sign-up confirm email now opens Drinkpicks and signs you in. "Send the confirm link again" shows when sign-in says the email is not confirmed. Old or used links show "Link did not work" with a way back.
@@ -328,7 +334,7 @@ Needs Glen before it can be finished:
 ### Round 3 items not built (and why)
 - [ ] **26 Invite rewards / Pro.** Needs the Paid Apps agreement in App Store Connect (Glen).
 - [x] **34 Shared household bar.** Built in build 15 (B15-4).
-- [ ] **27 Siri, 48 encrypted storage.** Next.
+- [x] **27 Siri, 48 encrypted storage.** Built in build 16.
 - [ ] **31 Restock autopilot, 36 price history, 37 group pickup order.** Texas rules (TABC): no pricing or ordering of alcohol. Not built.
 - [ ] **32 Partner store map, 50 photo screening.** Need paid services.
 - [ ] **35 Apple Watch, 45 App Attest.** Need Apple Developer portal steps (Glen).
