@@ -284,6 +284,14 @@ Needs Glen before it can be finished:
 - [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
 - [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
 
+## Build 17 (December 6, 2026): the 3D bar
+- [x] **B17-1 My Bar as a 3D back bar (Glen, December 6).** Every bottle is drawn in 3D: its real shape (62 best-selling brands have their own bottle shape, glass, cap and label colours; other bottles get the shape for their kind), real glass with reflections, and the liquid at its real level. Dark or painted glass shows a percentage instead. Walnut shelves with brass edges and warm LED light in front of a backlit onyx wall.
+- [x] **B17-2 Top shelf first.** The priciest kinds stand on the top shelves and cheaper ones lower down. No prices are stored or shown.
+- [x] **B17-3 Counts on the shelf.** 2 or 3 of the same bottle stand behind the open one, with "×2" or "×3" on the shelf. A beer or seltzer pack shows 1 in front and 3 behind, with how many are left.
+- [x] **B17-4 Still easy to use.** Each bottle has a button over it, so taps and VoiceOver work as before. "Show as a list" brings back the flat shelf.
+- [x] **B17-5 Party nudge.** "Have friends over" card on My Bar opens a new party. Party screens are unchanged.
+- [ ] **B17-6 Exact bottle replicas.** Brand photos are copyrighted and free photos are label close-ups, so bottles are built from measured shapes, not scanned. Next step: use the owner's own bottle photo as the label. Needs no one; planned.
+
 ## Build 16 (December 6, 2026): encrypted storage, Siri, drinks library on the server
 - [x] **B16-1 Encrypted bar database (round 3, item 48).** The bar, parties and friends on the phone are stored with SQLCipher (256-bit key made on the phone, kept in the iPhone keychain). Phones on an older build copy their plain database into the encrypted one once, then the plain file is deleted.
 - [x] **B16-2 Secrets in the keychain.** The sign-in session, the vote key and party edit tokens moved from a plain file into the iPhone keychain. They move over by themselves on first use, so nobody is signed out.
