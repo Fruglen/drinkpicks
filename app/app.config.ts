@@ -96,6 +96,8 @@ const config: ExpoConfig = {
       },
     ],
     'expo-font',
+    // Siri and Shortcuts (round 3, item 27).
+    './plugins/with-siri-shortcuts.js',
   ],
   experiments: {
     typedRoutes: true,
