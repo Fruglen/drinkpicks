@@ -233,6 +233,7 @@ export default function Settings() {
           <>
             <Group>
               <InfoRow label="Signed in as" value={session.user.email ?? 'Email account'} />
+              <InfoRow label="Household bar" value="Share with who you live with" onPress={() => router.push('/household')} />
               <InfoRow label="Signed-in devices" onPress={() => router.push('/devices')} last={!admin} />
               {admin ? <InfoRow label="Review reports" value="Team only" onPress={() => router.push('/admin-reports')} last /> : null}
             </Group>

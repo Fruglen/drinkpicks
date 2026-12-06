@@ -219,6 +219,16 @@ CREATE TABLE IF NOT EXISTS tried_drink (
 );
 `,
   },
+  {
+    // Shared household bar: what each bottle looked like the last time it was swapped with the household.
+    version: 5,
+    sql: `
+CREATE TABLE IF NOT EXISTS household_sync (
+  item_id TEXT PRIMARY KEY,
+  stamp TEXT NOT NULL
+);
+`,
+  },
 ];
 
 export const LATEST_VERSION = migrations[migrations.length - 1].version;
