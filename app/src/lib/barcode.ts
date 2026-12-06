@@ -48,6 +48,14 @@ export function parseSizeMl(q: string | undefined | null): number | null {
   return Number.isFinite(ml) && ml > 0 ? Math.round(ml) : null;
 }
 
+/** Some shop listings put the price in the name ("Helles 500ml 2,19€"). Drinkpicks never shows prices: cut from there. */
+export function stripPrice(name: string): string {
+  return name
+    .replace(/(\s|^)(\d+([.,]\d+)?\s?(€|eur\b|usd\b|\$)|[€$]\s?\d|\d+[.,]\d{2}\s?e\b).*$/i, '')
+    .replace(/\s+\d+([.,]\d+)?\s?(ml|cl|l|liter|litre)\s*$/i, '')
+    .trim();
+}
+
 export async function lookupOpenFoodFacts(code: string, timeoutMs = 6000): Promise<BarcodeHit | null> {
   if (!/^\d{6,14}$/.test(code)) return null;
   const ctrl = new AbortController();
@@ -60,6 +68,7 @@ export async function lookupOpenFoodFacts(code: string, timeoutMs = 6000): Promi
     if (!res.ok) return null;
     const body = (await res.json()) as { status?: number; product?: { product_name?: string; brands?: string; categories_tags?: string[]; quantity?: string } };
     const p = body.product;
+    if (p?.product_name) p.product_name = stripPrice(p.product_name);
     if (body.status !== 1 || !p?.product_name) return null;
     const brand = p.brands?.split(',')[0]?.trim() || null;
     const name = brand && !p.product_name.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${p.product_name}` : p.product_name;
@@ -72,7 +81,7 @@ export async function lookupOpenFoodFacts(code: string, timeoutMs = 6000): Promi
 }
 
 type Row = { barcode: string; name: string; brand: string | null; category: string; size_ml: number | null; image_url: string | null };
-const fromRow = (r: Row, from: BarcodeHit['from']): BarcodeHit => ({ name: r.name, brand: r.brand, category: r.category, sizeMl: r.size_ml, imageUrl: r.image_url, from });
+const fromRow = (r: Row, from: BarcodeHit['from']): BarcodeHit => ({ name: stripPrice(r.name) || r.name, brand: r.brand, category: r.category, sizeMl: r.size_ml, imageUrl: r.image_url, from });
 
 /**
  * The 12-digit UPC-A for an 8-digit UPC-E (the short barcode on small cans and bottles).

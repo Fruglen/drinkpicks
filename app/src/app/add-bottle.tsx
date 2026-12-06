@@ -20,7 +20,7 @@ import { fonts } from '@/design/typography';
 import { BarcodeScanner } from '@/features/scan/BarcodeScanner';
 import { BottlePhotoScanner, forgetTempPhoto, pickLabelPhoto, type LabelShot } from '@/features/scan/BottlePhotoScanner';
 import { keepBottlePhoto } from '@/lib/bottle-photos';
-import { lookupBarcode, OFF_ATTRIBUTION, teachBarcode } from '@/lib/barcode';
+import { lookupBarcode, OFF_ATTRIBUTION, stripPrice, teachBarcode } from '@/lib/barcode';
 import { libraryBottles, LIBRARY_ATTRIBUTION, searchLibrary } from '@/lib/drink-library';
 import { matchLabel, normalize, searchWords, type LabelCandidate } from '@/lib/label-match';
 import { loadWorldDrinks, onWorldDrinksReady, sameBottleKey, searchWorld, WORLD_ATTRIBUTION, worldByBarcode, worldCandidates, worldDrinksReady } from '@/lib/world-drinks';
@@ -47,7 +47,7 @@ async function searchOnline(q: string): Promise<Suggestion[]> {
     for (const w of words) req = req.ilike('name', `%${w}%`);
     const { data } = await req.limit(8);
     return ((data ?? []) as { name: string; category: string; size_ml: number | null; image_url: string | null }[]).map((r) => ({
-      key: `online-${r.name}`, name: r.name, category: r.category, catalogId: null, image: r.image_url, sizeMl: r.size_ml,
+      key: `online-${r.name}`, name: stripPrice(r.name) || r.name, category: r.category, catalogId: null, image: r.image_url, sizeMl: r.size_ml,
     }));
   } catch {
     return [];

@@ -64,8 +64,16 @@ export function parseSizeMl(q: string | undefined | null): number | null {
 /** Barcodes are stored without leading-zero padding differences: keep OFF's code as given. */
 export const validCode = (c: unknown): c is string => typeof c === 'string' && /^[0-9]{6,14}$/.test(c);
 
+/** Some shop listings put the price in the name ("Helles 500ml 2,19€"). Drinkpicks never shows prices: cut from there. */
+export function stripPrice(name: string): string {
+  return name
+    .replace(/(\s|^)(\d+([.,]\d+)?\s?(€|eur\b|usd\b|\$)|[€$]\s?\d|\d+[.,]\d{2}\s?e\b).*$/i, '')
+    .replace(/\s+\d+([.,]\d+)?\s?(ml|cl|l|liter|litre)\s*$/i, '')
+    .trim();
+}
+
 export function toRow(p: OffProduct, now = new Date()): BarcodeRow | null {
-  const name0 = p.product_name?.trim();
+  const name0 = stripPrice(p.product_name?.trim() ?? '');
   if (!validCode(p.code) || !name0) return null;
   const brand = p.brands?.split(',')[0]?.trim() || null;
   const name = brand && !name0.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${name0}` : name0;

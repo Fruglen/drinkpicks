@@ -1,6 +1,6 @@
 // barcode-sync: keeps public.barcode_product in step with Open Food Facts.
 // Runs daily from pg_cron (see migration 20261204150000_barcode_sync_cron.sql).
-// It asks OFF's search API for alcoholic drinks sold in the US, newest edits first, and stops at
+// It asks OFF's search API for alcoholic drinks sold anywhere, newest edits first, and stops at
 // the first product older than the last run. mode=seed walks pages by popularity for a first fill.
 // OFF allows about 10 search calls a minute, so pages are spaced 6.5 s apart.
 // Called only with the cron secret in the x-cron-secret header.
@@ -19,7 +19,7 @@ const LAST_PAGE = 10;
 const CATS = new Set(['alcoholic-beverages', 'beers', 'wines', 'spirits', 'ciders', 'liqueurs', 'sparkling-wines', 'hard-seltzers']);
 
 const searchPath = (cat: string, sort: string, page: number) =>
-  `/api/v2/search?categories_tags=en:${cat}&countries_tags=en:united-states&fields=${FIELDS}&sort_by=${sort}&page_size=${PAGE_SIZE}&page=${page}`;
+  `/api/v2/search?categories_tags=en:${cat}&fields=${FIELDS}&sort_by=${sort}&page_size=${PAGE_SIZE}&page=${page}`;
 
 function same(a: string, b: string) {
   const x = new Uint8Array(new TextEncoder().encode(a));

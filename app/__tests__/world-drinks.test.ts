@@ -72,3 +72,14 @@ describe('same bottle, said differently (B13-6)', () => {
     expect(sameBottleKey('Vodka')).toBe('vodka');
   });
 });
+
+describe('no prices in looked-up names', () => {
+  it('cuts shop prices out of product names', () => {
+    const { stripPrice } = jest.requireActual('@/lib/barcode') as typeof import('@/lib/barcode');
+    expect(stripPrice('Edeka Paulaner Weißbier kristallklar 500ml 1.29€ 1l 2.58€')).toBe('Edeka Paulaner Weißbier kristallklar');
+    expect(stripPrice('Erdinger Helles 2,19 €')).toBe('Erdinger Helles');
+    expect(stripPrice('Bud Light $9.99 12 pack')).toBe('Bud Light');
+    expect(stripPrice("Jack Daniel's Old No. 7")).toBe("Jack Daniel's Old No. 7");
+    expect(stripPrice('Leader Price Cidre doux')).toBe('Leader Price Cidre doux');
+  });
+});
