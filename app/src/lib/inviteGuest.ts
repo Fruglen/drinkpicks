@@ -3,7 +3,7 @@
 // its answer is kept on the phone only. When the web page sends a guest here it passes their edit token
 // (e=) or personal link code (g=) along, so the app is the same guest and not a second one.
 // Drinkpicks never sells alcohol: a claim only says "I'll buy this one at the store and bring it".
-import Storage from 'expo-sqlite/kv-store';
+import { SecureKV as Storage } from '@/lib/secure-kv';
 import { deviceKey } from './community';
 import type { Answer, Bringing } from './invites';
 import type { DrinkPref } from './drink-prefs';

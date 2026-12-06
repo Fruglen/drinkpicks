@@ -2,7 +2,7 @@
 // public crowd lists, local trending and top hosts, plus report and block.
 // All of them need an account (Supabase), except guests opening a share link on the web.
 // No money and no prices anywhere (Texas / TABC). Votes and ratings use a random device key.
-import Storage from 'expo-sqlite/kv-store';
+import { SecureKV as Storage } from '@/lib/secure-kv';
 import type { Party, PartyItem } from '@/data/types';
 import type { Crowd } from './crowd';
 import type { PartyKind } from './party-kinds';

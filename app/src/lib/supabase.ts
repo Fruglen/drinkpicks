@@ -4,7 +4,7 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import Storage from 'expo-sqlite/kv-store';
+import { SecureKV as Storage } from '@/lib/secure-kv';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';

@@ -68,7 +68,9 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    'expo-sqlite',
+    // Bar database encrypted on the phone (round 3, item 48).
+    ['expo-sqlite', { useSQLCipher: true }],
+    'expo-secure-store',
     ['expo-audio', { microphonePermission: false }],
     'expo-sharing',
     [
