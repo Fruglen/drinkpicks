@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shelfKinds } from '@/data/catalog';
 import { sceneImages } from '@/data/images';
 import * as repo from '@/data/repos';
+import { BarShelf3D } from '@/bar3d/BarShelf3D';
 import { BottleThumb, ShelfGrid } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
@@ -47,6 +48,8 @@ export default function MyBar() {
   const { bar, profile, readings, parties, mutate } = useStore();
   const [filter, setFilter] = useState<string>('All');
   const [shelf, setShelf] = useState<string>(ANYWHERE);
+  // The 3D back bar is the main view; the flat list stays one tap away.
+  const [asList, setAsList] = useState(false);
   const now = useNow();
 
   const lowCount = bar.filter((b) => isLow(b.level) && !isEmpty(b.level)).length;
@@ -148,10 +151,20 @@ export default function MyBar() {
             {kinds.length > 1 ? <ChipRow options={categories} value={kind} onChange={setFilter} /> : null}
             {shelves.length ? <ChipRow options={[ANYWHERE, ...shelves]} value={where} onChange={setShelf} /> : null}
             {shown.length ? (
-              <ShelfGrid bottles={shown} width={width} columns={shelfColumns} onPress={(b) => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} />
+              asList ? (
+                <ShelfGrid bottles={shown} width={width} columns={shelfColumns} onPress={(b) => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} />
+              ) : (
+                <BarShelf3D bottles={shown} width={width} onOpen={(id) => router.push({ pathname: '/bottle/[id]', params: { id } })} onFail={() => setAsList(true)} />
+              )
             ) : (
               <Text variant="secondary">{where === ANYWHERE ? `No ${kind.toLowerCase()} on your shelf yet.` : `No ${kind === 'All' ? 'bottles' : kind.toLowerCase()} on ${where} yet.`}</Text>
             )}
+            {shown.length ? (
+              <Press onPress={() => setAsList(!asList)} accessibilityLabel={asList ? 'Show the 3D bar' : 'Show as a list'} style={styles.viewToggle}>
+                <Icon name={asList ? 'bottle' : 'frame'} size={16} color={colors.brass} strokeWidth={2} />
+                <Text style={styles.badgeText}>{asList ? 'Show the 3D bar' : 'Show as a list'}</Text>
+              </Press>
+            ) : null}
           </>
         ) : (
           <EmptyShelf
@@ -185,6 +198,19 @@ export default function MyBar() {
               </View>
             </View>
           ) : null}
+        </Card>
+      ) : null}
+
+      {bar.length >= 3 ? (
+        <Card onPress={() => router.push('/party/new')} accessibilityLabel="Have friends over. Plan a party with what's on your shelf">
+          <View style={styles.rowCenter}>
+            <Icon name="glass" size={24} color={colors.brass} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="h3" style={{ fontSize: 15 }}>Have friends over</Text>
+              <Text variant="caption" style={{ color: colors.mist }}>Plan a party with what&apos;s on your shelf</Text>
+            </View>
+            <Icon name="chevronRight" size={20} color={colors.brass} strokeWidth={2} />
+          </View>
         </Card>
       ) : null}
 
@@ -309,6 +335,7 @@ const styles = StyleSheet.create({
   pillText: { fontFamily: fonts.regular, fontSize: 14, color: colors.cream },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   badgeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.brass },
+  viewToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'center', paddingHorizontal: 12 },
   rowCenter: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   bellTile: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.burgundy, alignItems: 'center', justifyContent: 'center' },
   aiCard: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: 18, backgroundColor: '#1E1517', borderWidth: 1, borderColor: '#3A262B' },
