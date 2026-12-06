@@ -245,7 +245,8 @@ Needs Glen before it can be finished:
 ## Needs Glen (keys, accounts, decisions)
 
 - [x] Pick the Supabase project for Drinkpicks. Done: new free project `drinkpicks`. Tables applied and `app/.env.local` filled.
-- [ ] Sign the Supabase CLI in to the account that owns `drinkpicks` (`supabase login`), so Claude can set the email link redirect.
+- [x] Sign the Supabase CLI in to the account that owns `drinkpicks`. Done: the `drinkpicks://` sign-in redirect is set.
+- [ ] **Email sender (SMTP).** Supabase's built-in email only reaches team members, about 2 an hour. Real people (testers) do not get the confirm or reset email until a free sender like Resend or Brevo is set up in Supabase, Authentication, SMTP. Needs a free account and a sender check (Glen).
 - [ ] Gemini API key, set as a Supabase secret by Glen
 - [ ] Instacart Developer Platform key
 - [ ] Affiliate programs (Total Wine, Instacart, Uber)
@@ -283,6 +284,13 @@ Needs Glen before it can be finished:
 - [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
 - [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
 
+## Build 15 (December 6, 2026): forgot password and the household bar
+- [x] **B15-1 Forgot password.** "Forgot password?" on sign-in sends a reset link. The link opens Drinkpicks on a "Choose a new password" screen, then My Bar. Tested live with a test account (deleted after).
+- [x] **B15-2 Confirm link opens the app.** The sign-up confirm email now opens Drinkpicks and signs you in. "Send the confirm link again" shows when sign-in says the email is not confirmed. Old or used links show "Link did not work" with a way back.
+- [x] **B15-3 Link bounce.** After saving a new password the app no longer jumps back to the password screen.
+- [x] **B15-4 Household bar (round 3, item 34).** Settings, Household bar: start one or join with a 10-letter code or link. Everyone in it sees and updates the same bottles and levels. Prices and local photos stay on the phone that added them. Sample bottles are never shared. The later edit wins. Leaving keeps a copy of every bottle; the last one out removes the household from the server. Up to 8 people. Database tests: `supabase db query --linked -f supabase/tests/household_test.sql` (all rows must be true). Tested live: start, share, leave.
+- [ ] **B15-5 Household bar with two phones.** Needs a second account. Test with Glen's brother once he is on TestFlight.
+
 ## Build 14 (December 6, 2026): world drinks library
 - [x] **B14-1 World drinks library.** 63,618 drinks ship inside the app (6 MB, works offline): 29,800 beers, 18,200 wines, 1,800 whiskeys, 1,900 liqueurs, 1,200 ciders, 2,500 drinks without alcohol and every other kind, from 63 countries. 33,000 of them have barcodes (41,000 barcodes in all), so a scan finds them with no internet. Free, open sources only: the full Open Food Facts export (ODbL), Wikidata (CC0) and the Oregon list. Rebuild with `node app/tools/build-world-drinks.mjs`.
 - [x] **B14-2 Scans use it.** Barcode: our catalog, then the world library on the phone, then the server and Open Food Facts live. Photo scan: label words are matched against the world library too.
@@ -296,7 +304,7 @@ Needs Glen before it can be finished:
 - [x] **B13-2 Search results show above the keyboard.** Add a bottle lifts the search box to the top when you tap it. (Maya)
 - [x] **B13-3 Shelf filter shows only kinds you own.** No more Cognac or Whiskey chips with only vodka on the shelf. The row hides with one kind. (Maya)
 - [x] **B13-4 Party guest line is honest.** "Planning for about 10 guests" until invites go out, not "10 guests invited". (Priya)
-- [ ] **B13-5 Web guest flow live test.** Needs a test host account in the real database. Waiting on Glen's OK.
+- [x] **B13-5 Web guest flow live test.** Done December 6 with a test host account (deleted after). Sam's RSVP, +1, what he brings, drink picks, registry vote, activity vote, poll vote and suggestion all reached the host. The 21+ gate and the get-the-app claim sheet work.
 - [x] **B13-6 Same bottle three ways in search.** Fixed in build 14: one row per bottle ("Tito's Handmade Vodka").
 
 ## Build 12 (December 6, 2026): round 3 features and security
@@ -319,7 +327,8 @@ Needs Glen before it can be finished:
 
 ### Round 3 items not built (and why)
 - [ ] **26 Invite rewards / Pro.** Needs the Paid Apps agreement in App Store Connect (Glen).
-- [ ] **27 Siri, 34 shared household bar, 48 encrypted storage.** Large. Plan first.
+- [x] **34 Shared household bar.** Built in build 15 (B15-4).
+- [ ] **27 Siri, 48 encrypted storage.** Next.
 - [ ] **31 Restock autopilot, 36 price history, 37 group pickup order.** Texas rules (TABC): no pricing or ordering of alcohol. Not built.
 - [ ] **32 Partner store map, 50 photo screening.** Need paid services.
 - [ ] **35 Apple Watch, 45 App Attest.** Need Apple Developer portal steps (Glen).
