@@ -283,6 +283,13 @@ Needs Glen before it can be finished:
 - [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
 - [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
 
+## Build 14 (December 6, 2026): world drinks library
+- [x] **B14-1 World drinks library.** 63,618 drinks ship inside the app (6 MB, works offline): 29,800 beers, 18,200 wines, 1,800 whiskeys, 1,900 liqueurs, 1,200 ciders, 2,500 drinks without alcohol and every other kind, from 63 countries. 33,000 of them have barcodes (41,000 barcodes in all), so a scan finds them with no internet. Free, open sources only: the full Open Food Facts export (ODbL), Wikidata (CC0) and the Oregon list. Rebuild with `node app/tools/build-world-drinks.mjs`.
+- [x] **B14-2 Scans use it.** Barcode: our catalog, then the world library on the phone, then the server and Open Food Facts live. Photo scan: label words are matched against the world library too.
+- [x] **B14-3 No prices, ever.** Some shop listings had the price in the product name ("2,19 €"). Cut out in the library, the live lookups, the online search and the server. A test checks the library has no money amounts.
+- [x] **B14-4 Server sync goes worldwide.** The daily Open Food Facts sync now takes new drinks from every country, not only the US.
+- [x] **B14-5 Same bottle once.** Near-duplicate names are merged in the library and in search (B13-6).
+
 ## Build 13 (December 6, 2026): 15 persona test fixes
 15 Drinkpicks personas tested against the real app logic (`app/__tests__/personas.test.ts`, 16 tests). Maya, Hannah and Priya were also run live in the Simulator.
 - [x] **B13-1 Birth date boxes move forward.** Month jumps to day, day jumps to year. (Maya)
@@ -290,7 +297,7 @@ Needs Glen before it can be finished:
 - [x] **B13-3 Shelf filter shows only kinds you own.** No more Cognac or Whiskey chips with only vodka on the shelf. The row hides with one kind. (Maya)
 - [x] **B13-4 Party guest line is honest.** "Planning for about 10 guests" until invites go out, not "10 guests invited". (Priya)
 - [ ] **B13-5 Web guest flow live test.** Needs a test host account in the real database. Waiting on Glen's OK.
-- [ ] **B13-6 Same bottle three ways in search.** "Tito's", "Tito's Handmade Vodka" and "Titos Vodka" all show. Small; merge near-duplicates later.
+- [x] **B13-6 Same bottle three ways in search.** Fixed in build 14: one row per bottle ("Tito's Handmade Vodka").
 
 ## Build 12 (December 6, 2026): round 3 features and security
 - [x] **B12-1 Face ID lock.** Settings > Privacy and security > App Lock. Covers the app in the app switcher; asks again after a minute away.
