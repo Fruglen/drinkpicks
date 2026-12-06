@@ -6,6 +6,7 @@ import Storage from 'expo-sqlite/kv-store';
 import type { Party, PartyItem } from '@/data/types';
 import type { Crowd } from './crowd';
 import type { PartyKind } from './party-kinds';
+import { randomString } from './random';
 import { supabase } from './supabase';
 
 export const REPORT_REASONS = [
@@ -44,9 +45,7 @@ export async function isSignedIn(): Promise<boolean> {
 export async function deviceKey(): Promise<string> {
   const k = await Storage.getItem('vote_key');
   if (k) return k;
-  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let s = '';
-  for (let i = 0; i < 32; i++) s += abc[Math.floor(Math.random() * abc.length)];
+  const s = randomString(32);
   await Storage.setItem('vote_key', s);
   return s;
 }

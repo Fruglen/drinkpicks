@@ -8,6 +8,7 @@
 import Constants from 'expo-constants';
 import Storage from 'expo-sqlite/kv-store';
 import { AppState, Platform } from 'react-native';
+import { randomString } from './random';
 import { supabase } from './supabase';
 
 export type EventName =
@@ -54,12 +55,7 @@ let queue: Queued[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
 
-const randomId = (len = 24) => {
-  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let s = '';
-  for (let i = 0; i < len; i++) s += abc[Math.floor(Math.random() * abc.length)];
-  return s;
-};
+const randomId = (len = 24) => randomString(len);
 
 /** Keep only short, plain values: no names or text a person typed. */
 export function cleanProps(p: Props | undefined): Props {

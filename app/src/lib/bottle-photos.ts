@@ -3,6 +3,7 @@
 // A bar item stores "photo:<file name>" (not a full path: iOS can move the app's folder on update).
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { randomString } from './random';
 
 const PREFIX = 'photo:';
 const dir = () => new Directory(Paths.document, 'bottle-photos');
@@ -28,7 +29,7 @@ export async function keepBottlePhoto(tempUri: string, fromCamera: boolean): Pro
   try {
     const d = dir();
     if (!d.exists) d.create({ intermediates: true });
-    const name = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const name = `${Date.now().toString(36)}-${randomString(6).toLowerCase()}.jpg`;
     const target = new File(d, name);
     await new File(tempUri).copy(target);
     void shrink(target, fromCamera);
