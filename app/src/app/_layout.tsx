@@ -20,7 +20,9 @@ import { Button } from '@/design/components/Button';
 import { Text } from '@/design/components/Text';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useCloudBackup } from '@/features/backup/useCloudBackup';
+import { useAuthLinkRedirect } from '@/features/account/useAuthLinkRedirect';
 import { useSignInAlerts } from '@/features/account/useSignInAlerts';
+import { useHouseholdSync } from '@/features/household/useHouseholdSync';
 import { AppLock } from '@/features/lock/AppLock';
 import { rescheduleWeekendReminder, scheduleHolidayReminders, scheduleMonthlyRecap, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
@@ -70,6 +72,10 @@ export default function RootLayout() {
   useCloudBackup(allowed && ready);
   // A heads-up when the account was signed in somewhere new.
   useSignInAlerts(allowed && ready);
+  // Shared household bar: swap changes with the people you live with.
+  useHouseholdSync(allowed && ready);
+  // Links from "Confirm your email" and "Reset your password" emails.
+  useAuthLinkRedirect(ready && !!profile?.ageConfirmedAt);
 
   // Usage analytics (no personal data; Settings can turn it off). Starts once past the age gate.
   const segments = useSegments();
@@ -116,6 +122,7 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={!!profile?.ageConfirmedAt}>
           <Stack.Screen name="sign-in" />
+          <Stack.Screen name="auth" />
         </Stack.Protected>
         <Stack.Protected guard={allowed}>
           <Stack.Screen name="(tabs)" />
@@ -147,6 +154,8 @@ export default function RootLayout() {
           <Stack.Screen name="privacy" />
           <Stack.Screen name="devices" />
           <Stack.Screen name="paywall" />
+          <Stack.Screen name="household" />
+          <Stack.Screen name="household/[code]" />
         </Stack.Protected>
       </Stack>
       <AppLock enabled={allowed} />

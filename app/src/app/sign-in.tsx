@@ -15,6 +15,7 @@ import { colors } from '@/design/tokens';
 import { successHaptic, warnHaptic } from '@/lib/feel';
 import { authErrorText, EMAIL_RE, googleSignInOn, isSupabaseOn, MIN_PASSWORD, signInWithApple, signInWithGoogle, supabase } from '@/lib/supabase';
 import { providerErrorText } from '@/lib/sign-in-errors';
+import { AUTH_REDIRECT, resendConfirm, sendPasswordReset } from '@/lib/auth-links';
 import { useStore } from '@/state/store';
 
 type Mode = 'signin' | 'signup';
@@ -34,7 +35,38 @@ export default function SignIn() {
     if (note) AccessibilityInfo.announceForAccessibility(note);
   }, [note]);
 
-  const valid = EMAIL_RE.test(email.trim()) && password.length >= MIN_PASSWORD;
+  const emailOk = EMAIL_RE.test(email.trim());
+  const valid = emailOk && password.length >= MIN_PASSWORD;
+  // After "Email not confirmed": offer to send the link again.
+  const [canResend, setCanResend] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
+
+  async function emailLink(kind: 'reset' | 'confirm') {
+    setNoteAt('email');
+    setNoteDetail(null);
+    if (!emailOk) {
+      warnHaptic();
+      setNote('Type your email above first.');
+      return;
+    }
+    setLinkBusy(true);
+    try {
+      if (kind === 'reset') await sendPasswordReset(email);
+      else await resendConfirm(email);
+      successHaptic();
+      setCanResend(false);
+      setNote(
+        kind === 'reset'
+          ? 'If this email has an account, a reset link is on its way. Open it on this iPhone. It works for 1 hour.'
+          : 'We sent the link again. Open it on this iPhone.',
+      );
+    } catch (e) {
+      warnHaptic();
+      setNote(authErrorText(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setLinkBusy(false);
+    }
+  }
   const [appleOk, setAppleOk] = useState(false);
   useEffect(() => {
     if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => setAppleOk(false));
@@ -94,10 +126,11 @@ export default function SignIn() {
     setBusy(true);
     setNote(null);
     setNoteDetail(null);
+    setCanResend(false);
     try {
       const creds = { email: email.trim().toLowerCase(), password };
       if (mode === 'signup') {
-        const { data, error } = await sb.auth.signUp({ ...creds, options: { emailRedirectTo: 'drinkpicks://sign-in' } });
+        const { data, error } = await sb.auth.signUp({ ...creds, options: { emailRedirectTo: AUTH_REDIRECT } });
         if (error) throw error;
         if (!data.session) {
           setNoteAt('email');
@@ -115,7 +148,9 @@ export default function SignIn() {
     } catch (e) {
       warnHaptic();
       setNoteAt('email');
-      setNote(authErrorText(e instanceof Error ? e.message : String(e)));
+      const m = e instanceof Error ? e.message : String(e);
+      setCanResend(m.toLowerCase().includes('email not confirmed'));
+      setNote(authErrorText(m));
     } finally {
       setBusy(false);
     }
@@ -184,10 +219,16 @@ export default function SignIn() {
         textContentType={mode === 'signin' ? 'password' : 'newPassword'}
         onSubmitEditing={submit}
       />
+      {mode === 'signin' ? (
+        <View style={styles.links}>
+          <Button kind="ghost" small label="Forgot password?" onPress={() => emailLink('reset')} loading={linkBusy && !canResend} accessibilityHint="Emails you a link to choose a new password" />
+          {canResend ? <Button kind="ghost" small label="Send the confirm link again" onPress={() => emailLink('confirm')} loading={linkBusy} /> : null}
+        </View>
+      ) : null}
       {note && noteAt === 'email' ? noteBox : null}
       <Text variant="caption">By continuing you agree to the Terms, which ban abuse, hate and harassment. See Settings for the Terms and Privacy Policy.</Text>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, center: { textAlign: 'center' }, note: { gap: 4 } });
+const styles = StyleSheet.create({ head: { gap: 6 }, apple: { height: 52, width: '100%' }, center: { textAlign: 'center' }, note: { gap: 4 }, links: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignSelf: 'flex-start' } });
