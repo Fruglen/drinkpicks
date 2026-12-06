@@ -7,8 +7,7 @@ import { Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
-import { OFF_ATTRIBUTION } from '@/lib/barcode';
-import { LIBRARY_ATTRIBUTION } from '@/lib/drink-library';
+import { WORLD_ATTRIBUTION } from '@/lib/world-drinks';
 import { useStore } from '@/state/store';
 
 function Action({ icon, title, body, onPress, hint }: { icon: IconName; title: string; body: string; onPress: () => void; hint: string }) {
@@ -59,7 +58,7 @@ export default function ScanTab() {
         <Text variant="h3">Tip</Text>
         <Text variant="secondary">Fill the frame with the front label in good light. Your photo stays on your phone and becomes the bottle&apos;s picture. If we can&apos;t find the bottle, type the name instead.</Text>
       </Card>
-      <Text variant="caption" style={styles.center}>{OFF_ATTRIBUTION} {LIBRARY_ATTRIBUTION}</Text>
+      <Text variant="caption" style={styles.center}>{WORLD_ATTRIBUTION}</Text>
     </Screen>
   );
 }

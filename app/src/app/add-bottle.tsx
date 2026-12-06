@@ -22,7 +22,8 @@ import { BottlePhotoScanner, forgetTempPhoto, pickLabelPhoto, type LabelShot } f
 import { keepBottlePhoto } from '@/lib/bottle-photos';
 import { lookupBarcode, OFF_ATTRIBUTION, teachBarcode } from '@/lib/barcode';
 import { libraryBottles, LIBRARY_ATTRIBUTION, searchLibrary } from '@/lib/drink-library';
-import { matchLabel, normalize, type LabelCandidate } from '@/lib/label-match';
+import { matchLabel, normalize, searchWords, type LabelCandidate } from '@/lib/label-match';
+import { loadWorldDrinks, onWorldDrinksReady, sameBottleKey, searchWorld, WORLD_ATTRIBUTION, worldByBarcode, worldCandidates, worldDrinksReady } from '@/lib/world-drinks';
 import { supabase } from '@/lib/supabase';
 import { bottleAddedFeel, warnHaptic } from '@/lib/feel';
 import { BUCKET_LEVEL, isCountKind, levelOf, PACK_SIZES, type Bucket } from '@/lib/levels';
@@ -32,7 +33,7 @@ import { useQuery } from '@/state/useQuery';
 import { track } from '@/lib/analytics';
 
 type Picked = { name: string; category: string; catalogId: string | null; image: string | null };
-/** One row in the list that appears while you type: our catalog first, then the drinks library, then our online drinks table. */
+/** One row in the list that appears while you type: our catalog first, then the bottle library, the world drinks library, then our online drinks table. */
 type Suggestion = Picked & { key: string; sizeMl: number | null };
 
 /** Bottles in our online drinks table (mostly beer, wine and imports) whose name has the typed words. */
@@ -108,6 +109,14 @@ export default function AddBottle() {
 
   const results = useQuery((db) => (query.trim().length >= 1 ? repo.searchCatalog(db, query, 6) : Promise.resolve([] as CatalogBottle[])), [query]);
   const [online, setOnline] = useState<{ q: string; rows: Suggestion[] }>({ q: '', rows: [] });
+  // The world drinks library loads in the background the first time this screen opens.
+  const [worldReady, setWorldReady] = useState(worldDrinksReady());
+  useEffect(() => {
+    if (worldReady) return;
+    const stop = onWorldDrinksReady(() => setWorldReady(true));
+    loadWorldDrinks().then((ok) => ok && setWorldReady(true));
+    return stop;
+  }, [worldReady]);
   useEffect(() => {
     const q = query.trim();
     if (q.length < 3 || picked) return;
@@ -127,17 +136,21 @@ export default function AddBottle() {
     if (!q) return [] as Suggestion[];
     const seen = new Set<string>();
     const out: Suggestion[] = [];
+    // "Tito's", "Titos Vodka" and "Tito's Handmade Vodka" are one bottle: show it once.
     const push = (s: Suggestion) => {
-      const k = normalize(s.name);
+      const k = sameBottleKey(s.name);
       if (!k || seen.has(k)) return;
       seen.add(k);
       out.push(s);
     };
     for (const r of results ?? []) push({ key: r.id, name: r.name, category: r.category, catalogId: r.id, image: r.image, sizeMl: r.defaultSizeMl });
     for (const b of searchLibrary(q, 10)) push({ key: `lib-${b.name}`, name: b.name, category: b.category, catalogId: null, image: null, sizeMl: b.sizeMl });
+    for (const w of searchWorld(q, 10)) push({ key: `world-${w.name}`, name: w.name, category: w.category, catalogId: null, image: w.imageUrl, sizeMl: w.sizeMl });
     if (online.q === q) for (const r of online.rows) push(r);
-    return out.slice(0, 10);
-  }, [query, results, online]);
+    return out.slice(0, 12);
+    // worldReady: search again once the world library has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, results, online, worldReady]);
   const exact = suggestions.some((r) => normalize(r.name) === normalize(query));
 
   const setPicked = (p: Picked | null) => {
@@ -180,7 +193,10 @@ export default function AddBottle() {
     const catalog = (await repo.searchCatalog(db, '', 500)).map((c) => ({ name: c.name, brand: c.brand, category: c.category, sizeMl: c.defaultSizeMl, image: c.image, catalogId: c.id }));
     // Our catalog (with photos) plus the drinks library, so flavors and less common bottles are found too.
     const library = libraryBottles().map((b) => ({ name: b.name, brand: b.brand, category: b.category, sizeMl: b.sizeMl, image: null, catalogId: null }));
-    const m = await matchLabel(lines, [...catalog, ...library]);
+    // The world library: only drinks that share a word with the label, so the match stays fast.
+    await loadWorldDrinks();
+    const world = worldCandidates(searchWords(lines, 8)).map((w) => ({ name: w.name, brand: w.brand, category: w.category, sizeMl: w.sizeMl, image: w.imageUrl, catalogId: null }));
+    const m = await matchLabel(lines, [...catalog, ...library, ...world]);
     setLooking(false);
     track('bottle_scanned', { found: m.candidates.length > 0, from: 'photo' });
     const [top, next] = m.candidates;
@@ -212,7 +228,14 @@ export default function AddBottle() {
     setCandidates([]);
     const db = useStore.getState().db!;
     const local = await repo.catalogByBarcode(db, code);
-    const hit = local ? { name: local.name, category: local.category, sizeMl: local.defaultSizeMl, catalogId: local.id, image: local.image } : await lookupBarcode(code).then((h) => (h ? { ...h, catalogId: null, image: h.imageUrl ?? null } : null));
+    // Then the world drinks library on the phone (works offline), then the network.
+    await loadWorldDrinks();
+    const world = local ? null : worldByBarcode(code);
+    const hit = local
+      ? { name: local.name, category: local.category, sizeMl: local.defaultSizeMl, catalogId: local.id, image: local.image }
+      : world
+        ? { name: world.name, category: world.category, sizeMl: world.sizeMl, catalogId: null, image: world.imageUrl, from: 'world' as const }
+        : await lookupBarcode(code).then((h) => (h ? { ...h, catalogId: null, image: h.imageUrl ?? null } : null));
     setLooking(false);
     track('bottle_scanned', { found: !!hit, from: local ? 'catalog' : hit && 'from' in hit && hit.from ? hit.from : 'none' });
     if (!hit) {
@@ -320,7 +343,7 @@ export default function AddBottle() {
           {query.trim().length >= 2 && !exact ? (
             <ResultRow name={`Add “${query.trim()}”`} kind="Type it in yourself" onPress={() => setPicked({ name: query.trim(), category, catalogId: null, image: null })} manual />
           ) : null}
-          {suggestions.some((r) => r.key.startsWith('lib-')) ? <Text variant="caption">{LIBRARY_ATTRIBUTION}</Text> : null}
+          {suggestions.some((r) => r.key.startsWith('world-')) ? <Text variant="caption">{WORLD_ATTRIBUTION}</Text> : suggestions.some((r) => r.key.startsWith('lib-')) ? <Text variant="caption">{LIBRARY_ATTRIBUTION}</Text> : null}
         </View>
       ) : null}
 
