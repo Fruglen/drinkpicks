@@ -125,7 +125,7 @@ for (const f of fs.readdirSync(path.join(here, 'pages'))) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, html);
 }
-for (const f of ['robots.txt', 'sitemap.xml', 'vercel.json']) {
+for (const f of ['robots.txt', 'sitemap.xml']) {
   if (fs.existsSync(path.join(here, f))) fs.copyFileSync(path.join(here, f), path.join(out, f));
 }
 console.log('built', out);
