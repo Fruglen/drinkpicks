@@ -1,0 +1,458 @@
+<!-- {"title":"Drinkpicks: your home bar in 3D, party drinks planned, restock in a tap","desc":"Drinkpicks puts every bottle you own on a lit 3D back bar, plans the drinks for your party with invites guests answer from any browser, and hands your restock list to a local store. Coming soon to iPhone and Android.","url":"/","bodyClass":"home","scripts":["/assets/js/main.js","/assets/js/hero3d.js"],"extra":"<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"MobileApplication\",\"name\":\"Drinkpicks\",\"applicationCategory\":\"LifestyleApplication\",\"operatingSystem\":\"iOS, Android\",\"description\":\"Home bar tracker and party drink planner.\",\"offers\":{\"@type\":\"Offer\",\"price\":\"0\",\"priceCurrency\":\"USD\"}}</script>"} -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-bg"></div>
+  <div class="hero-canvas" id="hero-canvas">
+    <img class="fallback" src="/assets/img/shelf-hero.webp" width="1170" height="780" alt="A home bar shelf lit warm from below, lined with bottles" fetchpriority="high">
+  </div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <div class="badge-21 reveal"><b>21+</b> Home bar &amp; party drink planner</div>
+      <h1 class="display split" id="hero-title" data-split>Your bar, <span class="gold">beautifully kept.</span></h1>
+      <p class="lede reveal" style="--d:.5s">Every bottle you own on a lit 3D back bar. The drinks for your next party, planned. Your restock list, handed to a local store in a tap.</p>
+      <div class="btn-row reveal" style="--d:.65s">
+        <button class="store" type="button" data-soon>{{ico:phone}}<div><small>Coming soon</small><span>App Store</span></div></button>
+        <button class="store" type="button" data-soon>{{ico:play}}<div><small>Coming soon</small><span>Google Play</span></div></button>
+      </div>
+      <div class="btn-row reveal" style="--d:.8s">
+        <a class="btn btn-brass btn-sm" href="#pillars">See what it does {{ico:arrow}}</a>
+      </div>
+    </div>
+  </div>
+  <div class="hero-foot">
+    <div class="wrap">
+      <a class="scroll-cue" href="#pillars"><i></i>Scroll</a>
+      <span>Move your cursor to turn the bar</span>
+    </div>
+  </div>
+</section>
+
+<section class="stats" aria-label="Drinkpicks in numbers">
+  <div class="wrap">
+    <div class="stat"><b data-count="63600" data-suffix="+">63,600+</b><span>drinks in the library, even offline</span></div>
+    <div class="stat"><b data-count="40000" data-suffix="+">40,000+</b><span>barcodes it recognizes</span></div>
+    <div class="stat"><b data-count="7">7</b><span>party themes to start from</span></div>
+    <div class="stat"><b data-count="0">0</b><span>apps your guests need</span></div>
+  </div>
+</section>
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Bourbon</span><span>Mezcal</span><span>Champagne</span><span>Rye</span><span>Amaro</span><span>Gin</span><span>Pinot Noir</span><span>Tequila</span><span>Vermouth</span><span>Single malt</span><span>Rum</span><span>Cognac</span><span>Sake</span><span>Bitters</span>
+    <span>Bourbon</span><span>Mezcal</span><span>Champagne</span><span>Rye</span><span>Amaro</span><span>Gin</span><span>Pinot Noir</span><span>Tequila</span><span>Vermouth</span><span>Single malt</span><span>Rum</span><span>Cognac</span><span>Sake</span><span>Bitters</span>
+  </div>
+</div>
+
+<section class="section" id="pillars" aria-labelledby="pillars-title">
+  <div class="wrap">
+    <div class="section-head center">
+      <p class="overline reveal">One app, three jobs</p>
+      <h2 class="h-section split" id="pillars-title" data-split>Know your bar. Throw the party. <span class="gold">Restock in a tap.</span></h2>
+    </div>
+    <div class="pillars">
+      <a class="pillar-card reveal-3d" href="#bar" data-tilt style="--d:0s">
+        <span class="num" aria-hidden="true">01</span>
+        <span class="ico">{{ico:bottle}}</span>
+        <h3>Your bar</h3>
+        <p>Snap a label or scan a barcode, and the bottle lands on your 3D back bar with how much is left.</p>
+        <span class="go">Explore your bar {{ico:arrow}}</span>
+      </a>
+      <a class="pillar-card reveal-3d" href="#parties" data-tilt style="--d:.12s">
+        <span class="num" aria-hidden="true">02</span>
+        <span class="ico">{{ico:cheers}}</span>
+        <h3>Parties &amp; invites</h3>
+        <p>Plan the drinks for your guest count, send invites anyone can answer, and let guests claim a bottle to bring.</p>
+        <span class="go">Plan a party {{ico:arrow}}</span>
+      </a>
+      <a class="pillar-card reveal-3d" href="#restock" data-tilt style="--d:.24s">
+        <span class="num" aria-hidden="true">03</span>
+        <span class="ico">{{ico:bag}}</span>
+        <h3>Restock</h3>
+        <p>Low and empty bottles become a shopping list you hand to a local store for pickup or delivery.</p>
+        <span class="go">See restock {{ico:arrow}}</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Pillar 1 -->
+<section class="pillar" id="bar" aria-labelledby="bar-title" style="--gx:20%">
+  <div class="wrap pillar-grid">
+    <div class="stage reveal" data-stage>
+      <div class="stage-glow"></div>
+      <div class="phone" data-phone>
+        <div class="island"></div>
+        <div class="screen">
+          <img class="on" src="/assets/img/s-bar3d.webp" width="600" height="1304" alt="3D back bar screen" loading="lazy">
+          <img src="/assets/img/s-bar.webp" width="600" height="1304" alt="Bar list screen" loading="lazy">
+          <img src="/assets/img/s-add.webp" width="600" height="1304" alt="Add a bottle screen" loading="lazy">
+        </div>
+        <div class="phone-tag t1"><small>Snap a label</small>Added in seconds</div>
+        <div class="phone-tag t2"><small>Level</small>Half left, 2 bottles</div>
+        <div class="phone-tag t3"><small>Top shelf</small>Priciest bottles up high</div>
+      </div>
+      <div class="screen-dots" role="group" aria-label="Choose a screen"></div>
+    </div>
+    <div>
+      <div class="pillar-head">
+        <p class="overline reveal">01 · Your bar</p>
+        <h2 class="h-section split" id="bar-title" data-split>Every bottle, <span class="gold">on display.</span></h2>
+        <p class="lede reveal">Drinkpicks turns what's in your cabinet into a glowing back bar you can actually browse. You always know what you have, how much is left, and what you can pour tonight.</p>
+      </div>
+      <div class="features">
+        <button class="feature wide reveal" type="button" data-feature data-shot="s-bar3d">
+          <span class="chip">Signature</span>
+          <span class="fi">{{ico:layers}}</span>
+          <h3 class="h-card">A 3D back bar</h3>
+          <p>Real bottle shapes in glass, the liquid sitting at its true level, on lit walnut and brass shelves. The priciest kinds take the top shelf.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Bottles drawn by kind: wine, whiskey, gin, tequila, champagne and more</li><li>Liquid shows how much is really left</li><li>Doubles show as ×2 or ×3 instead of crowding the shelf</li><li>Prefer rows? Tap "Show as a list" any time</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-add">
+          <span class="fi">{{ico:camera}}</span>
+          <h3 class="h-card">Snap or scan to add</h3>
+          <p>Take a photo of the label, or scan the barcode. The phone reads it on the spot.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Label photos are read on your phone</li><li>Barcode scan matches over 40,000 products</li><li>Or search by name and pick from the list</li><li>Edit anything before you save</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-add" style="--d:.08s">
+          <span class="fi">{{ico:book}}</span>
+          <h3 class="h-card">63,600+ drink library</h3>
+          <p>Spirits, wine, beer and more, built into the app so search works even with no signal.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Over 63,600 drinks ready to pick from</li><li>Works offline, in the cellar or the store</li><li>Kind and details filled in for you</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-bar">
+          <span class="fi">{{ico:level}}</span>
+          <h3 class="h-card">How much is left</h3>
+          <p>Full, Half, Low or Empty with one tap, or slide to the exact level.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>One-tap levels or a fine slider</li><li>Low and empty bottles flow into your restock list</li><li>Opened wine and other short-lived bottles go on a "Use soon" list</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-bar" style="--d:.08s">
+          <span class="fi">{{ico:store}}</span>
+          <h3 class="h-card">Shelves, mixers &amp; garnish</h3>
+          <p>Sort bottles by where they live: bar cart, kitchen, fridge. Track mixers and garnish too.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Name your own shelves</li><li>Mixers and garnish sit beside the bottles</li><li>See each shelf on its own or the whole bar at once</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-bar">
+          <span class="fi">{{ico:cocktail}}</span>
+          <h3 class="h-card">What can I make?</h3>
+          <p>Cocktails you can pour right now from what's on your shelves, plus smart swaps.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Drinks matched to the bottles you own</li><li>Swap finder when you're missing one bottle</li><li>Drinks without alcohol for everyone at the table</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-recap" style="--d:.08s">
+          <span class="fi">{{ico:trophy}}</span>
+          <h3 class="h-card">Stats, badges &amp; recap</h3>
+          <p>See your bar by the numbers, earn badges, and get a recap every month.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Your bar stats at a glance</li><li>Badges as your collection grows</li><li>A monthly recap card you can share</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-bar">
+          <span class="fi">{{ico:star}}</span>
+          <h3 class="h-card">Ratings, notes &amp; pairings</h3>
+          <p>Rate what you pour, keep tasting notes, and see food that goes well with each bottle.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Star ratings and your own notes</li><li>"Goes well with" food ideas</li><li>Share a good-looking bottle card</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-bar" style="--d:.08s">
+          <span class="fi">{{ico:heart}}</span>
+          <h3 class="h-card">Wishlist &amp; tried</h3>
+          <p>Keep a list of bottles you want and share it. Log the ones you've tried out.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>A wishlist friends and family can see</li><li>A "Tried" log for bottles you tasted elsewhere</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-bar">
+          <span class="fi">{{ico:users}}</span>
+          <h3 class="h-card">Household bar</h3>
+          <p>Share one bar with up to 8 people at home, so nobody buys the same bottle twice.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Up to 8 people on one bar</li><li>Everyone sees the same bottles and levels</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-bar" style="--d:.08s">
+          <span class="fi">{{ico:lock}}</span>
+          <h3 class="h-card">Private by design</h3>
+          <p>Your bar is encrypted on your phone. Lock the app with your face or fingerprint.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Encrypted on your phone</li><li>Face or fingerprint lock</li><li>Optional cloud backup when you sign in</li><li>See and sign out of your signed-in devices</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-bar">
+          <span class="fi">{{ico:mic}}</span>
+          <h3 class="h-card">Siri &amp; reminders</h3>
+          <p>Ask Siri what's in your bar on iPhone, and get a gentle weekend bar check.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Siri and Shortcuts on iPhone (iOS 18 and later)</li><li>An optional weekend reminder to check your bar</li></ul></div>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-label="The 3D back bar">
+  <div class="wrap">
+    <div class="showcase reveal-3d" data-tilt data-tilt-max="5">
+      <img src="/assets/img/shelf-hero.webp" width="1170" height="780" alt="A home bar shelf lit warm from below: cognac, scotch, tequila, champagne and more" loading="lazy">
+    </div>
+    <div class="shelf" style="margin-top:-6px"></div>
+  </div>
+</section>
+
+<!-- Pillar 2 -->
+<section class="pillar flip" id="parties" aria-labelledby="parties-title" style="--gx:80%">
+  <div class="wrap pillar-grid">
+    <div>
+      <div class="pillar-head">
+        <p class="overline reveal">02 · Parties &amp; invites</p>
+        <h2 class="h-section split" id="parties-title" data-split>The host's <span class="gold">secret weapon.</span></h2>
+        <p class="lede reveal">Plan the drinks for your guest count, send a beautiful invite anyone can answer from a browser, and let guests claim what they'll bring. Then relive it with a recap.</p>
+      </div>
+      <div class="features">
+        <button class="feature wide reveal" type="button" data-feature data-shot="s-party">
+          <span class="chip">No app needed</span>
+          <span class="fi">{{ico:mail}}</span>
+          <h3 class="h-card">Invites guests answer anywhere</h3>
+          <p>Send a link with a cover photo. Guests tap Going, Maybe or Can't from any phone browser, and add plus-ones.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Cover photo, time, place and a note</li><li>Going, Maybe or Can't, plus-ones and a message</li><li>Guests don't need to download anything</li><li>See who's coming at a glance</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-parties">
+          <span class="fi">{{ico:glass}}</span>
+          <h3 class="h-card">Drinks planned for you</h3>
+          <p>Tell it how many guests, and it sizes the drinks. Start from one of 7 party themes.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Amounts scaled to your guest count</li><li>7 themes to start from</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-party" style="--d:.08s">
+          <span class="fi">{{ico:gift}}</span>
+          <h3 class="h-card">Drink registry</h3>
+          <p>List the bottles you'd love. Guests claim one to bring, so nothing doubles up.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>A list guests can see on the invite</li><li>"I'll bring it" claims, so no doubles</li><li>Guests can suggest bottles too</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-party">
+          <span class="fi">{{ico:vote}}</span>
+          <h3 class="h-card">Picks, votes &amp; polls</h3>
+          <p>Guests pick and vote on drinks, vote on an activity, or answer a quick poll.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Guest drink picks and votes</li><li>Activity vote and quick polls</li><li>Suggestions straight to the host</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-party" style="--d:.08s">
+          <span class="fi">{{ico:pin}}</span>
+          <h3 class="h-card">Address kept private</h3>
+          <p>The address only shows after a guest answers. Hosts can report, hide or block anyone.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Address appears after Going or Maybe</li><li>Report, hide and block tools</li><li>Invite links stop working 30 days after the party</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-party">
+          <span class="fi">{{ico:wallet}}</span>
+          <h3 class="h-card">Chip in for extras</h3>
+          <p>Guests can chip in for food, ice, mixers, cups or the venue with Venmo, Cash App or Zelle.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Your own Venmo, Cash App or Zelle handle</li><li>For extras only, never for alcohol</li><li>Money goes straight to you; Drinkpicks never touches it</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-party" style="--d:.08s">
+          <span class="fi">{{ico:music}}</span>
+          <h3 class="h-card">Playlist &amp; shared album</h3>
+          <p>Add an Apple Music playlist, and let guests drop photos into one shared album.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Apple Music playlist on the invite</li><li>A shared photo album for the night</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-parties">
+          <span class="fi">{{ico:calendar}}</span>
+          <h3 class="h-card">Reminders &amp; menu card</h3>
+          <p>Add to Calendar, reminders for guests, and a printable drinks menu for the bar.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Add to Calendar for every guest</li><li>Reminders before the party</li><li>A printable menu card</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-parties" style="--d:.08s">
+          <span class="fi">{{ico:car}}</span>
+          <h3 class="h-card">Get home safe</h3>
+          <p>One tap to Uber or Lyft at the end of the night, right from the invite.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Ride buttons for Uber and Lyft</li><li>Because the best parties end with everyone home</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-recap">
+          <span class="fi">{{ico:photo}}</span>
+          <h3 class="h-card">After the party</h3>
+          <p>Rate the drinks, get a recap card and photo wall, and send thank-you notes.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Rate what was poured</li><li>A recap card and photo wall</li><li>Thank-you notes to your guests</li></ul></div>
+        </button>
+        <button class="feature wide reveal" type="button" data-feature data-shot="s-parties">
+          <span class="fi">{{ico:sparkle}}</span>
+          <h3 class="h-card">Crowd lists &amp; trending near you</h3>
+          <p>Save your regular crowd to invite again in seconds, and see what's trending with hosts near you.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Saved guest lists for your regular crowd</li><li>What's trending at parties near you</li></ul></div>
+        </button>
+      </div>
+    </div>
+    <div class="stage reveal" data-stage>
+      <div class="stage-glow"></div>
+      <div class="phone" data-phone style="--ry:14deg">
+        <div class="island"></div>
+        <div class="screen">
+          <img class="on" src="/assets/img/s-party.webp" width="600" height="1304" alt="Party invite screen" loading="lazy">
+          <img src="/assets/img/s-parties.webp" width="600" height="1304" alt="Parties screen" loading="lazy">
+          <img src="/assets/img/s-recap.webp" width="600" height="1304" alt="Party recap screen" loading="lazy">
+        </div>
+        <div class="phone-tag t1"><small>Going</small>14 guests, 3 plus-ones</div>
+        <div class="phone-tag t2"><small>Registry</small>Maya is bringing the rosé</div>
+        <div class="phone-tag t3"><small>After</small>Recap card ready</div>
+      </div>
+      <div class="screen-dots" role="group" aria-label="Choose a screen"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Pillar 3 -->
+<section class="pillar" id="restock" aria-labelledby="restock-title" style="--gx:25%">
+  <div class="wrap pillar-grid">
+    <div class="stage reveal" data-stage>
+      <div class="stage-glow"></div>
+      <div class="phone" data-phone>
+        <div class="island"></div>
+        <div class="screen">
+          <img class="on" src="/assets/img/s-restock.webp" width="600" height="1304" alt="Restock screen" loading="lazy">
+        </div>
+        <div class="phone-tag t1"><small>Low</small>Gin, 1 left</div>
+        <div class="phone-tag t2"><small>Hand off</small>Send the list to a store</div>
+      </div>
+    </div>
+    <div>
+      <div class="pillar-head">
+        <p class="overline reveal">03 · Restock</p>
+        <h2 class="h-section split" id="restock-title" data-split>Running low? <span class="gold">Sorted.</span></h2>
+        <p class="lede reveal">When a bottle runs low, it moves to your restock list on its own. Hand the list to a local store you already use, and pick it up or have it delivered.</p>
+      </div>
+      <div class="features">
+        <button class="feature wide reveal" type="button" data-feature data-shot="s-restock">
+          <span class="chip sage">Automatic</span>
+          <span class="fi">{{ico:list}}</span>
+          <h3 class="h-card">A restock list that builds itself</h3>
+          <p>Low and empty bottles land on the list. Add anything else by hand.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Fills from your Low and Empty bottles</li><li>Add anything else by hand</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-restock">
+          <span class="fi">{{ico:store}}</span>
+          <h3 class="h-card">Hand it to a store</h3>
+          <p>Send your list to Instacart, Uber Eats, DoorDash, Total Wine or Spec's, where available.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>Opens your list in the store's own app or site</li><li>Choices depend on what's available where you live</li><li>Drinkpicks isn't affiliated with these stores</li></ul></div>
+        </button>
+        <button class="feature reveal" type="button" data-feature data-shot="s-restock" style="--d:.08s">
+          <span class="fi">{{ico:truck}}</span>
+          <h3 class="h-card">Pickup or delivery</h3>
+          <p>Choose pickup or delivery where the store offers it. You order and pay the store directly.</p>
+          <span class="more">Details {{ico:plus}}</span>
+          <div class="detail" hidden><ul><li>You check out with the store, not with us</li><li>The store checks ID at pickup or delivery</li><li>Prices and stock come from the store</li></ul></div>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="section-head center">
+      <p class="overline reveal">How buying works</p>
+      <h2 class="h-section split" id="how-title" data-split>We plan. <span class="gold">The store sells.</span></h2>
+      <p class="lede reveal center">Drinkpicks never sells, prices or delivers alcohol. It helps you decide what to get, then steps aside.</p>
+    </div>
+    <div class="trust">
+      <div class="step reveal"><h3 class="h-card">Your list</h3><p>Drinkpicks builds a list from your low bottles and party plans.</p></div>
+      <div class="step reveal" style="--d:.1s"><h3 class="h-card">Your store</h3><p>You pick a local store's app or site and send the list there.</p></div>
+      <div class="step reveal" style="--d:.2s"><h3 class="h-card">Their checkout</h3><p>You order and pay the store directly. The store checks your ID.</p></div>
+    </div>
+    <div class="notice reveal">{{ico:id}}<span>Drinkpicks is for adults 21 and over. The app asks for your birth date before you start, and every alcohol purchase happens with a licensed store under its own rules.</span></div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="priv-title" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="overline reveal">Privacy</p>
+      <h2 class="h-section split" id="priv-title" data-split>Your bar is <span class="gold">your business.</span></h2>
+    </div>
+    <div class="privacy-grid">
+      <div class="priv reveal">{{ico:lock}}<h3 class="h-card">Encrypted on your phone</h3><p>Your bar lives on your phone, encrypted, with an optional face or fingerprint lock.</p></div>
+      <div class="priv reveal" style="--d:.08s">{{ico:eye-off}}<h3 class="h-card">No tracking, no ads</h3><p>We don't sell your data or track you across other apps and sites.</p></div>
+      <div class="priv reveal" style="--d:.16s">{{ico:trash}}<h3 class="h-card">Delete any time</h3><p>Delete your account in Settings, or <a href="/delete-account">from the web</a>. Your data goes with it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq" aria-labelledby="faq-title" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head center">
+      <p class="overline reveal">Questions</p>
+      <h2 class="h-section split" id="faq-title" data-split>Good to know</h2>
+    </div>
+    <div class="faq reveal">
+      <details><summary>When can I get Drinkpicks?<i>{{ico:plus}}</i></summary><div class="ans"><p>Soon. Drinkpicks launches on the App Store and Google Play at the same time. It's free to download.</p></div></details>
+      <details><summary>Does Drinkpicks sell alcohol?<i>{{ico:plus}}</i></summary><div class="ans"><p>No. Drinkpicks never sells, prices or delivers alcohol. It hands your list to a store you choose, and you order and pay that store directly. The store checks ID.</p></div></details>
+      <details><summary>Do my guests need the app?<i>{{ico:plus}}</i></summary><div class="ans"><p>No. Guests open your invite link in any phone browser to answer, claim a bottle, vote and add photos.</p></div></details>
+      <details><summary>Does it work offline?<i>{{ico:plus}}</i></summary><div class="ans"><p>Yes. Your bar and the 63,600+ drink library are on your phone, so you can browse and add bottles with no signal. Invites and store hand-offs need a connection.</p></div></details>
+      <details><summary>Can my partner or roommates share my bar?<i>{{ico:plus}}</i></summary><div class="ans"><p>Yes. A household bar can have up to 8 people, all seeing the same bottles and levels.</p></div></details>
+      <details><summary>Who can use Drinkpicks?<i>{{ico:plus}}</i></summary><div class="ans"><p>Adults 21 and over. The app asks for your birth date before you start.</p></div></details>
+      <details><summary>How do I delete my account?<i>{{ico:plus}}</i></summary><div class="ans"><p>In the app, open Settings and tap Delete my account. You can also <a href="/delete-account">ask from the web</a>.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="cta-title">
+  <div class="wrap">
+    <div class="cta reveal-3d">
+      <div class="bg"></div>
+      <p class="overline">Coming soon</p>
+      <h2 class="h-section split" id="cta-title" data-split>Pour something <span class="gold">worth sharing.</span></h2>
+      <p class="lede">Drinkpicks arrives on iPhone and Android together. Free to download.</p>
+      <div class="btn-row">
+        <button class="store" type="button" data-soon>{{ico:phone}}<div><small>Coming soon</small><span>App Store</span></div></button>
+        <button class="store" type="button" data-soon>{{ico:play}}<div><small>Coming soon</small><span>Google Play</span></div></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<dialog class="modal-wrap" id="feature-modal" aria-labelledby="fm-title">
+  <div class="modal">
+    <button class="x" type="button" data-close aria-label="Close">{{ico:x}}</button>
+    <div class="shot"><div class="phone"><div class="island"></div><div class="screen"><img class="on" id="fm-img" src="/assets/img/s-bar.webp" width="600" height="1304" alt=""></div></div></div>
+    <div class="body">
+      <p class="overline" id="fm-over">Your bar</p>
+      <h2 id="fm-title">Feature</h2>
+      <p id="fm-desc"></p>
+      <ul class="ticks" id="fm-list"></ul>
+      <div class="modal-nav">
+        <button class="btn btn-brass btn-sm" type="button" data-step="-1">Previous</button>
+        <button class="btn btn-sm" type="button" data-step="1">Next {{ico:arrow}}</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="age-wrap" id="age-gate" aria-labelledby="age-title">
+  <div class="age">
+    <img src="/assets/img/icon-180.png" width="76" height="76" alt="">
+    <div class="ask">
+      <h2 id="age-title">Welcome to Drinkpicks</h2>
+      <p>This site is about alcohol. Please enter your birth date to confirm you're 21 or older.</p>
+      <form id="age-form" novalidate>
+        <div class="dob">
+          <label>Month<input inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="MM" name="m" autocomplete="bday-month" required></label>
+          <label>Day<input inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="DD" name="d" autocomplete="bday-day" required></label>
+          <label>Year<input inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" name="y" autocomplete="bday-year" required></label>
+        </div>
+        <p class="err" id="age-err" aria-live="polite"></p>
+        <button class="btn" type="submit">Enter</button>
+      </form>
+      <p class="fine">Your birth date stays in this browser and isn't sent to us. See our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+    </div>
+    <div class="no">
+      <h2>Sorry, not yet</h2>
+      <p>Drinkpicks is only for adults 21 and over. Come back when you're 21.</p>
+    </div>
+  </div>
+</dialog>
