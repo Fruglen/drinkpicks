@@ -7,7 +7,6 @@ import {
   PointLight, SpotLight, AmbientLight, AdditiveBlending, DoubleSide, BufferGeometry, Float32BufferAttribute,
   Points, PointsMaterial, MathUtils, RepeatWrapping,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const host = document.getElementById('hero-canvas');
 const hero = host && host.closest('.hero');
@@ -23,7 +22,7 @@ if (host && webglOK()) {
 async function start() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const narrow = matchMedia('(max-width: 900px)');
-  const lite = narrow.matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  const lite = /[?&]lite/.test(location.search) || narrow.matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
 
   try { await Promise.race([document.fonts.load('60px "DM Serif Display"'), new Promise((r) => setTimeout(r, 1200))]); } catch (_) {}
 
@@ -31,7 +30,7 @@ async function start() {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, lite ? 1.25 : 1.75));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.98;
   renderer.localClippingEnabled = true;
   renderer.setClearColor(0x140d0f, 1);
   host.prepend(renderer.domElement);
@@ -39,21 +38,26 @@ async function start() {
 
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  // A dark studio with a few warm strip lights: long, clean highlights on the glass instead of a milky wash.
+  const studio = new Scene();
+  studio.background = new Color(0x0c0708);
+  const stripLight = (w, h, color, k, x, y, z) => {
+    const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(k), side: DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
+  };
+  stripLight(0.7, 8, 0xffe3c4, 5, -4.2, 0.5, 3.2);
+  stripLight(0.45, 8, 0xffd7a8, 3.5, 4.4, 0.5, 2.6);
+  stripLight(5, 2.2, 0xfff1e0, 2.2, 0, 6, 1.5);
+  stripLight(10, 6, 0x6b1a26, 0.9, 0, 0, -6);
+  scene.environment = pmrem.fromScene(studio, 0.02).texture;
+  scene.environmentIntensity = 1;
 
   const camera = new PerspectiveCamera(30, 1, 0.1, 100);
   camera.position.set(0, 1.75, 11);
 
   /* ---- Back wall with the app's oxblood wall light ---- */
-  const wallTex = canvasTex(1024, 1024, (g, w, h) => {
+  const wallTex = canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#140D0F'; g.fillRect(0, 0, w, h);
-    let rg = g.createRadialGradient(w * 0.5, h * 0.52, 0, w * 0.5, h * 0.52, w * 0.42);
-    rg.addColorStop(0, 'rgba(150,44,58,0.62)'); rg.addColorStop(0.5, 'rgba(107,26,38,0.28)'); rg.addColorStop(1, 'rgba(20,13,15,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, w, h);
-    rg = g.createRadialGradient(w * 0.5, h * 0.3, 0, w * 0.5, h * 0.3, w * 0.25);
-    rg.addColorStop(0, 'rgba(226,205,164,0.10)'); rg.addColorStop(1, 'rgba(226,205,164,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, w, h);
   });
   const wall = new Mesh(new PlaneGeometry(60, 34), new MeshBasicMaterial({ map: wallTex, toneMapped: false }));
   wall.position.set(0, 1.5, -3.2);
@@ -83,16 +87,17 @@ async function start() {
   });
   walnut.wrapS = RepeatWrapping;
   const shelfW = 8.4;
-  const shelf = new Mesh(new BoxGeometry(shelfW, 0.2, 1.5), new MeshStandardMaterial({ map: walnut, roughness: 0.42, metalness: 0.05, envMapIntensity: 0.6 }));
+  const shelf = new Mesh(new BoxGeometry(shelfW, 0.2, 1.5), new MeshStandardMaterial({ map: walnut, roughness: 0.5, metalness: 0.05, envMapIntensity: 0.3 }));
   shelf.position.set(0, -0.1, 0.1); bar.add(shelf);
   const brass = new MeshStandardMaterial({ color: 0xc5a26b, metalness: 1, roughness: 0.26, envMapIntensity: 1.2 });
   const edge = new Mesh(new BoxGeometry(shelfW + 0.02, 0.07, 0.05), brass); edge.position.set(0, 0, 0.86); bar.add(edge);
   const strip = new Mesh(new BoxGeometry(shelfW - 0.2, 0.03, 0.03), new MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false }));
   strip.position.set(0, -0.215, 0.78); bar.add(strip);
-  const glowTex = canvasTex(256, 64, (g, w, h) => {
+  const glowTex = canvasTex(256, 128, (g, w, h) => {
+    g.save(); g.scale(1, h / w * 2);
     const rg = g.createRadialGradient(w / 2, 0, 0, w / 2, 0, w / 2);
-    rg.addColorStop(0, 'rgba(255,210,150,0.55)'); rg.addColorStop(1, 'rgba(255,210,150,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    rg.addColorStop(0, 'rgba(255,200,130,0.42)'); rg.addColorStop(0.5, 'rgba(255,190,120,0.12)'); rg.addColorStop(1, 'rgba(255,190,120,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, w / 2); g.restore();
   });
   const glow = new Mesh(new PlaneGeometry(shelfW + 1, 1.6), new MeshBasicMaterial({ map: glowTex, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
   glow.position.set(0, -1.0, 0.9); bar.add(glow);
@@ -100,6 +105,19 @@ async function start() {
   const hiTex = canvasTex(256, 16, (g, w, h) => { const lg = g.createLinearGradient(0, 0, w, 0); lg.addColorStop(0, 'rgba(243,234,223,0)'); lg.addColorStop(0.5, 'rgba(243,234,223,0.22)'); lg.addColorStop(1, 'rgba(243,234,223,0)'); g.fillStyle = lg; g.fillRect(0, 0, w, h); });
   const hi = new Mesh(new PlaneGeometry(shelfW, 1.2), new MeshBasicMaterial({ map: hiTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.6 }));
   hi.rotation.x = -Math.PI / 2; hi.position.set(0, 0.002, 0.1); bar.add(hi);
+
+  // the app's oxblood wall light, kept tight behind the bottles
+  const haloTex = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#140D0F'; g.fillRect(0, 0, w, h);
+    let rg = g.createRadialGradient(w * 0.5, h * 0.55, 0, w * 0.5, h * 0.55, w * 0.5);
+    rg.addColorStop(0, 'rgba(140,42,54,0.70)'); rg.addColorStop(0.45, 'rgba(107,26,38,0.30)'); rg.addColorStop(1, 'rgba(20,13,15,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    rg = g.createRadialGradient(w * 0.5, h * 0.28, 0, w * 0.5, h * 0.28, w * 0.22);
+    rg.addColorStop(0, 'rgba(226,205,164,0.16)'); rg.addColorStop(1, 'rgba(226,205,164,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  });
+  const halo = new Mesh(new PlaneGeometry(13, 9), new MeshBasicMaterial({ map: haloTex, toneMapped: false }));
+  halo.position.set(0, 1.6, -2.4); bar.add(halo);
 
   /* ---- Bottles ---- */
   const KINDS = [
@@ -150,11 +168,11 @@ async function start() {
     const visH = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * dist;
     const visW = visH * camera.aspect;
     const wide = camera.aspect > 1.15;
-    const want = wide ? visW * 0.52 : visW * 0.94;
-    const s = Math.min(wide ? 1.05 : 0.95, want / (shelfW + 0.4));
+    const want = wide ? visW * 0.46 : visW * 0.84;
+    const s = Math.min(wide ? 1.2 : 0.95, want / (shelfW + 0.4));
     bar.scale.setScalar(s);
-    bar.userData.baseX = wide ? visW * 0.22 : 0;
-    bar.userData.baseY = wide ? -0.35 : -0.15 + (1 - s) * 0.6;
+    bar.userData.baseX = wide ? visW * 0.27 : 0;
+    bar.userData.baseY = wide ? 0.05 : 1.1;
     bar.position.set(bar.userData.baseX, bar.userData.baseY, 0);
     camera.lookAt(bar.userData.baseX * 0.35, 1.15, 0);
   }
@@ -163,7 +181,7 @@ async function start() {
 
   /* ---- Input ---- */
   const pointer = new Vector2(); const target = new Vector2();
-  addEventListener('pointermove', (e) => { target.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; target.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
   if (!narrow.matches && window.DeviceOrientationEvent) {
     // no permission prompts: only use orientation if the browser already provides it
   }
@@ -217,9 +235,14 @@ async function start() {
     const group = new Group();
     const pts = k.profile.map(([r, y]) => new Vector2(r, y));
     const glassGeo = new LatheGeometry(pts, liteMode ? 32 : 56);
-    const glassMat = liteMode
-      ? new MeshPhysicalMaterial({ color: k.glass, metalness: 0, roughness: 0.06, transparent: true, opacity: k.clear ? 0.22 : 0.42, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6, depthWrite: false })
-      : new MeshPhysicalMaterial({ color: k.glass, metalness: 0, roughness: 0.04, transmission: 1, thickness: 0.35, ior: 1.5, attenuationColor: new Color(k.glass), attenuationDistance: k.clear ? 6 : 0.9, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.5, specularIntensity: 1 });
+    // Glass: tinted bottles keep their colour; flint glass stays nearly invisible so the liquid reads.
+    // One look on every device (no transmission pass), so phones and desktops match.
+    const tinted = new Color(k.glass).getHSL({ h: 0, s: 0, l: 0 }).l < 0.35;
+    const glassMat = new MeshPhysicalMaterial({
+      color: tinted ? k.glass : 0x3b3335, metalness: 0, roughness: 0.05,
+      transparent: true, opacity: tinted ? 0.62 : (k.clear ? 0.18 : 0.22),
+      clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.3, specularIntensity: 1, depthWrite: false,
+    });
     const glass = new Mesh(glassGeo, glassMat);
     glass.renderOrder = 2;
     group.add(glass);

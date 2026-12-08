@@ -178,7 +178,8 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .hero-canvas canvas { width: 100% !important; height: 100% !important; }
 .hero-canvas .fallback { position: absolute; right: 4%; top: 50%; width: min(46vw, 560px); transform: translateY(-46%); border-radius: 24px; opacity: .9; -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(70% 70% at 50% 50%, #000 55%, transparent 100%); }
 .hero-canvas.live .fallback { display: none; }
-.hero-copy { max-width: 640px; position: relative; }
+.hero-copy { max-width: 600px; position: relative; }
+.hero-copy .lede { max-width: 520px; }
 .hero-copy .lede { margin: 26px 0 34px; }
 .hero-copy .btn-row + .btn-row { margin-top: 18px; }
 .hero-foot { position: absolute; left: 0; right: 0; bottom: 26px; }
