@@ -346,7 +346,7 @@
     $('reg-bar').setAttribute('aria-valuemax', '100');
     $('reg-count').textContent = r.covered + ' of ' + r.total + ' bottles covered';
     var home = r.items.reduce(function (n, i) { return n + Math.min(i.need, i.host_has); }, 0);
-    $('reg-hint').textContent = 'Claim a bottle, then buy it at Total Wine or Spec’s and bring it.' + (home ? ' ' + host + ' already has ' + home + ' at home.' : '');
+    $('reg-hint').textContent = 'Claim a bottle, then pick it up at a store near you and bring it.' + (home ? ' ' + host + ' already has ' + home + ' at home.' : '');
     var box = $('drinks');
     box.textContent = '';
     r.items.forEach(function (d) {
@@ -412,7 +412,7 @@
   function claim(d) {
     var host = data.invite.host_name || 'the host';
     $('claim-over').textContent = d.name;
-    $('claim-body').textContent = 'Claim your ' + d.name + ' in the free Drinkpicks app. It holds the bottle for you, and ' + host + ' sees it right away. Then buy it at Total Wine or Spec’s.';
+    $('claim-body').textContent = 'Claim your ' + d.name + ' in the free Drinkpicks app. It holds the bottle for you, and ' + host + ' sees it right away. Then pick it up at a store near you.';
     $('claim-get').href = 'https://apps.apple.com/app/apple-store/id' + APP_ID + '?ct=claim';
     $('claim-open').href = appLinkFor(d.id);
     // A fresh install can't read the link it came from, so keep it on the clipboard: the app offers to paste it.

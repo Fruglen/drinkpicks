@@ -143,7 +143,7 @@ export default function ShareParty() {
       {!profile?.termsAcceptedAt ? <Button small kind="ghost" label="Read the Terms" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} /> : null}
 
       {link ? <Button kind="danger" small label="Stop sharing" onPress={unshare} disabled={busy} /> : null}
-      <Text variant="caption" style={{ color: colors.dust }}>Drinkpicks never sells alcohol and nobody pays for drinks here.</Text>
+      <Text variant="caption" style={{ color: colors.dust }}>Drinkpicks does not sell drinks or alcohol, and nobody pays for drinks here.</Text>
     </Screen>
   );
 }

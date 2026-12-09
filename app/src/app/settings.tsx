@@ -382,7 +382,7 @@ export default function Settings() {
       <Sheet visible={info === 'privacy'} onClose={() => setInfo(null)} title="Privacy">
         <View style={styles.sheet}>
           <Text variant="body">Your bar stays on this phone. If you sign in, a backup copy is kept with your account so a new phone can get it back. Only you can read it, and Back up my bar turns it off. Share my bar on the Friends tab sends a list only when you tap it.</Text>
-          <Text variant="body">Drinkpicks never sells your data and never sells alcohol. You order and pay at the store you pick.</Text>
+          <Text variant="body">Drinkpicks never sells your data, and it does not sell drinks or alcohol. It helps you know what to get. You buy drinks yourself at a store near you.</Text>
           <Text variant="body">A party link or public crowd list shows the drink list and your first name. It never shows guest names, your bar or your address. Stop sharing at any time.</Text>
           <Text variant="body">If Share usage stats is on, the app counts which screens and features are used, under a random id that is not linked to your account. No names, emails, drink names or locations. Turn it off at any time on this screen.</Text>
           <Text variant="body">You can export your data or delete it at any time on this screen.</Text>

@@ -128,7 +128,7 @@ export default function Welcome() {
                 style={{ minHeight: 44 }}
                 accessibilityHint="Asks for your date of birth, then opens sign-in"
               />
-              <Text variant="captionSm" style={{ textAlign: 'center' }}>Please drink responsibly.</Text>
+              <Text variant="captionSm" style={{ textAlign: 'center' }}>Drinkpicks does not sell drinks or alcohol. Please drink responsibly.</Text>
             </>
           }>
           <View style={[styles.hero, { height: heroH + insets.top }]}>
