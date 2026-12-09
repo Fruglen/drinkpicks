@@ -8,7 +8,7 @@
 
 ## Scene photos in the app now (real photos)
 
-Cropped, resized and slightly darkened (brightness 0.92 for the bar, 0.82 or 0.78 for the party) so text stays readable
+Cropped, resized and slightly darkened (brightness 0.6 and saturation 0.82 for the bar (0.66 for the web cover), 0.82 or 0.78 for the party) so text stays readable
 on the dark theme. Credited in the app at Settings > Photo credits (https://fruglen.github.io/drinkpicks/credits/).
 
 | Asset | What it shows | Source | Author | Licence | Used on |
