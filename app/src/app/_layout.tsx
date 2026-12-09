@@ -26,9 +26,12 @@ import { useHouseholdSync } from '@/features/household/useHouseholdSync';
 import { AppLock } from '@/features/lock/AppLock';
 import { rescheduleWeekendReminder, scheduleHolidayReminders, scheduleMonthlyRecap, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
+import { forgetAllBottlePhotos } from '@/lib/bottle-photos';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 installCrashHandler();
+// Bottle photos older builds kept are never used now (a photo only identifies the bottle): delete them.
+forgetAllBottlePhotos();
 
 /** Shown instead of a white screen if a screen crashes. Sends a crash report (if allowed). */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {

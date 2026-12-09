@@ -1,11 +1,14 @@
 # Bottle photos and where they come from
 
-Every bottle in Drinkpicks shows a real photo or no photo at all:
+Every bottle in Drinkpicks shows a real picture or no picture at all:
 
-1. The person's own photo of their bottle (kept on the phone).
-2. The real product photo of that exact bottle, found by the bottle's name: from [Open Food Facts](https://world.openfoodfacts.org),
-   or, for a few bottles, a free-licensed photo from [Wikimedia Commons](https://commons.wikimedia.org). Never from a brand's website.
-3. If neither exists, the drawn brass bottle. The app never shows a photo of a different brand's bottle.
+1. The brand's own bottle picture, for the 30 bottles the Drinkpicks website has an official photo of. These are cut out of
+   their studio background and bundled in the app (`app/assets/bottles`, made by `app/tools/brand-bottles/make.sh`). The 3D bar
+   builds bottles only from these. Bottles without one get a brass name plate on the shelf (see MISSING-BOTTLE-PHOTOS.md).
+2. In lists, the real product photo of that exact bottle, found by the bottle's name: from [Open Food Facts](https://world.openfoodfacts.org),
+   or, for a few bottles, a free-licensed photo from [Wikimedia Commons](https://commons.wikimedia.org).
+3. If neither exists, a small glass mark. Never a drawn bottle, never a different brand's bottle, and never the person's own
+   photo: a photo they take only identifies the bottle and is then deleted (since build 20).
 
 The AI-made stand-in bottle pictures (b-*.jpg) were removed on Dec 9, 2026.
 

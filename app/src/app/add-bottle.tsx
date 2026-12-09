@@ -19,7 +19,6 @@ import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { BarcodeScanner } from '@/features/scan/BarcodeScanner';
 import { BottlePhotoScanner, forgetTempPhoto, pickLabelPhoto, type LabelShot } from '@/features/scan/BottlePhotoScanner';
-import { keepBottlePhoto } from '@/lib/bottle-photos';
 import { lookupBarcode, OFF_ATTRIBUTION, stripPrice, teachBarcode } from '@/lib/barcode';
 import { libraryBottles, LIBRARY_ATTRIBUTION, searchLibrary } from '@/lib/drink-library';
 import { matchLabel, normalize, searchWords, type LabelCandidate } from '@/lib/label-match';
@@ -89,8 +88,9 @@ export default function AddBottle() {
   const [scanNote, setScanNote] = useState<string | null>(null);
   const [via, setVia] = useState<'photo' | 'scan' | null>(null);
   const [candidates, setCandidates] = useState<LabelCandidate[]>([]);
-  // The last label photo. If the bottle is added, it becomes the bottle's picture; otherwise it is deleted.
-  const [shot, setShotState] = useState<LabelShot | null>(null);
+  // The last label photo. It is only read to find which bottle it is, then deleted: it is never kept
+  // or shown as the bottle (the bar shows the brand's own bottle).
+  const [, setShotState] = useState<LabelShot | null>(null);
   const shotRef = useRef<LabelShot | null>(null);
   const setShot = (next: LabelShot | null) => {
     if (shotRef.current && shotRef.current.uri !== next?.uri) forgetTempPhoto(shotRef.current.uri);
@@ -269,12 +269,9 @@ export default function AddBottle() {
 
   const add = async () => {
     if (!canAdd) return;
-    // A product photo of the matched catalog bottle (checked by eye, see tools/catalog-images.mjs) looks best
-    // on the shelf. Without one, keep their own label photo; without that, the product or kind's photo.
-    const product = picked?.catalogId && isWebPhoto(picked.image) ? picked.image : null;
-    const own = !product && shot ? await keepBottlePhoto(shot.uri, shot.fromCamera) : null;
-    // A name they typed (or a library bottle with no photo) still gets the real product photo if the world library has one.
-    const imageUri = product ?? own ?? picked?.image ?? worldPhotoFor(name) ?? null;
+    // The product photo of the matched bottle, for lists. Their own label photo is never kept (the 3D bar
+    // shows the brand's own bottle). A name they typed still gets the product photo if the world library has one.
+    const imageUri = picked?.image ?? worldPhotoFor(name) ?? null;
     const item = await mutate((db) =>
       repo.addBarItem(db, {
         name, category, catalogId: picked?.catalogId ?? null, sizeMl: counted ? null : sizeMl, packSize: counted ? pack : null,
@@ -355,7 +352,7 @@ export default function AddBottle() {
         </View>
       ) : null}
 
-      {picked ? <ResultRow name={picked.name} kind={category} image={picked.catalogId && isWebPhoto(picked.image) ? picked.image : (shot?.uri ?? picked.image)} selected onPress={() => setPicked(null)} /> : null}
+      {picked ? <ResultRow name={picked.name} kind={category} image={picked.image} selected onPress={() => setPicked(null)} /> : null}
 
       {picked && !picked.catalogId ? (
         <Section label="Kind">

@@ -49,7 +49,7 @@ async function readLabel(uri: string): Promise<string[]> {
   return lines.map((l) => l.trim()).filter(Boolean);
 }
 
-/** A label photo that was read. `uri` is a temporary file: keep it with keepBottlePhoto or delete it with forgetTempPhoto. */
+/** A label photo that was read. `uri` is a temporary file, only read to find the bottle: delete it with forgetTempPhoto. */
 export type LabelShot = { lines: string[]; uri: string; fromCamera: boolean };
 
 /**

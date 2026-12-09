@@ -32,21 +32,12 @@ export function BottleTile({ bottle, onPress, width, badge, hint = 'Opens the bo
   );
 }
 
-/** When there is no real photo of the bottle yet: never a drawn bottle, just a prompt to add one. */
-export function NoPhoto({ height = 132, onPress }: { height?: number; onPress?: () => void }) {
-  const big = height >= 110;
-  const body = (
-    <View style={[styles.noPhoto, { height }]}>
-      <Icon name="camera" size={big ? 30 : 20} color={colors.brass} strokeWidth={1.6} />
-      {big ? <Text style={styles.noPhotoText}>Add a photo</Text> : null}
+/** When Drinkpicks has no real picture of the bottle: never a drawn bottle, just a quiet glass mark. */
+export function NoPhoto({ height = 132 }: { height?: number }) {
+  return (
+    <View style={[styles.noPhoto, { height }]} accessible accessibilityLabel="No bottle picture">
+      <Icon name="glass" size={height >= 110 ? 30 : 20} color={colors.brass} strokeWidth={1.6} />
     </View>
-  );
-  return onPress ? (
-    <Press onPress={onPress} accessibilityLabel="Add a photo of this bottle" accessibilityHint="Opens the camera">
-      {body}
-    </Press>
-  ) : (
-    body
   );
 }
 
@@ -73,8 +64,8 @@ export function BottleThumb({ imageUri, name, level = 1, w = 48, h = 64 }: { ima
       {src ? (
         <BottlePhoto source={src} height={h - 6} empty={isEmpty(level)} />
       ) : (
-        <View style={{ flex: 1, justifyContent: 'center' }} accessibilityLabel="No photo yet">
-          <Icon name="camera" size={Math.min(w, h) * 0.42} color={colors.brass} strokeWidth={1.4} />
+        <View style={{ flex: 1, justifyContent: 'center' }} accessibilityLabel="No bottle picture">
+          <Icon name="glass" size={Math.min(w, h) * 0.42} color={colors.brass} strokeWidth={1.4} />
         </View>
       )}
     </BackWall>
@@ -86,7 +77,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 22 },
   photo: { height: 138, justifyContent: 'flex-end', paddingHorizontal: 4 },
   noPhoto: { alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(201,160,80,0.45)', borderRadius: 12, marginHorizontal: 6 },
-  noPhotoText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.brass },
   badge: { position: 'absolute', top: 2, right: 4 },
   meta: { gap: 4, paddingTop: 8, paddingHorizontal: 6 },
   name: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15, minHeight: 30, color: colors.cream },
