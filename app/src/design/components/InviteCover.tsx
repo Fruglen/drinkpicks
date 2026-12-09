@@ -9,7 +9,7 @@ import { fonts } from '../typography';
 import { Text } from './Text';
 
 /** The built-in backgrounds. "upload" uses the host's own photo. */
-export const COVER_IMAGES = { party: sceneImages.party, bar: sceneImages.shelfHero } as const;
+export const COVER_IMAGES = { party: sceneImages.party, bar: sceneImages.barCabinet } as const;
 
 /** The Colors backgrounds: a deep glow from the top. Same ids and colors as the web invite. */
 export const COVER_COLORS = {

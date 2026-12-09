@@ -134,7 +134,7 @@ export default function Welcome() {
             </>
           }>
           <View style={[styles.hero, { height: heroH + insets.top }]}>
-            <Image source={sceneImages.shelfHero} contentFit="cover" contentPosition={{ left: '50%', top: '30%' }} style={StyleSheet.absoluteFill} accessible accessibilityLabel="A warmly lit home bar cabinet full of bottles" />
+            <Image source={sceneImages.barCabinet} contentFit="cover" contentPosition={{ left: '50%', top: '30%' }} style={StyleSheet.absoluteFill} accessible accessibilityLabel="A warmly lit home bar cabinet full of bottles" />
             <LinearGradient colors={['rgba(20,13,15,0)', colors.ink]} locations={[0.45, 1]} style={StyleSheet.absoluteFill} />
           </View>
           <View style={styles.titleBlock}>

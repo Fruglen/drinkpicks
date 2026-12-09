@@ -106,10 +106,10 @@ export default function MyBar() {
     <Screen inTabs bleedTop>
       {/* Hero: the home bar photo with greeting and counts */}
       <View style={[styles.hero, wide && styles.heroWide, { height: heroH + insets.top }]}>
-        <Image source={sceneImages.shelfHero} contentFit="cover" contentPosition={{ left: '50%', top: '30%' }} style={StyleSheet.absoluteFill} accessible accessibilityLabel="Your home bar: a warmly lit cabinet full of bottles" />
+        <Image source={sceneImages.shelfHero} contentFit="cover" contentPosition={{ left: '50%', top: '30%' }} style={StyleSheet.absoluteFill} accessible accessibilityLabel="Your home bar: lit walnut shelves full of bottles" />
         <LinearGradient
-          colors={['rgba(20,13,15,0.82)', 'rgba(20,13,15,0.45)', 'rgba(20,13,15,0.25)', colors.ink]}
-          locations={[0, 0.38, 0.6, 1]}
+          colors={['rgba(20,13,15,0.55)', 'rgba(20,13,15,0)', 'rgba(20,13,15,0)', colors.ink]}
+          locations={[0, 0.3, 0.52, 1]}
           style={StyleSheet.absoluteFill}
         />
         <View style={[styles.header, { top: insets.top + 12 }]}>
