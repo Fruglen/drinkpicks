@@ -216,7 +216,7 @@ export default function MyBar() {
 
       {warning && warnItem ? (
         <View style={styles.aiCard}>
-          <BottleThumb imageUri={warnItem.imageUri} category={warnItem.category} level={warnItem.level} w={64} h={100} />
+          <BottleThumb imageUri={warnItem.imageUri} name={warnItem.name} level={warnItem.level} w={64} h={100} />
           <View style={{ flex: 1, gap: 10 }}>
             <PicksAILabel />
             <Text variant="body" style={{ lineHeight: 22 }}>
@@ -266,7 +266,7 @@ export default function MyBar() {
           <SectionTitle title="Use soon" />
           {soon.slice(0, 3).map((u) => (
             <Press key={u.item.id} onPress={() => router.push({ pathname: '/bottle/[id]', params: { id: u.item.id } })} accessibilityLabel={`${u.item.name}. Opened. ${goingOffLine(u)}`} style={styles.refill}>
-              <BottleThumb imageUri={u.item.imageUri} category={u.item.category} level={u.item.level} />
+              <BottleThumb imageUri={u.item.imageUri} name={u.item.name} level={u.item.level} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text variant="h3" style={{ fontSize: 15 }}>{u.item.name}</Text>
                 <Text variant="caption" style={{ color: u.daysLeft <= 0 ? colors.wineRose : colors.brass }}>{`Opened. ${goingOffLine(u)}`}</Text>
@@ -282,7 +282,7 @@ export default function MyBar() {
           {refill.map((b) => (
             <View key={b.id} style={styles.refill}>
               <Press onPress={() => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} accessibilityLabel={`${b.name}, ${statusText(b.level, b.packSize)}`} style={styles.refillMain}>
-                <BottleThumb imageUri={b.imageUri} category={b.category} level={b.level} />
+                <BottleThumb imageUri={b.imageUri} name={b.name} level={b.level} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text variant="h3" style={{ fontSize: 15 }}>{b.name}</Text>
                   <Text variant="caption" style={{ color: colors.wineRose }}>{statusText(b.level, b.packSize)}</Text>

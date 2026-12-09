@@ -1,5 +1,8 @@
 # Image sources for the Drinkpicks prototype
 
+> **Dec 9, 2026:** the app no longer uses the AI-made bottle pictures (b-*.jpg). Bottles now show real product
+> photos or the drawn bottle. See docs/PRODUCT-PHOTOS.md. The three scene photos (shelf-hero, lineup, party) are still AI-made.
+
 All photos in this prototype were made with AI image generation on Dec 4, 2026.
 They were made in Figma (Figma AI image tool, model "gpt-image-2.5-flare") in the file
 "Dream Peaks – bottle photos" in Glen's Drinkpick Figma team. No stock or copyrighted

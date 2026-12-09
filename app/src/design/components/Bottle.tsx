@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { imageFor, kindPhoto } from '@/data/images';
+import { bottlePhoto } from '@/data/images';
 import { bottleA11yLabel, clampLevel, isEmpty, LOW, statusText } from '@/lib/levels';
 import { colors } from '../tokens';
 import { fonts } from '../typography';
@@ -15,11 +15,11 @@ export type TileBottle = { id: string; name: string; category: string; level: nu
 export function BottleTile({ bottle, onPress, width, badge, hint = 'Opens the bottle' }: { bottle: TileBottle; onPress?: () => void; width: number; badge?: React.ReactNode; hint?: string }) {
   const level = clampLevel(bottle.level);
   const low = level < LOW;
-  const src = imageFor(bottle.imageUri, bottle.category);
+  const src = bottlePhoto(bottle.imageUri, bottle.name);
   return (
     <Press onPress={onPress} disabled={!onPress} accessibilityLabel={bottleA11yLabel(bottle.name, bottle.category, level, bottle.packSize)} accessibilityHint={onPress ? hint : undefined} style={{ width }}>
       <View style={styles.photo}>
-        {src ? <BottlePhoto source={src} height={132} empty={isEmpty(level)} fallback={kindPhoto(bottle.category)} /> : <Silhouette empty={isEmpty(level)} />}
+        {src ? <BottlePhoto source={src} height={132} empty={isEmpty(level)} /> : <Silhouette empty={isEmpty(level)} />}
         {badge ? <View style={styles.badge}>{badge}</View> : null}
       </View>
       <ShelfStrip />
@@ -32,7 +32,7 @@ export function BottleTile({ bottle, onPress, width, badge, hint = 'Opens the bo
   );
 }
 
-/** When no photo is known: brass line bottle. */
+/** When there is no real photo of the bottle: the drawn brass bottle. */
 export function Silhouette({ empty, size = 96 }: { empty?: boolean; size?: number }) {
   return (
     <View style={{ height: 132, alignItems: 'center', justifyContent: 'flex-end', opacity: empty ? 0.38 : 0.85 }}>
@@ -57,12 +57,12 @@ export function ShelfGrid({ bottles, onPress, width, columns = 4, badgeFor, hint
 }
 
 /** Small bottle thumbnail on a lit back wall (Refill soon, Picks AI card, lists). */
-export function BottleThumb({ imageUri, category, level = 1, w = 48, h = 64 }: { imageUri?: string | null; category?: string | null; level?: number; w?: number; h?: number }) {
-  const src = imageFor(imageUri, category ?? undefined);
+export function BottleThumb({ imageUri, name, level = 1, w = 48, h = 64 }: { imageUri?: string | null; name?: string | null; level?: number; w?: number; h?: number }) {
+  const src = bottlePhoto(imageUri, name);
   return (
     <BackWall style={{ width: w, height: h, justifyContent: 'flex-end', alignItems: 'center' }} radius={10}>
       {src ? (
-        <BottlePhoto source={src} height={h - 6} empty={isEmpty(level)} fallback={kindPhoto(category)} />
+        <BottlePhoto source={src} height={h - 6} empty={isEmpty(level)} />
       ) : (
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <Icon name="bottle" size={Math.min(w, h) * 0.6} color={colors.brass} strokeWidth={1.4} />

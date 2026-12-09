@@ -33,6 +33,7 @@ import { amIAdmin, unblockUser } from '@/lib/community';
 import type { HiddenContent } from '@/data/types';
 import * as WebBrowser from 'expo-web-browser';
 import { forgetAllBottlePhotos } from '@/lib/bottle-photos';
+import { OFF_ATTRIBUTION } from '@/lib/barcode';
 
 const TIMES = ['09:00', '12:00', '17:00', '18:00', '19:00', '20:00'] as const;
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -373,6 +374,9 @@ export default function Settings() {
       </Card>
       <Text variant="caption" style={styles.center}>
         Drinkpicks {Constants.expoConfig?.version ?? ''} · For adults 21 and older
+      </Text>
+      <Text variant="caption" style={styles.center}>
+        {OFF_ATTRIBUTION} Brand names and labels belong to their owners.
       </Text>
 
       <Sheet visible={info === 'photos'} onClose={() => setInfo(null)} title="How Picks AI uses your photos">

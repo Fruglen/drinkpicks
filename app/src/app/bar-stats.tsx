@@ -97,7 +97,7 @@ export default function BarStats() {
               </Text>
               {soon.map((u) => (
                 <Press key={u.item.id} onPress={() => open(u.item.id)} accessibilityLabel={`${u.item.name}. ${goingOffLine(u)}`} style={styles.row}>
-                  <BottleThumb imageUri={u.item.imageUri} category={u.item.category} level={u.item.level} />
+                  <BottleThumb imageUri={u.item.imageUri} name={u.item.name} level={u.item.level} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text variant="h3" style={{ fontSize: 15 }}>{u.item.name}</Text>
                     <Text variant="caption" style={{ color: u.daysLeft <= 0 ? colors.wineRose : colors.brass }}>{goingOffLine(u)}</Text>
@@ -112,7 +112,7 @@ export default function BarStats() {
               <SectionTitle title="Your favorite" />
               <Card onPress={() => open(stats.favorite!.id)} accessibilityLabel={`Your favorite: ${stats.favorite.name}, ${stats.favorite.rating} stars`}>
                 <View style={styles.rowInner}>
-                  <BottleThumb imageUri={stats.favorite.imageUri} category={stats.favorite.category} level={stats.favorite.level} />
+                  <BottleThumb imageUri={stats.favorite.imageUri} name={stats.favorite.name} level={stats.favorite.level} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text variant="h3" style={{ fontSize: 15 }}>{stats.favorite.name}</Text>
                     <Text variant="caption" style={{ color: colors.brass }}>{`${'★'.repeat(stats.favorite.rating ?? 0)}  Your top rating`}</Text>
@@ -128,7 +128,7 @@ export default function BarStats() {
               {stats.mostPoured.map((p, i) => (
                 <Press key={p.item.id} onPress={() => open(p.item.id)} accessibilityLabel={`Number ${i + 1}: ${p.item.name}, ${pouredLabel(p.poured)}`} style={styles.row}>
                   <Text style={styles.rank}>{i + 1}</Text>
-                  <BottleThumb imageUri={p.item.imageUri} category={p.item.category} level={p.item.level} />
+                  <BottleThumb imageUri={p.item.imageUri} name={p.item.name} level={p.item.level} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text variant="h3" style={{ fontSize: 15 }}>{p.item.name}</Text>
                     <Text variant="caption" style={{ color: colors.mist }}>{pouredLabel(p.poured)}</Text>

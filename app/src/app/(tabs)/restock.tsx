@@ -89,7 +89,7 @@ export default function Restock() {
                   onPress={linked ? () => router.push(`/bottle/${linked.id}`) : undefined}
                   accessibilityLabel={linked ? `Open ${r.name}` : r.name}
                   style={styles.rowMain}>
-                  <BottleThumb imageUri={linked?.imageUri} category={linked?.category ?? r.category} level={linked?.level ?? 1} w={40} h={54} />
+                  <BottleThumb imageUri={linked?.imageUri} name={linked?.name ?? r.name} level={linked?.level ?? 1} w={40} h={54} />
                   <View style={styles.rowText}>
                     <Text variant="h3" numberOfLines={2}>
                       {r.name}

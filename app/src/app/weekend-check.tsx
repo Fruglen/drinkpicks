@@ -86,7 +86,7 @@ export default function WeekendCheck() {
               return (
                 <View key={b.id} style={styles.row}>
                   <View style={c === 'empty' ? styles.dim : undefined}>
-                    <BottleThumb imageUri={b.imageUri} category={b.category} level={BUCKET_LEVEL[c]} w={44} h={58} />
+                    <BottleThumb imageUri={b.imageUri} name={b.name} level={BUCKET_LEVEL[c]} w={44} h={58} />
                   </View>
                   <View style={styles.rowBody}>
                     <Text variant="h3" numberOfLines={1}>

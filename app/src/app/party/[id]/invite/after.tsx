@@ -215,7 +215,7 @@ export default function AfterParty() {
         <Card>
           {shelf.map((b, i) => (
             <View key={b.id} style={[styles.row, i > 0 && styles.line]} accessible accessibilityLabel={`${b.name}. ${statusText(b.level, b.packSize)}.`}>
-              <BottleThumb imageUri={b.imageUri} category={b.category} level={b.level} w={32} h={44} />
+              <BottleThumb imageUri={b.imageUri} name={b.name} level={b.level} w={32} h={44} />
               <View style={{ flex: 1, gap: 6 }}>
                 <Text variant="body" numberOfLines={1}>
                   {b.name}

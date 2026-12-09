@@ -441,7 +441,7 @@ function ResultRow({ name, kind, image, onPress, selected, manual }: { name: str
       {manual ? (
         <View style={styles.manualIcon}><Icon name="edit" size={20} color={colors.brass} /></View>
       ) : (
-        <BottleThumb imageUri={image} category={kind} w={44} h={60} />
+        <BottleThumb imageUri={image} name={name} w={44} h={60} />
       )}
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="h3" style={{ fontSize: 15 }}>{name}</Text>

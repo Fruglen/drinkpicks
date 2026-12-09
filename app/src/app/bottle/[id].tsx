@@ -6,7 +6,7 @@ import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { imageFor, kindPhoto } from '@/data/images';
+import { bottlePhoto } from '@/data/images';
 import * as repo from '@/data/repos';
 import { Silhouette } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
@@ -78,7 +78,7 @@ export default function BottleDetail() {
   const pack = item.packSize && item.packSize > 0 ? item.packSize : null;
   const left = pack ? leftOf(level, pack) : 0;
   const pct = pack ? `${left}/${pack}` : `${Math.round(clampLevel(level) * 100)}%`;
-  const src = imageFor(item.imageUri, item.category);
+  const src = bottlePhoto(item.imageUri, item.name);
   const myParties = parties.filter((p) => p.isMine && Date.parse(p.dateTime) > now - 86_400_000);
 
   const saveLevel = (l: number) => {
@@ -133,7 +133,7 @@ export default function BottleDetail() {
       <BackWall style={[styles.stage]}>
         <View style={styles.photo}>
           {src ? (
-            <BottlePhoto source={src} height={250} empty={isEmpty(level)} fallback={kindPhoto(item.category)} level={pack ? undefined : level} levelActive={drag != null} />
+            <BottlePhoto source={src} height={250} empty={isEmpty(level)} level={pack ? undefined : level} levelActive={drag != null} />
           ) : (
             <Silhouette empty={isEmpty(level)} size={180} />
           )}

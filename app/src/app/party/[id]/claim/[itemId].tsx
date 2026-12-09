@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { imageFor } from '@/data/images';
+import { bottlePhoto } from '@/data/images';
 import * as repo from '@/data/repos';
 import type { Store } from '@/data/types';
 import { Avatar } from '@/design/components/Avatar';
@@ -48,7 +48,7 @@ export default function ClaimItem() {
   const covering = list.filter((i) => isCovered(i) && i.source !== 'from_bar' && i.claimedBy);
   const mine = item.claimedBy === me && isCovered(item);
   const covered = isCovered(item);
-  const big = imageFor(item.imageKey, item.category ?? undefined);
+  const big = bottlePhoto(item.imageKey, item.name);
 
   async function bring() {
     await mutate((db) => repo.setItemSource(db, item!.id, 'claimed', me));
@@ -79,7 +79,7 @@ export default function ClaimItem() {
       <BackLink label={party.title} />
       <View style={styles.hero}>
         <Ring value={value} size={200} stroke={10}>
-          {big ? <BottleThumb imageUri={item.imageKey} category={item.category} level={1} w={84} h={120} /> : <Icon name="glass" size={56} color={colors.brass} />}
+          {big ? <BottleThumb imageUri={item.imageKey} name={item.name} level={1} w={84} h={120} /> : <Icon name="glass" size={56} color={colors.brass} />}
         </Ring>
         <Text variant="title" accessibilityRole="header" style={styles.center}>
           {itemTitle(item)}

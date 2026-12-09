@@ -55,7 +55,7 @@ export default function DrinksSet() {
           const have = isCovered(it);
           return (
             <View key={it.id} style={[styles.row, i > 0 && styles.line]} accessible accessibilityLabel={`${itemTitle(it)}. ${SUB[it.source]}. ${have ? 'Have it' : 'To buy'}.`}>
-              <BottleThumb category={it.category ?? undefined} w={36} h={48} />
+              <BottleThumb name={it.name} w={36} h={48} />
               <View style={{ flex: 1 }}>
                 <Text variant="h3" numberOfLines={1}>
                   {itemTitle(it)}

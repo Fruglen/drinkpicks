@@ -54,12 +54,12 @@ type Candidate = { name: string; category: string; kind: DrinkKind; imageKey: st
 const generic = (name: string, category: string, imageKey: string | null): Omit<Candidate, 'reason'> => ({ name, category, kind: drinkKind(name, category).kind, imageKey, generic: true, tier: 'kind' });
 
 const DEFAULTS: Record<PartyKind, Omit<Candidate, 'reason'>[]> = {
-  birthday: [generic('Champagne', 'Champagne', 'b-champagne'), generic('Tequila blanco', 'Tequila', 'b-tequila'), generic('Vodka', 'Vodka', 'b-vodka'), generic('Beer, 12-pack', 'Beer', null), generic('Prosecco', 'Sparkling', 'b-prosecco')],
-  wedding: [generic('Champagne', 'Champagne', 'b-champagne'), generic('Red wine', 'Wine', 'b-redwine'), generic('White wine', 'Wine', null), generic('Bourbon', 'Whiskey', 'b-bourbon'), generic('Vodka', 'Vodka', 'b-vodka'), generic('Beer, 12-pack', 'Beer', null)],
-  ceremony: [generic('Prosecco', 'Sparkling', 'b-prosecco'), generic('Red wine', 'Wine', 'b-redwine'), generic('White wine', 'Wine', null), generic('Cognac', 'Cognac', 'b-cognac-vs')],
-  graduation: [generic('Prosecco', 'Sparkling', 'b-prosecco'), generic('Tequila blanco', 'Tequila', 'b-tequila'), generic('Beer, 12-pack', 'Beer', null), generic('Vodka', 'Vodka', 'b-vodka')],
-  game_night: [generic('Tequila blanco', 'Tequila', 'b-tequila'), generic('Irish whiskey', 'Whiskey', 'b-irish'), generic('Vodka', 'Vodka', 'b-vodka'), generic('Beer, 12-pack', 'Beer', null)],
-  other: [generic('Bourbon', 'Whiskey', 'b-bourbon'), generic('Tequila blanco', 'Tequila', 'b-tequila'), generic('Red wine', 'Wine', 'b-redwine'), generic('Beer, 12-pack', 'Beer', null)],
+  birthday: [generic('Champagne', 'Champagne', null), generic('Tequila blanco', 'Tequila', null), generic('Vodka', 'Vodka', null), generic('Beer, 12-pack', 'Beer', null), generic('Prosecco', 'Sparkling', null)],
+  wedding: [generic('Champagne', 'Champagne', null), generic('Red wine', 'Wine', null), generic('White wine', 'Wine', null), generic('Bourbon', 'Whiskey', null), generic('Vodka', 'Vodka', null), generic('Beer, 12-pack', 'Beer', null)],
+  ceremony: [generic('Prosecco', 'Sparkling', null), generic('Red wine', 'Wine', null), generic('White wine', 'Wine', null), generic('Cognac', 'Cognac', null)],
+  graduation: [generic('Prosecco', 'Sparkling', null), generic('Tequila blanco', 'Tequila', null), generic('Beer, 12-pack', 'Beer', null), generic('Vodka', 'Vodka', null)],
+  game_night: [generic('Tequila blanco', 'Tequila', null), generic('Irish whiskey', 'Whiskey', null), generic('Vodka', 'Vodka', null), generic('Beer, 12-pack', 'Beer', null)],
+  other: [generic('Bourbon', 'Whiskey', null), generic('Tequila blanco', 'Tequila', null), generic('Red wine', 'Wine', null), generic('Beer, 12-pack', 'Beer', null)],
 };
 
 /** How the night's drinks split between kinds, for each party type. */

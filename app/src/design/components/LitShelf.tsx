@@ -5,6 +5,7 @@ import { ReactNode, useState } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors } from '../tokens';
+import { Icon } from './Icon';
 import { LiquidVeil } from './LiquidVeil';
 
 /** Back wall #0F090A with a soft oxblood radial light from below. */
@@ -37,10 +38,11 @@ export function ShelfStrip({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 /** Bottle photo with the horizontal edge fade (transparent, opaque 14%-86%, transparent). Empty = 38% and desaturated.
- * `fallback` shows while a web photo loads and stays if it can't load (offline).
+ * While a web photo loads, or if it can't load (offline, first time), the drawn brass bottle shows instead.
  * `level` draws the liquid level on the photo (LiquidVeil), fitted to the photo's own width. */
-export function BottlePhoto({ source, height, empty, style, fallback, level, levelActive }: { source: ImageSource | number | string | null; height: number; empty?: boolean; style?: StyleProp<ViewStyle>; fallback?: number | null; level?: number; levelActive?: boolean }) {
+export function BottlePhoto({ source, height, empty, style, level, levelActive }: { source: ImageSource | number | string | null; height: number; empty?: boolean; style?: StyleProp<ViewStyle>; level?: number; levelActive?: boolean }) {
   const [aspect, setAspect] = useState<number | null>(null);
+  const [shown, setShown] = useState(false);
   const [boxW, setBoxW] = useState(0);
   // The photo is drawn "contain", centred: its shown width is the height times its shape, at most the box.
   const photoW = aspect && boxW ? Math.min(boxW, height * aspect) : 0;
@@ -57,17 +59,24 @@ export function BottlePhoto({ source, height, empty, style, fallback, level, lev
         />
       }>
       <View style={StyleSheet.absoluteFill} onLayout={level == null ? undefined : (e) => setBoxW(e.nativeEvent.layout.width)}>
+        {!shown ? (
+          <View style={[StyleSheet.absoluteFill, styles.drawn, empty && styles.drawnEmpty]} accessible={false}>
+            <Icon name="bottle" size={Math.round(height * 0.72)} color={colors.brass} strokeWidth={1.2} />
+          </View>
+        ) : null}
         {source ? (
           <Image
             source={source}
             contentFit="contain"
             contentPosition="bottom"
-            placeholder={fallback ?? undefined}
-            placeholderContentFit="contain"
             style={[StyleSheet.absoluteFill, empty && styles.empty]}
             transition={150}
             accessible={false}
-            onLoad={level == null ? undefined : (e) => e.source.height > 0 && setAspect(e.source.width / e.source.height)}
+            onLoad={(e) => {
+              setShown(true);
+              if (level != null && e.source.height > 0) setAspect(e.source.width / e.source.height);
+            }}
+            onError={() => setShown(false)}
           />
         ) : null}
         {level != null && photoW > 0 ? (
@@ -84,6 +93,8 @@ export function BottlePhoto({ source, height, empty, style, fallback, level, lev
 const MaskedView = RNMaskedView as unknown as React.ComponentType<{ style?: StyleProp<ViewStyle>; maskElement: React.ReactElement; children?: ReactNode }>;
 
 const styles = StyleSheet.create({
+  drawn: { alignItems: 'center', justifyContent: 'flex-end', opacity: 0.85 },
+  drawnEmpty: { opacity: 0.38 },
   // A solid background lets iOS draw the shadow fast. The gradient covers it.
   shelfShadow: { height: 10, backgroundColor: colors.shelfBottom, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 6 } },
   shelf: { flex: 1 },

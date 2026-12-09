@@ -41,7 +41,7 @@ export function DrinkLine({
   const body = (
     <>
       {imageKey || category ? (
-        <BottleThumb imageUri={imageKey} category={category} level={1} w={36} h={48} />
+        <BottleThumb imageUri={imageKey} name={name} level={1} w={36} h={48} />
       ) : (
         <View style={styles.supply}>
           <Icon name="glass" size={18} color={colors.brass} />
