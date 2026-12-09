@@ -347,7 +347,7 @@ section { position: relative; }
 .cta { position: relative; overflow: hidden; border-radius: 32px; padding: clamp(50px, 8vw, 100px) clamp(24px, 6vw, 80px); text-align: center; isolation: isolate;
   background: radial-gradient(70% 90% at 50% 120%, rgba(150, 44, 58, .7), transparent 70%), linear-gradient(180deg, #1D1214, var(--deep-ink));
   box-shadow: inset 0 0 0 1px var(--line), 0 60px 100px -50px #000; }
-.cta .bg { position: absolute; inset: 0; z-index: -1; background: url('https://images.unsplash.com/photo-1777063660022-7e3bd86770a4?auto=format&fit=crop&w=1600&h=900&q=60') center / cover; opacity: .16; filter: saturate(.8); -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%, transparent); mask-image: linear-gradient(180deg, transparent, #000 40%, transparent); }
+.cta .bg { position: absolute; inset: 0; z-index: -1; background: url('/assets/img/photos/scene-backbar.webp?v=3') center / cover; opacity: .16; filter: saturate(.8); -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%, transparent); mask-image: linear-gradient(180deg, transparent, #000 40%, transparent); }
 .cta .btn-row { justify-content: center; margin-top: 34px; }
 .cta .lede { margin: 20px auto 0; }
 

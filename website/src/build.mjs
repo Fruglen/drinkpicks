@@ -12,9 +12,15 @@ const year = new Date().getFullYear();
 
 const photos = JSON.parse(fs.readFileSync(path.join(here, 'brand-photos.json'), 'utf8'));
 const byKey = Object.fromEntries(photos.map((p) => [p.key, p]));
-// {{u:key:W:H}} -> cropped Unsplash URL; {{alt:key}} -> brand product name
-const purl = (k, w, h) => { const p = byKey[k]; if (!p) throw new Error('no photo ' + k); return `${p.img}?auto=format&fit=crop&w=${w}&h=${h}&q=70`; };
-const creditsList = () => photos.map((p) => `<figure class="cr-item"><img src="${purl(p.key, 360, 480)}" width="180" height="240" alt="${p.product}" loading="lazy"><figcaption><b>${p.product}</b><span>Photo by <a href="${p.profile}" rel="noopener">${p.by}</a> on <a href="${p.page}" rel="noopener">Unsplash</a></span></figcaption></figure>`).join('\n');
+// {{u:key:W:H}} -> local image built by tools/scenes.py from the brand's own packshot; {{alt:key}} -> product name
+// scene-* and lens-* are compositions of several bottles; any other key is one bottle (b-<key>.webp).
+const IMGV = 3;
+const purl = (k) => {
+  if (/^(scene|lens)-/.test(k)) { if (!fs.existsSync(path.join(root, 'assets/img/photos', k + '.webp'))) throw new Error('no image ' + k); return `/assets/img/photos/${k}.webp?v=${IMGV}`; }
+  if (!byKey[k]) throw new Error('no photo ' + k);
+  return `/assets/img/photos/b-${k}.webp?v=${IMGV}`;
+};
+const creditsList = () => photos.map((p) => `<figure class="cr-item"><img src="${purl(p.key)}" width="180" height="240" alt="${p.product}" loading="lazy"><figcaption><b>${p.product}</b><span>Photo from <a href="https://${p.site}" rel="noopener">${p.site}</a>, © ${p.brand} brand owner</span></figcaption></figure>`).join('\n');
 
 const ico = (n) => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
@@ -99,7 +105,7 @@ const footer = `<footer class="footer">
     <div class="fine">
       <span>&copy; ${year} Drinkpicks LLC. All rights reserved.</span>
       <span>Apple, iPhone and App Store are trademarks of Apple Inc. Google Play and Android are trademarks of Google LLC. Store names belong to their owners; Drinkpicks isn't affiliated with them.</span>
-      <span>Drink brand names, labels and marks shown on this site belong to their owners. They appear as examples of bottles people keep at home. No endorsement or partnership is implied. Bottle photos come from Unsplash; see <a href="/credits">photo credits</a>.</span>
+      <span>Drink brand names, labels and marks shown on this site belong to their owners. They appear as examples of bottles people keep at home. No endorsement or partnership is implied. Bottle photos come from each brand's own website; see <a href="/credits">photo credits</a>.</span>
     </div>
   </div>
 </footer>
@@ -113,7 +119,7 @@ function render(src) {
   if (meta.modal) body += fs.readFileSync(path.join(here, 'partials', 'modal.html'), 'utf8');
   if (meta.gate) body += fs.readFileSync(path.join(here, 'partials', 'age.html'), 'utf8');
   body = body.replace(/\{\{ico:([a-z-]+)\}\}/g, (_, n) => ico(n));
-  body = body.replace(/\{\{u:([a-z0-9-]+):(\d+):(\d+)\}\}/g, (_, k, w, h) => purl(k, w, h));
+  body = body.replace(/\{\{u:([a-z0-9-]+):(\d+):(\d+)\}\}/g, (_, k) => purl(k));
   body = body.replace(/\{\{alt:([a-z0-9-]+)\}\}/g, (_, k) => byKey[k].product);
   body = body.replace('{{credits}}', creditsList());
   const scripts = (meta.scripts || ['/assets/js/main.js']).map((s) => `<script src="${s}?v=__V__" defer></script>`).join('\n');
