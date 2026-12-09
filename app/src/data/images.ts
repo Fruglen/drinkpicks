@@ -1,11 +1,11 @@
 import { bottlePhotoUri, isBottlePhoto } from '@/lib/bottle-photos';
 import { worldPhotoFor } from '@/lib/world-drinks';
-import { productPhotoFor } from './product-photos';
+import { NO_GOOD_PHOTO, productPhotoFor } from './product-photos';
 
 // Bottles show real photos only: the person's own photo, or the real product photo of that bottle
 // from Open Food Facts (CC BY-SA, credited in Settings; sources in docs/PRODUCT-PHOTOS.md).
-// The AI-made stand-in bottle pictures are gone. A bottle with no real photo shows the drawn brass
-// bottle, never a photo of another brand's bottle.
+// The AI-made stand-in bottle pictures are gone. A bottle with no real photo asks for one ("Add a
+// photo"), never a drawn bottle and never a photo of another brand's bottle.
 // Older bars and the first sample data stored a stand-in key such as "b-cognac-vs"; it now means "no photo".
 
 // Scene pictures. The My Bar header keeps the first lit-shelves picture (Glen, December 9: the bar
@@ -29,6 +29,6 @@ export function bottlePhoto(imageUri: string | null | undefined, name: string | 
     } else if (/^(file|https?):/.test(imageUri)) return { uri: imageUri };
   }
   // The checked catalog photo first, then the world drinks library's photo (once it has loaded).
-  const product = name ? (productPhotoFor(name.trim()) ?? worldPhotoFor(name)) : null;
+  const product = name && !NO_GOOD_PHOTO.has(name.trim()) ? (productPhotoFor(name.trim()) ?? worldPhotoFor(name)) : null;
   return product ? { uri: product } : null;
 }

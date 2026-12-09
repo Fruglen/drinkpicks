@@ -122,7 +122,7 @@ const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const map = existsSync(OUT) && !args.includes('--all') ? JSON.parse(readFileSync(OUT, 'utf8')) : {};
 // No photo for these: the name is also a food word ("bumbu" is Indonesian spice paste, "Pacifico" a salt), or
 // every photo found was checked by eye and was poor (a shelf, a price-tagged pack, another flavour, cut off).
-const SKIP = new Set(['Bumbu', 'Pacifico', 'Blue Moon Belgian White', 'Guinness Draught', 'Strongbow', 'Topo Chico Hard Seltzer']);
+const SKIP = new Set(['Bumbu', 'Pacifico', 'Blue Moon Belgian White', 'Guinness Draught']);
 for (const n of SKIP) delete map[n];
 const todo = bottles.filter((b) => !SKIP.has(b.name)).filter((b) => (only ? b.name === only : !(b.name in map)));
 console.log(`${bottles.length} bottles in the catalog, searching ${todo.length}.`);
