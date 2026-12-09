@@ -17,7 +17,7 @@ export const STORE_NAME: Record<Store, string> = Object.fromEntries(STORES.map((
 
 // Said wherever the app sends someone to a store. Drinkpicks takes no money for drinks:
 // people order and pay the store, then pick up there or get delivery.
-export const NO_SALE_LINE = 'Drinkpicks never sells alcohol. You order and pay the store, then pick up or get delivery.';
+export const NO_SALE_LINE = 'Drinkpicks does not sell drinks or alcohol. Buy them at a store near you.';
 export const ID_LINE = 'The store checks ID. Someone 21+ shows it at pickup or at the door.';
 
 const q = (s: string) => encodeURIComponent(s.trim());

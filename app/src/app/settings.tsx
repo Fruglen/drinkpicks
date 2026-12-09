@@ -41,7 +41,7 @@ const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 type Info = 'photos' | 'privacy' | 'feedback' | null;
 
 export default function Settings() {
-  const { profile, bar, mutate, loadSamples } = useStore();
+  const { profile, mutate } = useStore();
   const session = useSession();
   const [name, setName] = useState(profile?.name ?? '');
   const [city, setCity] = useState(profile?.city ?? '');
@@ -106,7 +106,6 @@ export default function Settings() {
     setAnalyticsOn(on).then(() => toast(on ? 'Thanks. Usage stats are on.' : 'Usage stats are off. Nothing more is sent.'));
   };
   if (!profile) return <Screen>{null}</Screen>;
-  const hasSamples = bar.some((b) => b.isSample);
 
   const saveName = () => {
     const n = name.trim();
@@ -309,12 +308,6 @@ export default function Settings() {
       <Group>
         <ToggleRow label="Sounds" value={profile.soundOn} onChange={(v) => mutate((db) => repo.updateProfile(db, { soundOn: v }))} />
         <ToggleRow label="Haptics" value={profile.hapticsOn} onChange={(v) => mutate((db) => repo.updateProfile(db, { hapticsOn: v }))} last />
-      </Group>
-
-      <SectionTitle title="Sample bar" />
-      <Group>
-        <InfoRow label="Load sample bar" value="8 bottles, friends, parties" onPress={() => loadSamples().then(() => toast('Sample bar loaded'))} last={!hasSamples} />
-        {hasSamples ? <InfoRow label="Remove sample data" valueColor={colors.wineRose} onPress={() => mutate((db) => repo.clearSamples(db)).then(() => toast('Sample data removed'))} last /> : null}
       </Group>
 
       {PURCHASES_ON ? (

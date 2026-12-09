@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import type { Db } from '@/data/db';
 import * as repo from '@/data/repos';
 import { CATALOG } from '@/data/catalog';
-import { loadSampleData } from '@/data/seed';
 import type { BarItem, Friend, FriendGroup, HandoffEntry, LevelReading, Party, Profile, RestockItem, WishlistItem } from '@/data/types';
 import { setFeelSettings } from '@/lib/feel';
 
@@ -24,7 +23,6 @@ type State = {
   refresh: () => Promise<void>;
   /** Run a write against the DB, then reload everything. */
   mutate: <T>(fn: (db: Db) => Promise<T>) => Promise<T>;
-  loadSamples: () => Promise<void>;
 };
 
 export const useStore = create<State>((set, get) => ({
@@ -42,6 +40,8 @@ export const useStore = create<State>((set, get) => ({
   parties: [],
   init: async (db) => {
     await repo.seedCatalog(db, CATALOG);
+    // The launch app has no sample data. Clear any left from test builds.
+    await repo.clearSamples(db);
     set({ db });
     await get().refresh();
     set({ ready: true });
@@ -63,9 +63,6 @@ export const useStore = create<State>((set, get) => ({
     const out = await fn(db);
     await get().refresh();
     return out;
-  },
-  loadSamples: async () => {
-    await get().mutate((db) => loadSampleData(db));
   },
 }));
 

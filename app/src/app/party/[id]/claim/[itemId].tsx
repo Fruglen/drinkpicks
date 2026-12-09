@@ -1,9 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { bottlePhoto } from '@/data/images';
 import * as repo from '@/data/repos';
-import type { Store } from '@/data/types';
 import { Avatar } from '@/design/components/Avatar';
 import { BottleThumb } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
@@ -18,8 +16,7 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { successHaptic } from '@/lib/feel';
-import { STORES, STORE_NAME, storeUrl } from '@/lib/links';
-import { coverage, coverageLine, GIFT_NOTE, isCovered, itemNote, itemTitle } from '@/lib/party';
+import { coverage, coverageLine, isCovered, itemNote, itemTitle } from '@/lib/party';
 import { useQuery } from '@/state/useQuery';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
@@ -29,7 +26,6 @@ export default function ClaimItem() {
   const { parties, profile, mutate } = useStore();
   const party = parties.find((p) => p.id === id);
   const me = profile?.name || 'You';
-  const [gifting, setGifting] = useState(false);
   const items = useQuery((db) => repo.listItems(db, id), [id]);
   const item = items?.find((i) => i.id === itemId);
 
@@ -56,18 +52,6 @@ export default function ClaimItem() {
     successHaptic();
     toast(`You're bringing ${item!.name}`);
     router.back();
-  }
-  async function gift(store: Store) {
-    try {
-      await Linking.openURL(storeUrl(store, [{ name: item!.name, qty: item!.qty, barItemId: null }]));
-      await mutate((db) => repo.setItemSource(db, item!.id, 'gifted', me));
-      track('drink_claimed', { how: 'gift', store });
-      successHaptic();
-      toast(`Gift opened in ${STORE_NAME[store]}. Send it to the host's address.`);
-      router.back();
-    } catch {
-      toast(`Could not open ${STORE_NAME[store]}.`, 'warn');
-    }
   }
   async function undo() {
     await mutate((db) => repo.setItemSource(db, item!.id, 'needed', null));
@@ -97,37 +81,11 @@ export default function ClaimItem() {
           <Text variant="h3">{itemNote(item, me, party.isMine ? null : party.hostName)}</Text>
           {mine ? <Button small kind="ghost" label="I can't bring it after all" onPress={undo} style={{ marginTop: 8 }} /> : null}
         </Card>
-      ) : gifting ? (
-        <>
-          <SectionTitle title="Send it as a gift" />
-          <Text variant="secondary">Pick a store. You buy it there and have it delivered to the host.</Text>
-          <View style={styles.list}>
-            {STORES.map((s) => (
-              <Card key={s.id} onPress={() => gift(s.id)} accessibilityLabel={`${s.name}. ${s.line}. Opens outside Drinkpicks.`}>
-                <View style={styles.store}>
-                  <View style={styles.mono}>
-                    <Text style={styles.monoText}>{s.name.slice(0, 1)}</Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="h3">{s.name}</Text>
-                    <Text variant="caption">{s.line}</Text>
-                  </View>
-                  <Icon name="chevronRight" size={18} color={colors.brass} />
-                </View>
-              </Card>
-            ))}
-          </View>
-          <Text variant="caption" style={styles.center}>
-            {GIFT_NOTE}
-          </Text>
-          <Button kind="ghost" small label="Back" onPress={() => setGifting(false)} />
-        </>
       ) : (
         <View style={styles.list}>
           <Button icon="bottle" label="I'll bring it" onPress={bring} />
-          <Button kind="secondary" icon="gift" label="Send it as a gift" onPress={() => setGifting(true)} />
           <Text variant="caption" style={styles.center}>
-            Drinks are brought or gifted, never paid for in Drinkpicks.
+            Pick it up at a store near you and bring it. Drinkpicks does not sell drinks or alcohol.
           </Text>
         </View>
       )}

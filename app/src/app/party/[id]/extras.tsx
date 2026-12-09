@@ -178,7 +178,7 @@ export default function Extras() {
           <Field label="What is it for?" placeholder="Wings and snacks" value={label} onChangeText={setLabel} accessibilityLabel="What the extra is for" />
           {alcohol ? (
             <Text variant="caption" style={{ color: colors.wineRose }}>
-              {"Chip in can't be for drinks. Add drinks to the list so a guest can bring or gift them."}
+              {"Chip in can't be for drinks. Add drinks to the list so a guest can bring them."}
             </Text>
           ) : null}
           <Field label="Total amount" placeholder="60" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} accessibilityLabel="Total amount in dollars" />

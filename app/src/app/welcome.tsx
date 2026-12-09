@@ -7,7 +7,6 @@ import { Linking, StyleSheet, useWindowDimensions, View, type TextInputInstance 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sceneImages } from '@/data/images';
 import * as repo from '@/data/repos';
-import { loadSampleData } from '@/data/seed';
 import { Button } from '@/design/components/Button';
 import { Field } from '@/design/components/Field';
 import { Icon, IconName } from '@/design/components/Icon';
@@ -22,7 +21,7 @@ import { adoptGuest, parseInviteLink, type InviteLink } from '@/lib/inviteGuest'
 import { useStore } from '@/state/store';
 
 type Step = 'hello' | 'age' | 'under' | 'name' | 'start';
-type Start = 'empty' | 'sample' | 'scan';
+type Start = 'empty' | 'scan';
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
@@ -103,7 +102,6 @@ export default function Welcome() {
   const finish = async () => {
     setBusy(true);
     await mutate(async (db) => {
-      if (start === 'sample') await loadSampleData(db);
       await repo.updateProfile(db, { name: name.trim(), onboarded: true });
     });
     successHaptic();
@@ -144,7 +142,7 @@ export default function Welcome() {
           <View style={{ gap: 16, paddingHorizontal: 4, paddingTop: 8 }}>
             <Feature icon="camera" title="Snap your bottles" body="Take a photo of a bottle to add it and track how full it is." />
             <Feature icon="truck" title="Never run dry" body="Get a heads-up before a bottle runs out. Order from a local store you pick." />
-            <Feature icon="glass" title="Plan parties together" body="Picks builds the drink list. Friends bring or gift a bottle." />
+            <Feature icon="glass" title="Plan parties together" body="Picks builds the drink list. Friends say which bottle they will bring." />
           </View>
           {invite ? (
             <View style={styles.invite} accessible accessibilityLabel="You opened an invite. Tap Get started. After two quick steps it opens.">
@@ -226,7 +224,6 @@ export default function Welcome() {
       <Text variant="title" accessibilityRole="header">How do you want to start?</Text>
       <View style={{ gap: 10 }} accessibilityRole="radiogroup">
         <Choice on={start === 'empty'} onPress={() => setStart('empty')} icon="bottle" title="Start empty" body="Add bottles one at a time." />
-        <Choice on={start === 'sample'} onPress={() => setStart('sample')} icon="glass" title="Load sample bar" body="8 bottles, friends and parties to look around. Clear it any time in Settings." />
         <Choice on={start === 'scan'} onPress={() => setStart('scan')} icon="camera" title="Snap my first bottle" body="Opens the camera. Take a photo of the label." />
       </View>
     </Screen>

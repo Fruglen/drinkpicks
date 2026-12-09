@@ -36,7 +36,6 @@ const VIEWS: { id: View_; label: string }[] = [
 /** The Events home: Upcoming, Past, Drafts, Hosting and Attending. */
 export default function PartiesTab() {
   const parties = useStore((s) => s.parties);
-  const loadSamples = useStore((s) => s.loadSamples);
   const now = useNow();
   const [view, setView] = useState<View_>('upcoming');
   const [attending, setAttending] = useState<Attending[]>([]);
@@ -174,7 +173,6 @@ export default function PartiesTab() {
         </>
       ) : null}
 
-      {nothing ? <Button kind="ghost" small label="Load sample parties" onPress={() => loadSamples()} /> : null}
 
       <Text variant="caption" style={styles.center}>
         Please drink responsibly. Plan a ride home.

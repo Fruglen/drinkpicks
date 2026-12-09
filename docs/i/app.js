@@ -1,6 +1,6 @@
 // Guest invite page. Guests see the invite and answer without the app or a login.
-// Talks only to the invite-public, rsvp-submit, registry-claim and store-click edge functions.
-// The drink registry: a guest claims a bottle and buys it themself at the store. Drinkpicks never sells alcohol.
+// Talks only to the invite-public, rsvp-submit and registry-claim edge functions.
+// The drink registry: a guest claims a bottle, picks it up at a store and brings it. Drinkpicks does not sell drinks or alcohol.
 // All text from the server is set with textContent (never innerHTML).
 (function () {
   'use strict';
@@ -327,11 +327,7 @@
   }
 
   // ------------------------------------------------------------ drink registry (21+ only, never blocks answering)
-  var STORES = [['totalwine', 'Total Wine'], ['specs', "Spec's"]];
-  function storeUrl(id, name) {
-    var q = encodeURIComponent(name);
-    return id === 'totalwine' ? 'https://www.totalwine.com/search/all?text=' + q : 'https://specsonline.com/search/?q=' + q;
-  }
+
   function renderDrinks() {
     var r = data.registry;
     var has = !!r && (r.items.length > 0 || r.suggestions.length > 0);
@@ -378,12 +374,6 @@
       }
       if (d.mine) {
         var buy = el('div', 'buy');
-        STORES.forEach(function (st) {
-          var a = el('a', 'btn ghost small', 'Buy at ' + st[1]);
-          a.href = storeUrl(st[0], d.name); a.target = '_blank'; a.rel = 'noopener';
-          a.onclick = function () { logStore(st[0], d.id); };
-          buy.appendChild(a);
-        });
         if (!closed()) {
           var g = el('button', 'link', 'Give 1 back');
           g.type = 'button';
@@ -445,16 +435,6 @@
     var open = r && store.get('dp_age21') === '1' && !closed() ? r.items.reduce(function (n, i) { return n + i.open; }, 0) : 0;
     $('need-bar').hidden = !open;
     $('need-text').textContent = open + (open === 1 ? ' bottle still needed' : ' bottles still needed') + ' · ';
-  }
-  // Counts the tap for the host. The link opens the store straight away; this never holds it up.
-  function logStore(storeId, itemId) {
-    try {
-      fetch(cfg.url + '/functions/v1/store-click', {
-        method: 'POST', keepalive: true,
-        headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey },
-        body: JSON.stringify({ token: token, store: storeId, item_id: itemId, voter_key: key }),
-      }).catch(function () {});
-    } catch (e) {}
   }
   $('suggest-form').onsubmit = function (e) {
     e.preventDefault();

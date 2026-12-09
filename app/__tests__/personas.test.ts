@@ -251,11 +251,12 @@ describe('Persona 9: Kevin, weekend bar check and restock', () => {
     const remind = nextReminderAt(new Date(now), 5, '18:00', new Date(now - 10 * DAY).toISOString());
     expect(remind.getTime()).toBeGreaterThan(now);
 
-    // Store handoff opens the store's search; the app never sells or prices alcohol.
-    expect(storeUrl('totalwine' as never, [{ name: 'Tanqueray', qty: 1 } as never])).toMatch(/^https:\/\//);
-    expect(NO_SALE_LINE).toMatch(/never sells alcohol/i);
-    const h = await repo.logHandoff(db, 'totalwine' as never, [{ name: 'Tanqueray', qty: 1 } as never]);
-    expect(await repo.markReceived(db, h)).toBeGreaterThanOrEqual(0);
+    // No buying in the app: the list goes to any store, and Got it fills the bottle again.
+    expect(NO_SALE_LINE).toMatch(/does not sell drinks or alcohol/i);
+    const tq = (await repo.listRestock(db)).find((r) => r.name === 'Tanqueray')!;
+    await repo.gotRestockItem(db, tq.id);
+    expect((await repo.listRestock(db)).some((r) => r.name === 'Tanqueray')).toBe(false);
+    expect((await repo.listBar(db)).find((b) => b.name === 'Tanqueray')!.level).toBe(1);
   });
 });
 

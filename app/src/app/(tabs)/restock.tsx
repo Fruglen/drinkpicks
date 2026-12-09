@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
-import type { BarItem, HandoffEntry, RestockItem, Store } from '@/data/types';
+import type { BarItem, RestockItem } from '@/data/types';
 import { BottleThumb } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
@@ -17,9 +17,9 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { successHaptic, tapHaptic } from '@/lib/feel';
-import { plural, shortDate } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { isLow, statusText } from '@/lib/levels';
-import { ID_LINE, NO_SALE_LINE, INSTACART_LIST_NOTE, needsListNote, STORE_NAME, STORES, storeUrl } from '@/lib/links';
+import { NO_SALE_LINE } from '@/lib/links';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
 
@@ -33,7 +33,7 @@ function alreadyHave(item: RestockItem, bar: BarItem[]): BarItem | null {
 }
 
 export default function Restock() {
-  const { bar, restock, handoffs, mutate } = useStore();
+  const { bar, restock, mutate } = useStore();
   const [newName, setNewName] = useState('');
 
   async function addItem() {
@@ -44,23 +44,16 @@ export default function Restock() {
     tapHaptic();
   }
 
-  async function handOff(store: Store) {
-    if (!restock.length) return;
-    const items = restock.map((r) => ({ name: r.name, qty: r.qty, barItemId: r.barItemId }));
-    try {
-      track('reorder_tapped', { store, items: items.length });
-      await Linking.openURL(storeUrl(store, items));
-      await mutate((db) => repo.logHandoff(db, store, items));
-      toast(needsListNote(store, items) ? INSTACART_LIST_NOTE : `Opened ${STORE_NAME[store]}`);
-    } catch {
-      toast(`Could not open ${STORE_NAME[store]}.`);
-    }
+  async function got(r: RestockItem) {
+    await mutate((db) => repo.gotRestockItem(db, r.id));
+    successHaptic();
+    track('restock_got', {});
+    toast(r.barItemId ? `${r.name} is full again.` : `${r.name} is in My Bar.`);
   }
 
-  async function received(h: HandoffEntry) {
-    const n = await mutate((db) => repo.markReceived(db, h.id));
-    successHaptic();
-    toast(n === 1 ? 'Added to My Bar. It is full again.' : `Added to My Bar. ${n} bottles are full again.`);
+  async function shareList() {
+    const lines = restock.map((r) => `• ${r.qty > 1 ? `${r.qty} × ` : ''}${r.name}`);
+    await Share.share({ message: ['My restock list:', ...lines].join('\n') });
   }
 
   return (
@@ -69,7 +62,7 @@ export default function Restock() {
         <Text variant="title" accessibilityRole="header">
           Restock
         </Text>
-        <Text variant="secondary">Make your list here. Then order it from a local store you pick.</Text>
+        <Text variant="secondary">Keep your list here and take it to any store. When you have it, tap Got it.</Text>
       </View>
 
       <SectionTitle title="Your restock list" right={restock.length ? <Text variant="caption">{plural(restock.length, 'item')}</Text> : undefined} />
@@ -107,6 +100,7 @@ export default function Restock() {
                 </Press>
                 <View style={styles.rowSide}>
                   <Stepper value={r.qty} min={1} max={24} label={`How many ${r.name}`} onChange={(v) => mutate((db) => repo.setRestockQty(db, r.id, v))} />
+                  <Button small kind="secondary" label="Got it" onPress={() => got(r)} accessibilityLabel={`Got ${r.name}. Mark it full in My Bar`} />
                   <Press onPress={() => mutate((db) => repo.removeRestock(db, r.id))} accessibilityLabel={`Remove ${r.name} from the list`} style={styles.remove}>
                     <Icon name="close" size={18} color={colors.dust} />
                   </Press>
@@ -130,56 +124,10 @@ export default function Restock() {
         <Button small kind="secondary" icon="plus" label="Add" onPress={addItem} disabled={!newName.trim()} />
       </View>
 
-      <SectionTitle title="Where to buy" />
-      <View style={styles.list}>
-        {STORES.map((s) => (
-          <Card
-            key={s.id}
-            onPress={restock.length ? () => handOff(s.id) : undefined}
-            accessibilityLabel={`${s.name}. ${s.line}. Opens outside Drinkpicks.`}
-            style={!restock.length ? styles.off : undefined}>
-            <View style={styles.store}>
-              <View style={styles.mono}>
-                <Text style={styles.monoText}>{s.name.slice(0, 1)}</Text>
-              </View>
-              <View style={styles.rowText}>
-                <Text variant="h3">{s.name}</Text>
-                <Text variant="caption">{s.line}</Text>
-              </View>
-              <Icon name="chevronRight" size={18} color={colors.brass} />
-            </View>
-          </Card>
-        ))}
-      </View>
+      {restock.length ? <Button kind="secondary" icon="share" label="Share the list" onPress={shareList} /> : null}
       <Text variant="caption" style={styles.center}>
-        {NO_SALE_LINE} {ID_LINE}
+        {NO_SALE_LINE}
       </Text>
-
-      {handoffs.length ? (
-        <>
-          <SectionTitle title="Did it arrive?" />
-          <View style={styles.list}>
-            {handoffs.slice(0, 10).map((h) => (
-              <Card key={h.id}>
-                <Text variant="h3">
-                  Opened {STORE_NAME[h.store]}, {shortDate(h.createdAt)}
-                </Text>
-                <Text variant="secondary">{h.items.map((i) => `${i.qty} × ${i.name}`).join(', ')}</Text>
-                {h.receivedAt ? (
-                  <View style={styles.got}>
-                    <Icon name="check" size={16} color={colors.sage} />
-                    <Text variant="caption" style={{ color: colors.sage }}>
-                      Added to My Bar, {shortDate(h.receivedAt)}
-                    </Text>
-                  </View>
-                ) : (
-                  <Button small label="I got it. Add to My Bar" onPress={() => received(h)} style={{ marginTop: 10 }} />
-                )}
-              </Card>
-            ))}
-          </View>
-        </>
-      ) : null}
 
       <Text variant="caption" style={styles.center}>
         Please drink responsibly.

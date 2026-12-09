@@ -20,6 +20,7 @@ export type EventName =
   | 'shelf_scanned'
   | 'restock_tapped'
   | 'reorder_tapped'
+  | 'restock_got'
   | 'level_updated'
   | 'party_created'
   | 'party_planned_ai'

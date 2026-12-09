@@ -134,7 +134,7 @@ export default function FriendsTab() {
         <Button small kind="secondary" icon="plus" label="Add" onPress={addFriend} disabled={!name.trim()} />
       </View>
       <Button icon="share" label="Send an invite" onPress={invite} />
-      <Text variant="caption">Friends you add live on this phone. Sample friends are marked.</Text>
+      <Text variant="caption">Friends you add live on this phone.</Text>
 
       <Sheet visible={!!group} onClose={() => setOpenGroup(null)} title={group?.name}>
         {group ? (

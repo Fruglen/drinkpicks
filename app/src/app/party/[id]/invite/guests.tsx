@@ -325,20 +325,19 @@ export default function Guests() {
             <View style={[styles.fill, { width: `${reg.total ? Math.round((reg.covered / reg.total) * 100) : 0}%` }]} />
           </View>
           {reg.items.map((i, n) => {
-            const taps = [i.stores.totalwine ? `Total Wine ${i.stores.totalwine}` : '', i.stores.specs ? `Spec’s ${i.stores.specs}` : ''].filter(Boolean).join(' · ');
             const who = i.claims.map((c) => c.name).join(', ');
             return (
-              <View key={i.id} style={[styles.row, n > 0 && styles.line]} accessible accessibilityLabel={`${i.name}. ${i.open ? `${i.open} still needed` : 'Covered'}.${who ? ` Bringing: ${who}.` : ''}${taps ? ` Store taps: ${taps}.` : ''}`}>
+              <View key={i.id} style={[styles.row, n > 0 && styles.line]} accessible accessibilityLabel={`${i.name}. ${i.open ? `${i.open} still needed` : 'Covered'}.${who ? ` Bringing: ${who}.` : ''}`}>
                 <View style={{ flex: 1 }}>
                   <Text variant="body">{i.name}</Text>
-                  <Text variant="caption">{[i.hostHas ? `You have ${i.hostHas}` : '', who ? `Bringing: ${who}` : '', taps ? `Opened ${taps}` : ''].filter(Boolean).join(' · ') || 'Nobody yet'}</Text>
+                  <Text variant="caption">{[i.hostHas ? `You have ${i.hostHas}` : '', who ? `Bringing: ${who}` : ''].filter(Boolean).join(' · ') || 'Nobody yet'}</Text>
                 </View>
                 <Text variant="label" style={{ color: i.open ? colors.champagne : colors.sage }}>{i.open ? `${i.open} open` : 'Covered'}</Text>
               </View>
             );
           })}
-          {reg.items.some((i) => i.open > 0) ? <Button small label="Buy the rest" icon="bag" onPress={buyTheRest} /> : null}
-          <Text variant="caption">Guests buy at the store. Drinkpicks never sells alcohol.</Text>
+          {reg.items.some((i) => i.open > 0) ? <Button small label="Add the rest to my Restock list" icon="plus" onPress={buyTheRest} /> : null}
+          <Text variant="caption">Guests pick up drinks at a store themselves. Drinkpicks does not sell drinks or alcohol.</Text>
         </Card>
       ) : null}
       {reg?.suggestions.length ? (

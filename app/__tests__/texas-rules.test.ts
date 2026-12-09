@@ -21,9 +21,10 @@ test('claim screen never shows money', () => {
   expect(visibleText(screen('party/[id]/claim/[itemId].tsx'))).not.toMatch(/\$\d|chip in/i);
 });
 
-test('restock screen shows the ID line and never a price', () => {
+test('restock screen says Drinkpicks does not sell drinks, links no store and shows no price', () => {
   const src = screen('(tabs)/restock.tsx');
-  expect(src).toContain('ID_LINE');
+  expect(src).toContain('NO_SALE_LINE');
+  expect(src).not.toMatch(/storeUrl|Linking\.openURL/);
   expect(visibleText(src)).not.toMatch(/\$\d|total|tax|fee/i);
 });
 
@@ -44,21 +45,21 @@ test('guest invite web page: chip in is for extras only, drinks are 21+, no drin
   expect(js).not.toMatch(/\.innerHTML\s*=/);
 });
 
-test('every place that opens a store says Drinkpicks never sells alcohol', () => {
-  expect(screen('(tabs)/restock.tsx')).toContain('NO_SALE_LINE');
+test('no buying in this version: no store buttons anywhere, and the app says it does not sell drinks', () => {
   const links = readFileSync(join(__dirname, '..', 'src', 'lib', 'links.ts'), 'utf8');
-  expect(links).toMatch(/NO_SALE_LINE = 'Drinkpicks never sells alcohol\. You order and pay the store/);
-  const party = readFileSync(join(__dirname, '..', 'src', 'lib', 'party.ts'), 'utf8');
-  expect(party).toMatch(/GIFT_NOTE = 'You pay the store, not Drinkpicks/);
+  expect(links).toMatch(/NO_SALE_LINE = 'Drinkpicks does not sell drinks or alcohol\./);
+  for (const f of ['(tabs)/restock.tsx', 'invite/[token].tsx', 'party/[id]/claim/[itemId].tsx', 'party/[id]/invite/guests.tsx']) {
+    expect(screen(f)).not.toMatch(/storeUrl|storeLink|Buy at|Send it as a gift/);
+  }
 });
 
-test('guest invite web page: registry claims happen in the app, stores are linked, never a price', () => {
+test('guest invite web page: registry claims happen in the app, no store links, never a price', () => {
   const dir = join(__dirname, '..', '..', 'docs', 'i');
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   const js = readFileSync(join(dir, 'app.js'), 'utf8');
   expect(html).toContain('Claim it in Drinkpicks');
-  expect(html).toContain('Drinkpicks never sells alcohol');
-  expect(html).toContain('You pay the store, not Drinkpicks');
+  expect(html).toContain('Drinkpicks does not sell drinks or alcohol');
+  expect(js).not.toMatch(/Buy at|totalwine|specsonline|store-click/);
   // The web page never claims a bottle itself; the claim sheet sends the guest to the app.
   expect(js).not.toMatch(/reg\('claim'/);
   expect(js).toContain("'&claim='");

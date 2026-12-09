@@ -127,7 +127,7 @@ export default function NewParty() {
         </Text>
         <Stepper value={guests} onChange={setGuests} min={1} max={200} label="Number of guests" />
       </View>
-      <Text variant="caption">Next, add drinks. Guests can claim a bottle to bring or gift one through a store.</Text>
+      <Text variant="caption">Next, add drinks. Guests can claim a bottle to bring.</Text>
     </Screen>
   );
 }

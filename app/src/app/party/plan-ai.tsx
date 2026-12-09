@@ -17,7 +17,7 @@ import { colors } from '@/design/tokens';
 import { wait } from '@/lib/ai-client';
 import { CROWD_NOTE, CROWDS, parseLikes, type Crowd } from '@/lib/crowd';
 import { selectHaptic, successHaptic } from '@/lib/feel';
-import { money, plural } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { defaultTitle, PARTY_KINDS, type PartyKind } from '@/lib/party-kinds';
 import { BUDGETS, favoritesFrom, normName, planParty, setPendingPlan, type Budget, type PlanLine } from '@/lib/plan-party';
 import { predictDrinks } from '@/lib/predict';
@@ -192,10 +192,7 @@ export default function PlanWithAI() {
               />
             ))}
           </View>
-          <Card>
-            <Text variant="h3">About {money(plan.buyEstimate)} to buy</Text>
-            <Text variant="caption">An estimate only. Prices are set by the store you pick. Guests can also claim a bottle to bring.</Text>
-          </Card>
+          <Text variant="caption">Guests can claim a bottle to bring.</Text>
           <Button kind="ghost" small label="Build it again" onPress={build} />
         </>
       ) : null}

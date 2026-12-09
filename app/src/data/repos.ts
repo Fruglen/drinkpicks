@@ -467,6 +467,21 @@ export async function syncAutoRestock(db: Db): Promise<void> {
   }
 }
 
+/** "Got it": the bottle goes back to Full (or joins My Bar if it is new) and leaves the restock list. */
+export async function gotRestockItem(db: Db, id: string, at = nowIso()): Promise<void> {
+  const r = await db.first<Row>('SELECT * FROM restock_list_item WHERE id = ?', [id]);
+  if (!r) return;
+  await db.tx(async () => {
+    const existing = r.bar_item_id ? await getBarItem(db, r.bar_item_id) : await findBarItemByName(db, r.name);
+    if (existing) await setLevel(db, existing.id, 1, 'restock', at);
+    else {
+      const created = await addBarItem(db, { name: r.name, category: r.category ?? 'Other', level: 1 }, at);
+      await db.run("UPDATE level_reading SET source = 'restock' WHERE bar_item_id = ?", [created.id]);
+    }
+    await db.run('DELETE FROM restock_list_item WHERE id = ?', [id]);
+  });
+}
+
 /* ---------------- hand-offs ("Did it arrive?") ---------------- */
 const toHandoff = (r: Row): HandoffEntry => ({ id: r.id, store: r.store, items: json(r.items_json, []), createdAt: r.created_at, receivedAt: r.received_at });
 

@@ -28,7 +28,6 @@ import {
   leaveInvite,
   openInvite,
   reportInvite,
-  storeLink,
   suggestDrink,
   TOKEN_RE,
   unclaimBottle,
@@ -36,12 +35,11 @@ import {
   type GuestView,
   type Registry,
   type RegistryItem,
-  type Store,
 } from '@/lib/inviteGuest';
 import { inviteLink, type Answer, type Bringing } from '@/lib/invites';
 import { cleanPrefs, DRINK_PREFS, type DrinkPref } from '@/lib/drink-prefs';
 import { addPartyToCalendar } from '@/lib/calendar';
-import { NO_SALE_LINE, storeUrl } from '@/lib/links';
+import { NO_SALE_LINE } from '@/lib/links';
 import { cancelClaimReminder, cancelRsvpNudge, scheduleClaimReminder, scheduleRsvpNudge } from '@/lib/notifications';
 import { pushPermission } from '@/lib/push';
 import { useStore } from '@/state/store';
@@ -54,7 +52,6 @@ const ANSWER_LABEL: Record<Answer, string> = { going: 'Going', maybe: 'Maybe', c
 // Bottles come from the registry now, so "bringing" is only the extras.
 const BRINGS = ['none', 'mixers', 'ice'] as const;
 const BRING_LABEL: Record<Exclude<Bringing, 'bottle'>, string> = { none: 'Nothing else', mixers: 'Mixers', ice: 'Ice and cups' };
-const STORE_NAME: Record<Store, string> = { totalwine: 'Total Wine', specs: 'Spec’s' };
 
 /** "Saturday, Dec 12 · 8 PM to 11 PM", in the party's own time zone. */
 function whenLine(inv: GuestView['invite']): string {
@@ -320,17 +317,6 @@ export default function GuestInvite() {
     }
   }
 
-  async function buy(item: RegistryItem, store: Store) {
-    tapHaptic();
-    let url = storeUrl(store, [{ name: item.name, qty: 1, barItemId: null }]);
-    try {
-      url = await storeLink(t, store, item.id);
-    } catch {
-      // The tap count is a nice-to-have. The store page still opens.
-    }
-    Linking.openURL(url);
-  }
-
   const counts = [view.counts.going ? `${view.counts.going} going` : '', view.counts.maybe ? `${view.counts.maybe} maybe` : ''].filter(Boolean).join(' · ') || 'Be the first to answer.';
   const doneTitle = !me
     ? ''
@@ -465,7 +451,7 @@ export default function GuestInvite() {
             <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: reg.total, now: reg.covered }}>
               <View style={[styles.fill, { width: `${reg.total ? Math.round((reg.covered / reg.total) * 100) : 0}%` }]} />
             </View>
-            <Text variant="caption">{openLeft ? 'Tap Claim to bring one. You buy it at the store and bring it to the party.' : 'Every bottle is covered. Thank you!'}</Text>
+            <Text variant="caption">{openLeft ? 'Tap Claim to bring one. Pick it up at a store near you and bring it to the party.' : 'Every bottle is covered. Thank you!'}</Text>
             {reg.items.map((d) => (
               <View key={d.id} style={[styles.item, styles.line]}>
                 <View style={styles.row}>
@@ -481,11 +467,6 @@ export default function GuestInvite() {
                 {d.mine > 0 ? (
                   <View style={styles.mine}>
                     <Text variant="label" style={{ color: colors.brass }}>{d.mine > 1 ? `You're bringing ${d.mine}` : "You're bringing 1"}</Text>
-                    <View style={styles.buyRow}>
-                      {(['totalwine', 'specs'] as const).map((s) => (
-                        <Button key={s} small kind="secondary" icon="bag" label={`Buy at ${STORE_NAME[s]}`} onPress={() => buy(d, s)} style={{ flex: 1 }} />
-                      ))}
-                    </View>
                     <Button small kind="ghost" label="Give 1 back" loading={busyItem === d.id} onPress={() => onUnclaim(d)} accessibilityLabel={`Give one ${d.name} back`} />
                   </View>
                 ) : null}
