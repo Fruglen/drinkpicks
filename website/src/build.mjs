@@ -37,6 +37,7 @@ const head = ({ title, desc, url, extra = '' }) => `<!doctype html>
 <link rel="preload" href="/assets/fonts/DMSerifDisplay_400Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Inter_400Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=__V__">
+<link rel="stylesheet" href="/assets/css/fx.css?v=__V__">
 <script>document.documentElement.classList.add('js')</script>
 ${extra}
 </head>`;
@@ -48,9 +49,11 @@ const nav = (current) => {
   <div class="wrap">
     <a class="brand" href="/" aria-label="Drinkpicks home"><img src="/assets/img/icon-64.png" width="34" height="34" alt="">Drinkpicks</a>
     <nav class="nav-links" id="nav-links" aria-label="Main">
-      ${link('/#bar', 'Your bar')}
-      ${link('/#parties', 'Parties')}
-      ${link('/#restock', 'Restock')}
+      ${link('/bar', 'My bar')}
+      ${link('/parties', 'Parties')}
+      ${link('/restock', 'Restock')}
+      ${link('/features', 'Features')}
+      ${link('/about', 'About')}
       ${link('/support', 'Support')}
       <button class="btn btn-sm nav-cta" type="button" data-soon>Get the app</button>
     </nav>
@@ -69,10 +72,11 @@ const footer = `<footer class="footer">
       <div>
         <h4>App</h4>
         <ul>
-          <li><a href="/#bar">Your bar</a></li>
-          <li><a href="/#parties">Parties &amp; invites</a></li>
-          <li><a href="/#restock">Restock</a></li>
-          <li><a href="/#faq">Questions</a></li>
+          <li><a href="/bar">My bar</a></li>
+          <li><a href="/parties">Parties &amp; invites</a></li>
+          <li><a href="/restock">Restock</a></li>
+          <li><a href="/features">All features</a></li>
+          <li><a href="/about">About</a></li>
         </ul>
       </div>
       <div>
@@ -97,6 +101,9 @@ function render(src) {
   const m = src.match(/^<!--\s*([\s\S]*?)-->\n/);
   const meta = JSON.parse(m[1]);
   let body = src.slice(m[0].length);
+  for (let i = 0; i < 3; i++) body = body.replace(/\{\{part:([a-z-]+)\}\}/g, (_, n) => fs.readFileSync(path.join(here, 'parts', `${n}.html`), 'utf8'));
+  if (meta.modal) body += fs.readFileSync(path.join(here, 'partials', 'modal.html'), 'utf8');
+  if (meta.gate) body += fs.readFileSync(path.join(here, 'partials', 'age.html'), 'utf8');
   body = body.replace(/\{\{ico:([a-z-]+)\}\}/g, (_, n) => ico(n));
   const scripts = (meta.scripts || ['/assets/js/main.js']).map((s) => `<script src="${s}?v=__V__" defer></script>`).join('\n');
   return `${head(meta)}

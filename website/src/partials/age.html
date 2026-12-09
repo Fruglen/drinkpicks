@@ -1,0 +1,23 @@
+<dialog class="age-wrap" id="age-gate" aria-labelledby="age-title">
+  <div class="age">
+    <img src="/assets/img/icon-180.png" width="76" height="76" alt="">
+    <div class="ask">
+      <h2 id="age-title">Welcome to Drinkpicks</h2>
+      <p>This site is about alcohol. Please enter your birth date to confirm you're 21 or older.</p>
+      <form id="age-form" novalidate>
+        <div class="dob">
+          <label>Month<input inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="MM" name="m" autocomplete="bday-month" required></label>
+          <label>Day<input inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="DD" name="d" autocomplete="bday-day" required></label>
+          <label>Year<input inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="YYYY" name="y" autocomplete="bday-year" required></label>
+        </div>
+        <p class="err" id="age-err" aria-live="polite"></p>
+        <button class="btn" type="submit">Enter</button>
+      </form>
+      <p class="fine">Your birth date stays in this browser and isn't sent to us. See our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+    </div>
+    <div class="no">
+      <h2>Sorry, not yet</h2>
+      <p>Drinkpicks is only for adults 21 and over. Come back when you're 21.</p>
+    </div>
+  </div>
+</dialog>
