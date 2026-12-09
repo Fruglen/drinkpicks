@@ -3,7 +3,7 @@
 (() => {
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const FS = `precision highp float;
-uniform vec2 R;uniform float T;uniform sampler2D BG;uniform vec2 BGS;uniform vec2 M;uniform float LITE;
+uniform vec2 R;uniform float T;uniform sampler2D BG;uniform vec2 BGS;uniform vec2 M;uniform float LITE;uniform sampler2D BT;uniform vec2 BTS;uniform float BON;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
@@ -12,10 +12,10 @@ vec3 bg(vec2 uv){vec2 r=R/R.y;float ba=BGS.x/BGS.y;vec2 q=uv;
  q+=M*.012;vec3 c=texture2D(BG,vec2(q.x,1.-q.y)).rgb;return c*c*1.15;}
 void main(){
  vec2 uv=gl_FragCoord.xy/R;float as=R.x/R.y;vec2 p=(uv-.5)*vec2(as,1.);
- float S=min(1.,as*.95);p/=S;
+ float S=min(1.,as*.95)*.84;p/=S;
  p-=M*vec2(.018,.01);
  float cyc=mod(T,11.);
- float fill=smoothstep(.4,8.6,cyc);
+ float fill=smoothstep(.95,8.85,cyc);
  float reset=smoothstep(10.2,11.,cyc);
  float rim=-.02,base=-.42,lvl=mix(base+.09,rim-.12,fill*(1.-reset));
  vec3 col=bg(uv)*vec3(1.05,.86,.84);
@@ -26,13 +26,16 @@ void main(){
  float inG=step(abs(p.x),tw)*step(base,p.y)*step(p.y,rim);
  float ex=abs(p.x)/tw;
  float ell=.028;
- float headY=.62-smoothstep(0.,.7,cyc)*1.2;
- float tailY=.62-smoothstep(8.,8.9,cyc)*1.25;
- float wob=.006*sin(p.y*5.+T*.9)+.004*sin(p.y*13.-T*1.7)+.03;
- float w=.017*(.6+.4*smoothstep(lvl,.55,p.y))*(1.+.10*sin(p.y*34.-T*2.));
+ vec2 MO=vec2(.07,.12);
+ float headY=MO.y-pow(clamp((cyc-.45)/.55,0.,1.),1.6)*.9;
+ float tailY=MO.y+.004-pow(clamp((cyc-8.3)/.55,0.,1.),1.6)*.9;
+ float dy=max(0.,MO.y-p.y);
+ float wob=MO.x-.05*sqrt(min(1.,dy/.5))+(.006*sin(p.y*5.+T*.9)+.004*sin(p.y*13.-T*1.7))*smoothstep(0.,.12,dy);
+ float wobL=MO.x-.05*sqrt(min(1.,max(0.,MO.y-lvl)/.5));
+ float w=.016*(.6+.4*smoothstep(lvl,MO.y,p.y))*(1.+.10*sin(p.y*34.-T*2.)*smoothstep(0.,.05,dy));
  float sx=(p.x-wob)/w;
  float onS=step(abs(sx),1.)*step(lvl,p.y)*step(headY,p.y)*step(p.y,tailY)*step(cyc,9.);
- float wave=.004*sin(p.x*46.-T*3.)*exp(-abs(p.x-.03)*10.)*step(cyc,9.4);
+ float wave=.004*sin(p.x*46.-T*3.)*exp(-abs(p.x-wobL)*10.)*step(cyc,9.4);
  float surf=lvl+wave;
  float thickB=base+.055;
  vec3 deep=vec3(.30,.09,.025),hot=vec3(.95,.52,.16);
@@ -66,7 +69,7 @@ void main(){
    if(p.y>liqTop){
     float ri=fbm(vec2(p.x*20.-T*.5,p.y*60.));
     L=mix(hot*.9,vec3(1.,.82,.55),.25+.35*ri)*(.9-.3*ex);
-    L+=vec3(1.,.9,.7)*smoothstep(.02,0.,abs(length(vec2((p.x-wob)*1.,(p.y-surf)*3.4))-.03-.012*sin(T*5.)))*.5*step(cyc,9.);
+    L+=vec3(1.,.9,.7)*smoothstep(.02,0.,abs(length(vec2((p.x-wobL)*1.,(p.y-surf)*3.4))-.03-.012*sin(T*5.)))*.5*step(cyc,9.);
    }
    col=L;
   }
@@ -103,6 +106,22 @@ void main(){
  col+=vec3(1.,.82,.55)*smoothstep(.09,0.,abs(bse-1.))*.22*step(p.y,base+.001);
  // reflection of the glass on the bar top
  if(p.y<base&&abs(p.x)<tw){col+=hot*.18*fill*smoothstep(base-.12,base,p.y)*(1.-ex);}
+ // the real bottle (cut out from its photo), tilting in to pour
+ if(BON>.5){
+  float th=.26+.40*(smoothstep(0.,.7,cyc)-smoothstep(7.9,8.7,cyc))+.012*sin(T*1.1)*smoothstep(.7,1.3,cyc)*(1.-smoothstep(7.3,7.9,cyc));
+  vec2 u=-vec2(cos(th),sin(th));
+  vec2 off=vec2(.62,.58)*smoothstep(9.1,10.1,cyc)*(1.-smoothstep(10.25,11.,cyc));
+  vec2 v=p-(MO+off);
+  float Lb=.72;float Wb=Lb*BTS.x/BTS.y;
+  float al=dot(v,-u)/Lb;float ac=dot(v,vec2(u.y,-u.x))/Wb+.5;
+  if(al>0.&&al<1.&&ac>0.&&ac<1.){
+   vec4 bt=texture2D(BT,vec2(ac,al));
+   vec3 bc=bt.rgb*bt.rgb*1.45;
+   bc+=vec3(1.,.72,.42)*.10*exp(-pow((ac-.28)*9.,2.))*bt.a;
+   bc*=.82+.3*smoothstep(.9,.2,al);
+   col=mix(col,bc,bt.a);
+  }
+ }
  // stream
  if(onS>.5){
   float th=sqrt(max(0.,1.-sx*sx));
@@ -115,12 +134,12 @@ void main(){
   S1+=vec3(1.,.82,.55)*pow(smoothstep(.25,0.,abs(sx-.62)),2.)*.3;
   col=mix(col,S1,smoothstep(1.,.8,abs(sx)));
  }
- float pouring=step(.5,cyc)*step(cyc,9.);
+ float pouring=step(.95,cyc)*step(cyc,8.9);
  for(int i=0;i<10;i++){
   float fi=float(i);float sd=h(vec2(fi,3.7));
   float per=1.1+sd*.8;float tt=mod(T*.55+sd*per,per)/per;
   float ang=(sd-.5)*2.6;float sp=.07+.06*h(vec2(fi,9.1));
-  vec2 dp=vec2(wob+sin(ang)*sp*tt*1.6,lvl+tt*(sp*1.1)-tt*tt*(sp*2.));
+  vec2 dp=vec2(wobL+sin(ang)*sp*tt*1.6,lvl+tt*(sp*1.1)-tt*tt*(sp*2.));
   float r=.0045*(1.-tt*.6);float dd=length(p-dp);
   float drop=smoothstep(r,r*.3,dd)*pouring*step(lvl,dp.y);
   col=mix(col,mix(hot,vec3(1.,.9,.7),.5),drop*.85);
@@ -128,7 +147,7 @@ void main(){
  }
  float surfd=surf;
  float rp=smoothstep(9.,9.2,cyc)*(1.-smoothstep(9.8,10.4,cyc));
- float rr=length(vec2(p.x-wob,(p.y-surfd)*3.4));
+ float rr=length(vec2(p.x-wobL,(p.y-surfd)*3.4));
  col+=vec3(1.,.8,.5)*smoothstep(.008,0.,abs(rr-(cyc-9.)*.1))*rp*.4*inG;
  // grade
  col=col/(1.+col*.35);
@@ -150,15 +169,26 @@ void main(){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = (n) => gl.getUniformLocation(pr, n);
-    const uR = U('R'), uT = U('T'), uM = U('M'), uS = U('BGS');
+    const uR = U('R'), uT = U('T'), uM = U('M'), uS = U('BGS'), uBS = U('BTS'), uBO = U('BON');
+    gl.uniform1i(U('BG'), 0); gl.uniform1i(U('BT'), 1); gl.uniform1f(uBO, 0);
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 12, 14, 255]));
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.uniform2f(uS, 3, 2);
     const img = new Image();
-    img.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.uniform2f(uS, img.width, img.height); once(); };
+    img.onload = () => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.uniform2f(uS, img.width, img.height); once(); };
     img.src = cv.dataset.bg || '/assets/img/pour-bg.webp';
+    const btex = gl.createTexture(); const bim = new Image();
+    bim.onload = () => {
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, btex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bim);
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform2f(uBS, bim.width, bim.height); gl.uniform1f(uBO, 1); once();
+    };
+    bim.src = cv.dataset.bottle || '/assets/img/pour-bottle.webp';
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const lite = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
     const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
