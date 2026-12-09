@@ -1,6 +1,6 @@
-// My Bar as a real 3D back bar (Glen, December 6 and 9): every bottle is its real bottle, built in
-// 3D from its real photo, so its own shape and label show. Nothing is drawn: a photo that cannot
-// be cut out stands as the photo, and a bottle with no photo yet asks for one. The priciest kinds
+// My Bar as a real 3D back bar (Glen, December 6 and 9): every bottle is the brand's own bottle,
+// built in 3D from the brand's cut-out bottle picture, so its real shape and label show. Nothing is
+// drawn and nobody's own photo is used: a bottle with no brand picture yet gets a name plate. The priciest kinds
 // go on the top shelves, with no prices anywhere. The drawing runs in a WebView (WebGL on Metal);
 // each bottle has a native button over it, so taps and VoiceOver work as before. If 3D cannot
 // draw, onFail shows the list.
@@ -11,9 +11,9 @@ import { Press } from '@/design/components/Press';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
-import { bottlePhoto } from '@/data/images';
+import { brandBottleFor } from '@/data/brand-bottles';
 import { bottleA11yLabel, leftOf } from '@/lib/levels';
-import { photoData, photoId } from './photos';
+import { brandPictureData } from './photos';
 import { barAspect, perShelf, shelvesFor, showsPercent, slotsFor, type ShelfBottle, type Slot } from './plan';
 import { BAR3D_HTML } from './web-bundle';
 
@@ -47,14 +47,15 @@ export function BarShelf3D({ bottles, width, onOpen, onFail, snapshotRef }: Prop
   );
 }
 
-type Spot = { key: string; x: number; top: number; base: number; kind: 'bottle' | 'card' | 'empty' };
+type Spot = { key: string; x: number; top: number; base: number; kind: 'bottle' | 'plate' };
+type Brand = { id: string; h: number; n: number; d: number };
 
-/** Each bottle's real photo address: the person's own photo, or the product photo of that bottle. */
-function photoUris(shelves: Slot[][]): Map<string, string> {
-  const out = new Map<string, string>();
+/** Each slot's brand bottle (picture and real size), for the bottles Drinkpicks has one for. */
+function brandsFor(shelves: Slot[][]) {
+  const out = new Map<string, Brand & { image: number }>();
   for (const s of shelves.flat()) {
-    const p = bottlePhoto(s.front.imageUri, s.front.name);
-    if (p) out.set(s.key, p.uri);
+    const b = brandBottleFor(s.front.name);
+    if (b) out.set(s.key, { id: b.slug, image: b.image, h: b.h, n: b.n, d: b.d });
   }
   return out;
 }
@@ -64,28 +65,27 @@ function ShelfView({ shelves, per, width, onOpen, onFail, snapshotRef }: { shelv
   const web = useRef<WebHandle>(null);
   const [ready, setReady] = useState(false);
   const [spots, setSpots] = useState<Spot[] | null>(null);
-  // Photo id per slot, once its photo is loaded (null: no photo). Null until the first pass is done.
-  const [photos, setPhotos] = useState<Record<string, string | null> | null>(null);
-  const uris = useMemo(() => photoUris(shelves), [shelves]);
+  // Brand bottle per slot, once its picture is handed over (null: none, a name plate). Null until the first pass is done.
+  const [photos, setPhotos] = useState<Record<string, Brand | null> | null>(null);
+  const brands = useMemo(() => brandsFor(shelves), [shelves]);
   const given = useRef(new Set<string>());
   const snapWait = useRef<((d: string | null) => void) | null>(null);
   const drawnRef = useRef(false);
 
-  // Load every photo (from the cache after the first time). Draw once they are in, or after 5 s
-  // with what has arrived, then again as late ones come in.
+  // Hand over each brand picture (bundled in the app, so this is quick). Draw once they are in,
+  // or after 5 s with what has arrived, then again as late ones come in.
   useEffect(() => {
     let live = true;
-    const out: Record<string, string | null> = {};
+    const out: Record<string, Brand | null> = {};
     for (const s of shelves.flat()) out[s.key] = null;
-    const jobs = [...uris].map(async ([key, uri]) => {
-      const data = await photoData(uri);
+    const jobs = [...brands].map(async ([key, { image, ...b }]) => {
+      const data = await brandPictureData(b.id, image);
       if (!live || !data) return;
-      const id = photoId(uri);
-      if (!given.current.has(id) && web.current && ready) {
-        web.current.injectJavaScript(`window.addPhoto(${JSON.stringify(id)}, ${JSON.stringify(data)}); true;`);
-        given.current.add(id);
+      if (!given.current.has(b.id) && web.current && ready) {
+        web.current.injectJavaScript(`window.addPhoto(${JSON.stringify(b.id)}, ${JSON.stringify(data)}); true;`);
+        given.current.add(b.id);
       }
-      if (given.current.has(id)) out[key] = id;
+      if (given.current.has(b.id)) out[key] = b;
     });
     const all = Promise.all(jobs);
     const first = Promise.race([all, new Promise((r) => setTimeout(r, 5000))]);
@@ -97,7 +97,7 @@ function ShelfView({ shelves, per, width, onOpen, onFail, snapshotRef }: { shelv
       live = false;
     };
     // `ready`: photos are handed over only once the page is loaded.
-  }, [uris, shelves, ready]);
+  }, [brands, shelves, ready]);
 
   const payload = useMemo(() => (photos ? JSON.stringify({ shelves, per, width, height, dpr: Math.min(3, PixelRatio.get()), photos }) : ''), [shelves, per, width, height, photos]);
   const sent = useRef('');
@@ -186,19 +186,27 @@ function ShelfView({ shelves, per, width, onOpen, onFail, snapshotRef }: { shelv
   );
 }
 
+// The tap area: the bottle itself, or for a name plate the plate plus the empty space above it,
+// so the small plate is easy to hit (at least 44 points tall either way).
+function hitBox(spot: Spot, w: number) {
+  const top = spot.kind === 'plate' ? Math.min(spot.top, spot.base - 90) : spot.top;
+  const bottom = spot.kind === 'plate' ? spot.base + 8 : spot.base;
+  return { position: 'absolute' as const, left: spot.x - w / 2, top, width: w, height: Math.max(44, bottom - top) };
+}
+
 function BottleSpot({ spot, slot, w, onOpen }: { spot: Spot; slot: Slot; w: number; onOpen: (id: string) => void }) {
   const b = slot.front;
   const chip = [slot.count > 1 && !slot.pack ? `×${slot.count}` : '', slot.pack ? `${leftOf(b.level, b.packSize ?? 0)} left` : '', showsPercent(slot) ? `${Math.round(slot.level * 100)}%` : '']
     .filter(Boolean)
     .join(' · ');
-  const label = `${bottleA11yLabel(b.name, b.category, b.level, b.packSize)}${slot.count > 1 ? `. You have ${slot.count}` : ''}${spot.kind === 'empty' ? '. No photo yet' : ''}`;
+  const label = `${bottleA11yLabel(b.name, b.category, b.level, b.packSize)}${slot.count > 1 ? `. You have ${slot.count}` : ''}`;
   return (
     <>
       <Press
         onPress={() => onOpen(b.id)}
         accessibilityLabel={label}
-        accessibilityHint={spot.kind === 'empty' ? 'Opens the bottle, where you can add a photo' : 'Opens the bottle'}
-        style={{ position: 'absolute', left: spot.x - w / 2, top: spot.top, width: w, height: Math.max(44, spot.base - spot.top) }}
+        accessibilityHint="Opens the bottle"
+        style={hitBox(spot, w)}
       >
         <View style={{ flex: 1 }} />
       </Press>

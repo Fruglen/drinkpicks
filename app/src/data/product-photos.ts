@@ -16,7 +16,7 @@ const byName: Record<string, string> = { ...photos, ...Object.fromEntries(HAND_P
  * Catalog bottles whose only photos found are of something else (a spice paste, a bag of salt), a
  * price-tagged pack or too dark to read. They ask for a photo instead (see MISSING-BOTTLE-PHOTOS.md).
  */
-export const NO_GOOD_PHOTO = new Set(['Bumbu', 'Pacifico', 'Blue Moon Belgian White', 'Guinness Draught']);
+export const NO_GOOD_PHOTO = new Set(['Bumbu', 'Pacifico', 'Blue Moon Belgian White', 'Guinness Draught', "Tito's Handmade Vodka"]);
 
 /** The product photo url for a catalog bottle, by its exact catalog name. Null when there isn't one. */
 export function productPhotoFor(name: string): string | null {

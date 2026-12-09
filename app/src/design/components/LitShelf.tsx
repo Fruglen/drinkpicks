@@ -38,12 +38,15 @@ export function ShelfStrip({ style }: { style?: StyleProp<ViewStyle> }) {
 
 /** Bottle photo with the horizontal edge fade (transparent, opaque 14%-86%, transparent). Empty = 38% and desaturated.
  * While a web photo loads the spot stays empty (never a drawn bottle).
- * `level` draws the liquid level on the photo (LiquidVeil), fitted to the photo's own width. */
-export function BottlePhoto({ source, height, empty, style, level, levelActive }: { source: ImageSource | number | string | null; height: number; empty?: boolean; style?: StyleProp<ViewStyle>; level?: number; levelActive?: boolean }) {
+ * `level` draws the liquid level on the photo (LiquidVeil), fitted to the photo's own width.
+ * `fallback` shows instead when a web photo cannot load (no signal, or the photo is gone). */
+export function BottlePhoto({ source, height, empty, style, level, levelActive, fallback }: { source: ImageSource | number | string | null; height: number; empty?: boolean; style?: StyleProp<ViewStyle>; level?: number; levelActive?: boolean; fallback?: ReactNode }) {
   const [aspect, setAspect] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
   const [boxW, setBoxW] = useState(0);
   // The photo is drawn "contain", centred: its shown width is the height times its shape, at most the box.
   const photoW = aspect && boxW ? Math.min(boxW, height * aspect) : 0;
+  if (failed && fallback) return <>{fallback}</>;
   return (
     <MaskedView
       style={[{ height, width: '100%' }, style]}
@@ -66,6 +69,7 @@ export function BottlePhoto({ source, height, empty, style, level, levelActive }
             transition={150}
             accessible={false}
             onLoad={level == null ? undefined : (e) => e.source.height > 0 && setAspect(e.source.width / e.source.height)}
+            onError={() => setFailed(true)}
           />
         ) : null}
         {level != null && photoW > 0 ? (

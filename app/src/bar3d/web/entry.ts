@@ -1,14 +1,16 @@
 // Runs inside the bar's WebView (iOS draws WebGL there through Metal). The app hands over each
-// bottle's real photo once (addPhoto), then the shelves (drawBar). This finds each bottle in its
-// photo, builds it in 3D, draws the bar and sends back where each bottle stands, so the app can
-// put a button on it.
+// brand bottle picture once (addPhoto), then the shelves (drawBar). This reads each bottle's outline
+// from its see-through picture, builds it in 3D, draws the bar and sends back where each bottle
+// stands, so the app can put a button on it. Bottles with no brand picture get a name plate.
 // Bundled into ../web-bundle.ts by tools/build-bar3d.mjs. Not imported by the app directly.
 import * as THREE from 'three';
-import { findBottle } from '../cutout';
+import { alphaCutout } from '../cutout';
 import type { Slot } from '../plan';
 import { buildBar, studioEnvironment, toScreen, type Skin } from '../scene';
 
-type Draw = { shelves: Slot[][]; per: number; width: number; height: number; dpr: number; photos: Record<string, string | null> };
+/** A slot's brand bottle: its picture's id and the real bottle's height and cross-section. */
+type Brand = { id: string; h: number; n: number; d: number };
+type Draw = { shelves: Slot[][]; per: number; width: number; height: number; dpr: number; photos: Record<string, Brand | null> };
 type Spot = { key: string; x: number; top: number; base: number; kind: Skin['kind'] };
 type Out = { type: 'drawn'; spots: Spot[] } | { type: 'failed'; message: string } | { type: 'snapshot'; data: string };
 
@@ -27,8 +29,8 @@ let env: THREE.Texture | null = null;
 let last: ReturnType<typeof buildBar> | null = null;
 let drawing = 0;
 const photos = new Map<string, string>();
-const skins = new Map<string, Promise<Skin | null>>();
-const emptyCards = new Map<string, Skin>();
+const skins = new Map<string, Promise<Extract<Skin, { kind: 'bottle' }> | null>>();
+const plates = new Map<string, Skin>();
 
 window.addPhoto = (id, data) => {
   photos.set(id, data);
@@ -48,76 +50,78 @@ function texture(c: HTMLCanvasElement) {
   return t;
 }
 
-/** The bottle in its photo: built in 3D when it can be cut out cleanly, else shown as the photo itself. */
-function skinFor(id: string): Promise<Skin | null> {
-  const hit = skins.get(id);
+/** The brand bottle from its see-through picture: the outline from its alpha, the picture as its skin. */
+function skinFor(b: Brand): Promise<Extract<Skin, { kind: 'bottle' }> | null> {
+  const key = `${b.id}:${b.h}:${b.n}:${b.d}`;
+  const hit = skins.get(key);
   if (hit) return hit;
-  const data = photos.get(id);
+  const data = photos.get(b.id);
   if (!data) return Promise.resolve(null);
-  const p = (async (): Promise<Skin | null> => {
+  const p = (async () => {
     const img = new Image();
     img.src = data;
     await img.decode();
     const full = canvas(img.naturalWidth, img.naturalHeight);
     full.getContext('2d')!.drawImage(img, 0, 0);
-    const sh = 256, sw = Math.max(16, Math.round((img.naturalWidth * sh) / img.naturalHeight));
+    // The outline from a 320-row copy: smooth enough, and quick.
+    const sh = Math.min(320, img.naturalHeight), sw = Math.max(8, Math.round((img.naturalWidth * sh) / img.naturalHeight));
     const small = canvas(sw, sh);
     const g = small.getContext('2d', { willReadFrequently: true })!;
     g.drawImage(img, 0, 0, sw, sh);
-    const cut = findBottle(g.getImageData(0, 0, sw, sh).data, sw, sh);
-    const aspect = img.naturalWidth / img.naturalHeight;
-    if (cut) {
-      // Clear the background inside the outline too (between a neck and a shoulder, say), with a soft edge.
-      const m = canvas(sw, sh);
-      const mg = m.getContext('2d')!;
-      const md = mg.createImageData(sw, sh);
-      for (let i = 0; i < cut.mask.length; i++) md.data[i * 4 + 3] = cut.mask[i] ? 255 : 0;
-      mg.putImageData(md, 0, 0);
-      const fg = full.getContext('2d')!;
-      fg.globalCompositeOperation = 'destination-in';
-      fg.imageSmoothingEnabled = true;
-      fg.drawImage(m, 0, 0, full.width, full.height);
-      fg.globalCompositeOperation = 'source-over';
-    }
-    return cut ? { kind: 'bottle', tex: texture(full), cut, aspect } : { kind: 'card', tex: texture(full), aspect };
+    const cut = alphaCutout(g.getImageData(0, 0, sw, sh).data, sw, sh);
+    if (!cut) return null;
+    return { kind: 'bottle' as const, tex: texture(full), cut, aspect: img.naturalWidth / img.naturalHeight, h: b.h, n: b.n, d: b.d };
   })().catch(() => null);
-  skins.set(id, p);
+  skins.set(key, p);
   return p;
 }
 
-/** For a bottle with no photo yet: its name and "Add a photo", on a dark card. */
-function emptyCard(name: string): Skin {
-  const hit = emptyCards.get(name);
+/** A brass name plate with the bottle's name, for a bottle with no brand picture yet. */
+function plateFor(name: string): Skin {
+  const hit = plates.get(name);
   if (hit) return hit;
-  const c = canvas(320, 400);
+  const W = 512, H = 150;
+  const c = canvas(W, H);
   const g = c.getContext('2d')!;
-  g.fillStyle = '#1c1210';
-  g.fillRect(0, 0, 320, 400);
-  g.strokeStyle = '#c9a050';
+  const brass = g.createLinearGradient(0, 0, 0, H);
+  brass.addColorStop(0, '#e6c886');
+  brass.addColorStop(0.5, '#c9a050');
+  brass.addColorStop(1, '#9c7a3a');
+  g.fillStyle = brass;
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(60,36,14,0.55)';
   g.lineWidth = 4;
-  g.setLineDash([14, 10]);
-  g.strokeRect(14, 14, 292, 372);
-  g.fillStyle = '#f1e3c4';
+  g.strokeRect(10, 10, W - 20, H - 20);
+  g.fillStyle = '#2a1a0e';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = '600 40px Georgia, serif';
-  const lines: string[] = [];
-  let line = '';
-  for (const w of name.split(/\s+/)) {
-    const t = line ? `${line} ${w}` : w;
-    if (g.measureText(t).width > 260 && line) {
-      lines.push(line);
-      line = w;
-    } else line = t;
+  // The name on one line if it fits, else two, as big as it can be.
+  const words = name.trim().split(/\s+/);
+  let lines = [words.join(' ')];
+  let size = 54;
+  const fits = (ls: string[], px: number) => {
+    g.font = `600 ${px}px Georgia, 'Times New Roman', serif`;
+    return ls.every((l) => g.measureText(l).width <= W - 60) && ls.length * px * 1.1 <= H - 34;
+  };
+  while (size > 30 && !fits(lines, size)) size -= 2;
+  if (!fits(lines, size) && words.length > 1) {
+    let best = 1, bestW = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      g.font = `600 40px Georgia, serif`;
+      const w = Math.max(g.measureText(words.slice(0, i).join(' ')).width, g.measureText(words.slice(i).join(' ')).width);
+      if (w < bestW) {
+        bestW = w;
+        best = i;
+      }
+    }
+    lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+    size = 48;
+    while (size > 20 && !fits(lines, size)) size -= 2;
   }
-  if (line) lines.push(line);
-  const shown = lines.slice(0, 4);
-  shown.forEach((l, i) => g.fillText(l, 160, 170 - ((shown.length - 1) * 48) / 2 + i * 48));
-  g.fillStyle = '#c9a050';
-  g.font = '600 26px -apple-system, Helvetica, sans-serif';
-  g.fillText('Add a photo', 160, 330);
-  const s: Skin = { kind: 'empty', tex: texture(c) };
-  emptyCards.set(name, s);
+  fits(lines, size);
+  lines.forEach((l, i) => g.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * size * 1.1));
+  const s: Skin = { kind: 'plate', tex: texture(c) };
+  plates.set(name, s);
   return s;
 }
 
@@ -140,9 +144,9 @@ window.drawBar = async (d: Draw) => {
     const byKey = new Map<string, Skin>();
     await Promise.all(
       d.shelves.flat().map(async (s) => {
-        const id = d.photos[s.key];
-        const skin = id ? await skinFor(id) : null;
-        byKey.set(s.key, skin ?? emptyCard(s.front.name));
+        const brand = d.photos[s.key];
+        const skin = brand ? await skinFor(brand) : null;
+        byKey.set(s.key, skin ?? plateFor(s.front.name));
       }),
     );
     if (mine !== drawing) return;

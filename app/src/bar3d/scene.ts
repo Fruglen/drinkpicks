@@ -1,7 +1,7 @@
-// The 3D bar: every bottle is built from its real photo (the outline found in the photo is the
-// bottle's shape, the photo is its skin, so the real label shows), standing on walnut shelves with
-// brass edges in front of a backlit onyx wall. Nothing is drawn: a photo that cannot be cut out
-// stands as a photo card, and a bottle with no photo yet shows an "Add a photo" card.
+// The 3D bar: every bottle is the brand's own bottle, built from the brand's cut-out bottle picture
+// (its outline is the bottle's shape, the picture is its skin, so the real label shows), standing
+// on walnut shelves with brass edges in front of a backlit onyx wall. Nothing is drawn: a bottle
+// with no brand picture gets a brass name plate on the shelf instead.
 // Plain three.js with no browser or React Native parts, so the same code draws on the phone
 // (expo-gl) and in a desktop browser preview. Units are about metres; y is up.
 import * as THREE from 'three';
@@ -78,11 +78,13 @@ const radial = (inner: number, color: [number, number, number]) =>
 
 export type Anchor = { key: string; base: THREE.Vector3; top: THREE.Vector3; label: THREE.Vector3 };
 
-/** What a bottle on the shelf is made from. `aspect` is the photo's width over its height. */
+/**
+ * What a bottle on the shelf is made from: the brand's bottle picture (`aspect` is its width over
+ * its height; h, n, d are the real bottle's height and cross-section), or a name plate.
+ */
 export type Skin =
-  | { kind: 'bottle'; tex: THREE.Texture; cut: Cutout; aspect: number }
-  | { kind: 'card'; tex: THREE.Texture; aspect: number }
-  | { kind: 'empty'; tex: THREE.Texture };
+  | { kind: 'bottle'; tex: THREE.Texture; cut: Cutout; aspect: number; h: number; n: number; d: number }
+  | { kind: 'plate'; tex: THREE.Texture };
 
 export type BarScene = { scene: THREE.Scene; camera: THREE.PerspectiveCamera; anchors: Anchor[]; aspect: number; dispose: () => void };
 
@@ -177,31 +179,35 @@ export function buildBar(shelves: Slot[][], per: number, skins: Map<string, Skin
       const x = x0 + j * SLOT_W;
       const skin = skins.get(slot.key);
       if (!skin) return;
-      const make = () => makeItem(slot, skin, mat, keep);
+      const make = () => makeItem(skin, mat, keep);
+      // Each bottle turns to face the camera, so its label shows straight on, as in the brand's picture.
+      const face = (g: THREE.Group, bx: number, bz: number) => {
+        g.position.set(bx, y, bz);
+        g.rotation.y = Math.atan2(camera.position.x - bx, camera.position.z - bz);
+      };
       const front = make();
-      front.group.position.set(x, y, 0.03);
-      front.group.rotation.y = skin.kind === 'bottle' ? (j - (row.length - 1) / 2) * -0.05 : 0;
+      const z = skin.kind === 'plate' ? SHELF_DEPTH / 2 - 0.03 : 0.03;
+      face(front.group, x, z);
       scene.add(front.group);
-      const sh = new THREE.Mesh(shadowGeo, shadowMat);
-      sh.rotation.x = -Math.PI / 2;
-      sh.scale.setScalar(Math.max(0.6, Math.min(1.4, (front.r * 2) / 0.09)));
-      sh.position.set(x, y + 0.0008, 0.03);
-      scene.add(sh);
-      // Copies behind: up to 2 more of the same bottle, or 3 more from the pack.
-      if (skin.kind !== 'empty') {
+      if (skin.kind === 'bottle') {
+        const sh = new THREE.Mesh(shadowGeo, shadowMat);
+        sh.rotation.x = -Math.PI / 2;
+        sh.scale.setScalar(Math.max(0.6, Math.min(1.4, (front.r * 2) / 0.09)));
+        sh.position.set(x, y + 0.0008, z);
+        scene.add(sh);
+        // Copies behind: up to 2 more of the same bottle, or 3 more from the pack.
         const spots = slot.pack ? [[-0.052, -0.085], [0, -0.1], [0.052, -0.085]] : [[0.04, -0.075], [-0.04, -0.13]];
         for (let c = 0; c < slot.behind && c < spots.length; c++) {
           const b = make();
-          b.group.position.set(x + spots[c][0], y, 0.03 + spots[c][1]);
-          b.group.rotation.y = skin.kind === 'bottle' ? front.group.rotation.y + (c % 2 ? 0.25 : -0.2) : 0;
+          face(b.group, x + spots[c][0], z + spots[c][1]);
           scene.add(b.group);
         }
       }
       anchors.push({
         key: slot.key,
-        base: new THREE.Vector3(x, y, 0.03 + front.r),
-        top: new THREE.Vector3(x, y + front.h + 0.01, 0.03),
-        label: new THREE.Vector3(x, y + front.h * 0.45, 0.03 + front.r),
+        base: new THREE.Vector3(x, y, z + front.r),
+        top: new THREE.Vector3(x, y + front.h + 0.01, z),
+        label: new THREE.Vector3(x, y + front.h * 0.45, z + front.r),
       });
     });
   });
@@ -213,17 +219,6 @@ export function buildBar(shelves: Slot[][], per: number, skins: Map<string, Skin
     aspect,
     dispose: () => owned.forEach((o) => o.dispose()),
   };
-}
-
-/** How tall the real bottle is (about metres): its brand look's height, else a usual size for its kind. */
-function realHeight(slot: Slot, aspect: number) {
-  const known = slot.look.match.length ? SHAPES[slot.look.shape]?.h : undefined;
-  if (known) return known;
-  const c = slot.front.category;
-  const canLike = aspect < 2.3;
-  if (['Beer', 'Cider', 'Seltzer', 'Non-alcoholic', 'Mixer'].includes(c)) return canLike ? 0.123 : 0.23;
-  if (c === 'Wine' || c === 'Champagne' || c === 'Sparkling') return 0.3;
-  return 0.29;
 }
 
 /** The bottle's body: rings up the real outline, the photo wrapped on so the front shows it as it is. */
@@ -273,56 +268,57 @@ function photoBottleGeometry(cut: Cutout, imgAspect: number, H: number, n: numbe
 
 type Cache<T> = (k: string, make: () => T) => T;
 
-/** Glossy like glass and printed paper, but the photo's own colours and light stay as they are. */
-function skinMaterial(tex: THREE.Texture, gloss: boolean) {
+/** Glossy like glass and printed paper, but the picture's own colours and light stay as they are. */
+function skinMaterial(tex: THREE.Texture) {
   return new THREE.MeshPhysicalMaterial({
     map: tex,
     emissive: 0xffffff,
     emissiveMap: tex,
     emissiveIntensity: 0.5,
-    roughness: gloss ? 0.3 : 0.6,
+    roughness: 0.3,
     metalness: 0,
-    clearcoat: gloss ? 1 : 0.2,
+    clearcoat: 1,
     clearcoatRoughness: 0.1,
-    envMapIntensity: gloss ? 0.45 : 0.2,
-    // Photo background cleared to see-through: drop it, keep the bottle.
-    alphaTest: gloss ? 0.5 : 0,
+    envMapIntensity: 0.45,
+    // The picture is see-through around the bottle: keep only the bottle, with a smooth edge.
+    alphaTest: 0.5,
+    alphaToCoverage: true,
   });
 }
 
-function makeItem(slot: Slot, skin: Skin, mat: Cache<THREE.Material>, keep: <T extends { dispose(): void }>(x: T) => T): { group: THREE.Group; h: number; r: number } {
+function makeItem(skin: Skin, mat: Cache<THREE.Material>, keep: <T extends { dispose(): void }>(x: T) => T): { group: THREE.Group; h: number; r: number } {
   const group = new THREE.Group();
   if (skin.kind === 'bottle') {
-    let H = realHeight(slot, skin.cut.aspect);
-    const shape = slot.look.match.length ? SHAPES[slot.look.shape] : undefined;
-    const n = shape?.n ?? 2, d = shape?.d ?? 1;
-    let built = photoBottleGeometry(skin.cut, skin.aspect, H, n, d);
+    let H = skin.h;
+    let built = photoBottleGeometry(skin.cut, skin.aspect, H, skin.n, skin.d);
     // Never wider than its spot on the shelf.
     const maxR = SLOT_W * 0.46;
     if (built.maxR > maxR) {
       built.g.dispose();
       H *= maxR / built.maxR;
-      built = photoBottleGeometry(skin.cut, skin.aspect, H, n, d);
+      built = photoBottleGeometry(skin.cut, skin.aspect, H, skin.n, skin.d);
     }
-    const body = new THREE.Mesh(keep(built.g), mat(`skin:${skin.tex.uuid}`, () => skinMaterial(skin.tex, true)));
-    group.add(body);
-    return { group, h: H, r: Math.min(maxR, built.maxR) * d };
+    group.add(new THREE.Mesh(keep(built.g), mat(`skin:${skin.tex.uuid}`, () => skinMaterial(skin.tex))));
+    return { group, h: H, r: Math.min(maxR, built.maxR) * skin.d };
   }
-  // A card standing on the shelf: the real photo, or "Add a photo".
-  const H = skin.kind === 'card' ? 0.24 : 0.2;
-  const W = skin.kind === 'card' ? Math.min(SLOT_W * 0.9, H * skin.aspect) : SLOT_W * 0.8;
-  const card = new THREE.Mesh(keep(new THREE.BoxGeometry(W, H, 0.006)), [
-    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
-    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
-    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
-    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
-    mat(`skin:${skin.tex.uuid}`, () => skinMaterial(skin.tex, false)),
-    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
+  // A brass name plate leaning on a small walnut block at the front of the shelf.
+  const W = SLOT_W * 0.84, H = W * (150 / 512);
+  const plate = new THREE.Mesh(keep(new THREE.BoxGeometry(W, H, 0.004)), [
+    mat('plate-edge', () => new THREE.MeshStandardMaterial({ color: 0xb08a44, roughness: 0.3, metalness: 1 })),
+    mat('plate-edge', () => new THREE.MeshStandardMaterial({ color: 0xb08a44, roughness: 0.3, metalness: 1 })),
+    mat('plate-edge', () => new THREE.MeshStandardMaterial({ color: 0xb08a44, roughness: 0.3, metalness: 1 })),
+    mat('plate-edge', () => new THREE.MeshStandardMaterial({ color: 0xb08a44, roughness: 0.3, metalness: 1 })),
+    mat(`plate:${skin.tex.uuid}`, () => new THREE.MeshStandardMaterial({ map: skin.tex, emissive: 0xffffff, emissiveMap: skin.tex, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.3 })),
+    mat('plate-edge', () => new THREE.MeshStandardMaterial({ color: 0xb08a44, roughness: 0.3, metalness: 1 })),
   ]);
-  card.position.y = H / 2;
-  card.rotation.x = -0.06;
-  group.add(card);
-  return { group, h: H, r: 0.01 };
+  const tilt = -0.35;
+  plate.rotation.x = tilt;
+  plate.position.set(0, (H / 2) * Math.cos(tilt) + 0.004, 0);
+  group.add(plate);
+  const block = new THREE.Mesh(keep(new THREE.BoxGeometry(W * 0.96, 0.008, 0.03)), mat('plate-block', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.45 })));
+  block.position.set(0, 0.004, -0.004);
+  group.add(block);
+  return { group, h: H * Math.cos(tilt) + 0.004, r: 0.012 };
 }
 
 /** Studio reflections for the glass: a dark room with two tall softboxes and a warm top light. */
