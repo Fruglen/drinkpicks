@@ -86,7 +86,7 @@ const footer = `<footer class="footer">
       </div>
     </div>
     <div class="fine">
-      <span>&copy; ${year} Drinkpicks. All rights reserved.</span>
+      <span>&copy; ${year} Drinkpicks LLC. All rights reserved.</span>
       <span>Apple, iPhone and App Store are trademarks of Apple Inc. Google Play and Android are trademarks of Google LLC. Store names belong to their owners; Drinkpicks isn't affiliated with them.</span>
     </div>
   </div>
