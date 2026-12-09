@@ -284,6 +284,13 @@ Needs Glen before it can be finished:
 - [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
 - [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
 
+## Build 18 (December 8, 2026): real photos everywhere
+
+- [x] **B18-1 Real photos for the sample bottles (Glen, December 8).** Don Julio Blanco, Johnnie Walker Black and Hennessy XO use free Wikimedia Commons photos, cropped to the bottle and hosted at /bottles/. Casamigos Reposado and Don Julio Reposado use Open Food Facts photos. Each has its source, author and licence in `app/src/data/hand-picked-photos.json` and docs/PRODUCT-PHOTOS.md. No brand website photos.
+- [ ] **B18-2 Del Maguey Vida photo.** No free photo shows a label we can confirm is Vida, so it keeps the drawn bottle. Add one if a clear free photo turns up (Open Food Facts product 7503047936149 has no photo yet). Needs no one.
+- [x] **B18-3 Real scene photos.** The AI-made welcome, My Bar and invite cover photos are replaced with real CC BY 2.0 photos from Wikimedia Commons: a warmly lit bottle cabinet and two hands toasting. The web invite covers and link preview card are redone from the same photos. lineup.jpg is deleted.
+- [x] **B18-4 Photo credits.** Settings > Help > Photo credits opens the new public credits page (/credits/), naming every photographer and licence.
+
 ## Build 17 (December 6, 2026): the 3D bar
 - [x] **B17-1 My Bar as a 3D back bar (Glen, December 6).** Every bottle is drawn in 3D: its real shape (62 best-selling brands have their own bottle shape, glass, cap and label colours; other bottles get the shape for their kind), real glass with reflections, and the liquid at its real level. Dark or painted glass shows a percentage instead. Walnut shelves with brass edges and warm LED light in front of a backlit onyx wall.
 - [x] **B17-2 Top shelf first.** The priciest kinds stand on the top shelves and cheaper ones lower down. No prices are stored or shown.

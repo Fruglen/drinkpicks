@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Don Julio Blanco",
+    "url": "https://fruglen.github.io/drinkpicks/bottles/don-julio-blanco.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Don_Julio_Blanco_Tequila_01.tif",
+    "author": "Indrajit Das",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Cropped to the bottle and resized. The crop is shared under the same licence."
+  },
+  {
+    "name": "Johnnie Walker Black",
+    "url": "https://fruglen.github.io/drinkpicks/bottles/johnnie-walker-black.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Johnnie_Walker_Black_Label.jpg",
+    "author": "Iceman7840",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "Cropped to the bottle (box removed) and resized. The crop is shared under the same licence."
+  },
+  {
+    "name": "Hennessy XO",
+    "url": "https://fruglen.github.io/drinkpicks/bottles/hennessy-xo.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Hennessy_XO_(34071154281).jpg",
+    "author": "Paul Sableman",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "changes": "Cropped to the bottle and resized."
+  },
+  {
+    "name": "Casamigos Reposado",
+    "url": "https://images.openfoodfacts.org/images/products/085/672/400/6237/front_en.3.400.jpg",
+    "source": "https://world.openfoodfacts.org/product/0856724006237",
+    "author": "Open Food Facts contributors",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "None."
+  },
+  {
+    "name": "Don Julio Reposado",
+    "url": "https://images.openfoodfacts.org/images/products/067/454/500/0414/front_en.3.400.jpg",
+    "source": "https://world.openfoodfacts.org/product/0674545000414",
+    "author": "Open Food Facts contributors",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "None."
+  }
+]

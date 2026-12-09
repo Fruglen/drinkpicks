@@ -1,8 +1,16 @@
-// Clean product photos for the bottles in the built-in catalog, from Open Food Facts (photos: CC BY-SA).
-// Made by tools/catalog-images.mjs. The app credits Open Food Facts wherever it adds a bottle (OFF_ATTRIBUTION).
+// Clean product photos for the bottles in the built-in catalog.
+// - catalog-images.json: Open Food Facts photos (CC BY-SA), made by tools/catalog-images.mjs.
+// - hand-picked-photos.json: photos checked by hand, from Open Food Facts or Wikimedia Commons, each with its
+//   author and licence. Commons photos are cropped to the bottle and hosted on the Drinkpicks site.
+// Credits: Settings > Photo credits (docs/credits/) and docs/PRODUCT-PHOTOS.md.
 import photos from './catalog-images.json';
+import handPicked from './hand-picked-photos.json';
 
-const byName: Record<string, string> = photos;
+export type PhotoCredit = { name: string; url: string; source: string; author: string; licence: string; licenceUrl: string; changes: string };
+
+export const HAND_PICKED: PhotoCredit[] = handPicked;
+
+const byName: Record<string, string> = { ...photos, ...Object.fromEntries(HAND_PICKED.map((p) => [p.name, p.url])) };
 
 /** The product photo url for a catalog bottle, by its exact catalog name. Null when there isn't one. */
 export function productPhotoFor(name: string): string | null {

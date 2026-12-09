@@ -3,7 +3,8 @@
 Every bottle in Drinkpicks shows a real photo or no photo at all:
 
 1. The person's own photo of their bottle (kept on the phone).
-2. The real product photo of that exact bottle from [Open Food Facts](https://world.openfoodfacts.org), found by the bottle's name.
+2. The real product photo of that exact bottle, found by the bottle's name: from [Open Food Facts](https://world.openfoodfacts.org),
+   or, for a few bottles, a free-licensed photo from [Wikimedia Commons](https://commons.wikimedia.org). Never from a brand's website.
 3. If neither exists, the drawn brass bottle. The app never shows a photo of a different brand's bottle.
 
 The AI-made stand-in bottle pictures (b-*.jpg) were removed on Dec 9, 2026.
@@ -14,20 +15,32 @@ a bottle is added. Brand names and labels shown in the photos belong to their ow
 photo of a bottle the person owns does not mean the brand endorses Drinkpicks.
 
 The photo list lives in `app/src/data/catalog-images.json`, made by `app/tools/catalog-images.mjs`.
-Rebuild this page after running that tool.
+Rebuild this page after running that tool. Photos checked by hand, each with its source, author and licence, live in
+`app/src/data/hand-picked-photos.json` (they win over the tool's list). The app links to the public credits page,
+https://fruglen.github.io/drinkpicks/credits/, from Settings > Photo credits.
 
-## Sample bottles with no real photo yet (6)
+## Hand-picked bottle photos (5)
+
+Wikimedia Commons photos are cropped to the bottle, resized, and hosted on the Drinkpicks site under `docs/bottles/`.
+Crops of CC BY-SA photos are shared under the same licence.
+
+| Bottle | Source | Photo used | Author | Licence | Changes |
+|---|---|---|---|---|---|
+| Don Julio Blanco | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Don_Julio_Blanco_Tequila_01.tif) | [photo](https://fruglen.github.io/drinkpicks/bottles/don-julio-blanco.jpg) | Indrajit Das | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Cropped, resized |
+| Johnnie Walker Black | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Johnnie_Walker_Black_Label.jpg) | [photo](https://fruglen.github.io/drinkpicks/bottles/johnnie-walker-black.jpg) | Iceman7840 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Cropped (box removed), resized |
+| Hennessy XO | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hennessy_XO_(34071154281).jpg) | [photo](https://fruglen.github.io/drinkpicks/bottles/hennessy-xo.jpg) | Paul Sableman | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | Cropped, resized |
+| Casamigos Reposado | [Open Food Facts 0856724006237](https://world.openfoodfacts.org/product/0856724006237) | [photo](https://images.openfoodfacts.org/images/products/085/672/400/6237/front_en.3.400.jpg) | Open Food Facts contributors | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | None |
+| Don Julio Reposado | [Open Food Facts 0674545000414](https://world.openfoodfacts.org/product/0674545000414) | [photo](https://images.openfoodfacts.org/images/products/067/454/500/0414/front_en.3.400.jpg) | Open Food Facts contributors | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | None |
+
+## Sample bottles with no real photo yet (2)
 
 These show the drawn bottle until a real photo is found:
 
-- Don Julio Blanco
-- Johnnie Walker Black
-- Casamigos Reposado
-- Hennessy XO
 - La Marca Prosecco
-- Del Maguey Vida
+- Del Maguey Vida. Searched Open Food Facts, Wikimedia Commons and Openverse (Dec 8, 2026). The only free photos show
+  Del Maguey bottles at an event, and none shows a label we can confirm is Vida, so none is used.
 
-## Catalog bottles with a real photo (82 of 112)
+## Catalog bottles with an Open Food Facts photo from the tool (82 of 112)
 
 | Bottle | Open Food Facts product | Photo | Licence |
 |---|---|---|---|
@@ -114,22 +127,17 @@ These show the drawn bottle until a real photo is found:
 | Angry Orchard Crisp Apple | [0087692023777](https://world.openfoodfacts.org/product/0087692023777) | [photo](https://images.openfoodfacts.org/images/products/008/769/202/3777/front_en.3.400.jpg) | CC BY-SA 3.0, Open Food Facts contributors |
 | Strongbow | [5942105011114](https://world.openfoodfacts.org/product/5942105011114) | [photo](https://images.openfoodfacts.org/images/products/594/210/501/1114/front_en.4.400.jpg) | CC BY-SA 3.0, Open Food Facts contributors |
 
-## Catalog bottles with no real photo yet (30)
+## Catalog bottles with no real photo yet (25)
 
-- Hennessy XO
 - Martell Blue Swift
 - D'USSÉ VSOP
-- Johnnie Walker Black
 - Johnnie Walker Blue
 - Glenlivet 12
 - Wild Turkey 101
 - Garrison Brothers Small Batch
 - Balcones Texas Single Malt
 - Hibiki Harmony
-- Don Julio Blanco
-- Don Julio Reposado
 - Don Julio 1942
-- Casamigos Reposado
 - Clase Azul Reposado
 - Del Maguey Vida
 - Ketel One
