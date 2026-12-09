@@ -28,7 +28,7 @@ import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
 import { isDemoAI } from '@/lib/ai-client';
 import { PURCHASES_ON } from '@/lib/flags';
 import { sendFeedback } from '@/lib/crash';
-import { PRIVACY_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '@/lib/links';
+import { CREDITS_URL, PRIVACY_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '@/lib/links';
 import { amIAdmin, unblockUser } from '@/lib/community';
 import type { HiddenContent } from '@/data/types';
 import * as WebBrowser from 'expo-web-browser';
@@ -360,7 +360,8 @@ export default function Settings() {
         <InfoRow label="Email support" value={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => toast(`Email us at ${SUPPORT_EMAIL}`))} />
         <InfoRow label="Support" onPress={() => WebBrowser.openBrowserAsync(SUPPORT_URL)} />
         <InfoRow label="Terms of Use" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />
-        <InfoRow label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} last />
+        <InfoRow label="Privacy Policy" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} />
+        <InfoRow label="Photo credits" onPress={() => WebBrowser.openBrowserAsync(CREDITS_URL)} last />
       </Group>
 
       <Card tinted>
@@ -376,7 +377,7 @@ export default function Settings() {
         Drinkpicks {Constants.expoConfig?.version ?? ''} · For adults 21 and older
       </Text>
       <Text variant="caption" style={styles.center}>
-        {OFF_ATTRIBUTION} Brand names and labels belong to their owners.
+        {OFF_ATTRIBUTION} Other photos from Wikimedia Commons (CC BY, CC BY-SA), see Photo credits. Brand names and labels belong to their owners.
       </Text>
 
       <Sheet visible={info === 'photos'} onClose={() => setInfo(null)} title="How Picks AI uses your photos">

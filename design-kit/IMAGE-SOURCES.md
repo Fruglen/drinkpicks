@@ -1,7 +1,27 @@
 # Image sources for the Drinkpicks prototype
 
 > **Dec 9, 2026:** the app no longer uses the AI-made bottle pictures (b-*.jpg). Bottles now show real product
-> photos or the drawn bottle. See docs/PRODUCT-PHOTOS.md. The three scene photos (shelf-hero, lineup, party) are still AI-made.
+> photos or the drawn bottle. See docs/PRODUCT-PHOTOS.md.
+>
+> **Dec 8, 2026:** the AI-made scene photos are replaced with real photos from Wikimedia Commons (below).
+> lineup.jpg is deleted. The tables further down are kept as history of the first prototype only.
+
+## Scene photos in the app now (real photos)
+
+Cropped, resized and slightly darkened (brightness 0.92 for the bar, 0.82 or 0.78 for the party) so text stays readable
+on the dark theme. Credited in the app at Settings > Photo credits (https://fruglen.github.io/drinkpicks/credits/).
+
+| Asset | What it shows | Source | Author | Licence | Used on |
+|---|---|---|---|---|---|
+| app/assets/photos/shelf-hero.jpg (1200x800) | A warmly lit cabinet full of bottles | [Liquor Cabinet](https://commons.wikimedia.org/wiki/File:Liquor_Cabinet_(4233482692).jpg) | xlibber | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | Welcome, My Bar header, "Bar" invite cover |
+| docs/i/cover-bar.jpg (750x1000) | Same photo, tall crop | Same | xlibber | CC BY 2.0 | Web invite, "Bar" cover |
+| app/assets/photos/party.jpg (1200x800) | Two hands toasting with red cocktails in a garden | [Women cheering with cocktail glasses](https://commons.wikimedia.org/wiki/File:Women_cheering_with_cocktail_glasses._(51634338575).jpg) | Nenad Stojkovic | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | "Party" invite cover |
+| docs/i/cover-party.jpg (750x1000) | Same photo, tall crop | Same | Nenad Stojkovic | CC BY 2.0 | Web invite, "Party" cover |
+| docs/i/og.jpg (1200x630) | Same photo with "You are invited" in DM Serif Display and Inter | Same | Nenad Stojkovic | CC BY 2.0 | Invite link preview in iMessage |
+
+No people's faces are shown, so no one in a photo looks like they endorse the app.
+
+## First prototype (history, AI-made, no longer used)
 
 All photos in this prototype were made with AI image generation on Dec 4, 2026.
 They were made in Figma (Figma AI image tool, model "gpt-image-2.5-flare") in the file

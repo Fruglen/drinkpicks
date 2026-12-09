@@ -8,10 +8,10 @@ import { productPhotoFor } from './product-photos';
 // bottle, never a photo of another brand's bottle.
 // Older bars and the first sample data stored a stand-in key such as "b-cognac-vs"; it now means "no photo".
 
-// Scene photos (welcome, My Bar header, invite covers). See design-kit/IMAGE-SOURCES.md.
+// Scene photos (welcome, My Bar header, invite covers): real photos from Wikimedia Commons, CC BY 2.0,
+// credited in Settings > Photo credits. See design-kit/IMAGE-SOURCES.md.
 export const sceneImages = {
   shelfHero: require('../../assets/photos/shelf-hero.jpg'),
-  lineup: require('../../assets/photos/lineup.jpg'),
   party: require('../../assets/photos/party.jpg'),
 } as const;
 
