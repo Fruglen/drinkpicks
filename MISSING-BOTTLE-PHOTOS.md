@@ -1,71 +1,165 @@
-# Bottles still missing a real photo
+# Bottles still missing a brand bottle picture
 
-Updated December 9, 2026 (build 19).
+Updated December 9, 2026 (build 20).
 
-## How the bar uses photos
+## How the bar shows bottles (build 20)
 
-1. Each bottle on the 3D bar is built from its real photo. The outline in the photo becomes the bottle's shape. The photo becomes its skin, so the real label shows.
-2. The best photo is a clean packshot: the whole bottle, straight on, plain background.
-3. If a photo has a busy background, the bottle stands on the shelf as the flat photo instead.
-4. If a bottle has no photo, the shelf shows an "Add a photo" card. Nothing is drawn.
-5. Anyone can fix their own bottle: open it and tap "Add a photo".
+1. Scanning or photographing a bottle only identifies it, for example "Don Julio Reposado". The photo is never saved or used.
+2. The bottle on the shelf is the brand's own bottle picture, made into a clean 3D bottle: the brand's label, the bottle's real outline, no photo background.
+3. The brand pictures come from the brands' own official bottle photos on the Drinkpicks website (drinkpicks.vercel.app). The app now has 30 of them built in.
+4. A bottle with no brand picture yet stands on the shelf as a brass name plate with its name. Nothing is drawn, and no photo with a background is used.
 
-## Why some are missing
+## Part 1: bottles that have a brand picture (30)
 
-Glen OK'd using the brands' own bottle images. Collecting them from brand sites and image search was blocked by this session's safety check. So the photos below are still missing or weak. To fix them, Glen can either:
+Catalog bottles (23 of 112):
 
-1. Allow it: add a permission rule so Claude Code can download brand images, then ask again.
-2. Or supply the images: put one PNG or JPG per bottle in `design-kit/images/bottles/`, named like the bottle (for example `Don Julio 1942.png`).
+- Hennessy VS (Cognac)
+- Johnnie Walker Black (Whiskey)
+- Johnnie Walker Blue (Whiskey)
+- Glenfiddich 12 (Whiskey)
+- Jameson (Whiskey)
+- Maker's Mark (Whiskey)
+- Woodford Reserve (Whiskey)
+- Jack Daniel's Old No. 7 (Whiskey)
+- Hibiki Harmony (Whiskey)
+- Patrón Silver (Tequila)
+- Del Maguey Vida (Mezcal)
+- Grey Goose (Vodka)
+- Absolut (Vodka)
+- Bombay Sapphire (Gin)
+- Tanqueray London Dry (Gin)
+- Bacardí Superior (Rum)
+- Diplomático Reserva (Rum)
+- Baileys (Liqueur)
+- Aperol (Liqueur)
+- Campari (Liqueur)
+- Moët Impérial (Champagne)
+- Veuve Clicquot (Champagne)
+- La Marca Prosecco (Sparkling)
 
-## Part 1: catalog bottles with no photo (29 of 112)
+Also matched when someone adds them (not in the catalog list):
 
-These show "Add a photo" on the bar until a photo is added.
+- Havana Club 7 (Rum)
+- Madre Mezcal (Mezcal)
+- Mionetto Prosecco (Sparkling)
+- Penfolds Bin 389 (Wine)
+- Johnnie Walker Double Black (Whiskey)
+- Johnnie Walker Gold Label (Whiskey)
+- Johnnie Walker Green Label (Whiskey)
 
+## Part 2: catalog bottles with no brand picture yet (89 of 112)
+
+These show a brass name plate on the shelf until a brand picture is added.
+
+- Hennessy VSOP (Cognac)
+- Hennessy XO (Cognac)
+- Rémy Martin 1738 (Cognac)
+- Rémy Martin VSOP (Cognac)
+- Courvoisier VS (Cognac)
 - Martell Blue Swift (Cognac)
 - D'USSÉ VSOP (Cognac)
-- Johnnie Walker Blue (Whiskey)
+- Johnnie Walker Red (Whiskey)
+- Macallan 12 (Whiskey)
 - Glenlivet 12 (Whiskey)
+- Lagavulin 16 (Whiskey)
+- Tullamore D.E.W. (Whiskey)
+- Crown Royal (Whiskey)
+- Buffalo Trace (Whiskey)
+- Bulleit Bourbon (Whiskey)
+- Jim Beam (Whiskey)
 - Wild Turkey 101 (Whiskey)
+- Angel's Envy (Whiskey)
 - Garrison Brothers Small Batch (Whiskey)
 - Balcones Texas Single Malt (Whiskey)
-- Hibiki Harmony (Whiskey)
+- Suntory Toki (Whiskey)
+- Bulleit Rye (Whiskey)
+- Don Julio Blanco (Tequila)
+- Don Julio Reposado (Tequila)
 - Don Julio 1942 (Tequila)
+- Casamigos Blanco (Tequila)
+- Casamigos Reposado (Tequila)
+- Espolòn Blanco (Tequila)
 - Clase Azul Reposado (Tequila)
-- Del Maguey Vida (Mezcal)
+- Herradura Reposado (Tequila)
+- 1800 Silver (Tequila)
+- Tito's Handmade Vodka (Vodka)
 - Ketel One (Vodka)
+- Belvedere (Vodka)
+- Smirnoff No. 21 (Vodka)
 - Cîroc (Vodka)
-- Tanqueray London Dry (Gin)
+- Hendrick's (Gin)
 - Beefeater (Gin)
 - Aviation (Gin)
+- Captain Morgan Spiced (Rum)
+- Bumbu (Rum)
+- Mount Gay Eclipse (Rum)
+- Malibu (Rum)
+- Kahlúa (Liqueur)
+- Grand Marnier (Liqueur)
+- Cointreau (Liqueur)
+- Disaronno (Liqueur)
+- St-Germain (Liqueur)
+- Fireball (Liqueur)
 - Martini & Rossi Sweet Vermouth (Vermouth)
 - Dolin Dry Vermouth (Vermouth)
-- La Marca Prosecco (Sparkling)
+- Dom Pérignon (Champagne)
 - Josh Cellars Cabernet (Wine)
 - Caymus Cabernet (Wine)
 - Meiomi Pinot Noir (Wine)
+- Heineken (Beer)
+- Heineken 0.0 (Non-alcoholic)
+- Corona Extra (Beer)
+- Corona Premier (Beer)
+- Modelo Especial (Beer)
+- Modelo Negra (Beer)
+- Pacifico (Beer)
 - Dos Equis Lager (Beer)
+- Michelob Ultra (Beer)
+- Bud Light (Beer)
+- Budweiser (Beer)
+- Coors Light (Beer)
+- Miller Lite (Beer)
+- Stella Artois (Beer)
+- Guinness Draught (Beer)
+- Blue Moon Belgian White (Beer)
+- Shiner Bock (Beer)
+- Lone Star (Beer)
+- Yuengling Lager (Beer)
 - Sierra Nevada Pale Ale (Beer)
+- Samuel Adams Boston Lager (Beer)
+- Lagunitas IPA (Beer)
 - Voodoo Ranger IPA (Beer)
-- Bumbu (Rum). The only photos found show a food packet with the same name.
-- Pacifico (Beer). The only photos found show a bag of salt with the same name.
-- Guinness Draught (Beer). The only photo found is a pack with a store price tag.
-- Blue Moon Belgian White (Beer). The only photo found is too dark to read.
+- Tecate (Beer)
+- Busch Light (Beer)
+- Natural Light (Beer)
+- Kona Big Wave (Beer)
+- Peroni Nastro Azzurro (Beer)
+- White Claw Hard Seltzer (Seltzer)
+- Truly Hard Seltzer (Seltzer)
+- High Noon Sun Sips (Seltzer)
+- Topo Chico Hard Seltzer (Seltzer)
+- Angry Orchard Crisp Apple (Cider)
+- Strongbow (Cider)
 
-## Part 2: catalog bottles with a weak photo (should be replaced)
+Bottles people type in that are not in the catalog also get a name plate, unless they match one of the 30 brand pictures.
 
-These show a real photo, but not the bottle the way it looks on a shelf.
+## Notes on the pictures we have
 
-- Macallan 12 (the gift box, not the bottle)
-- Veuve Clicquot (an orange cooler sleeve)
-- Busch Light (the case box)
-- Glenfiddich 12 (bottle next to its tube)
-- Tullamore D.E.W., Budweiser, Topo Chico Hard Seltzer, Courvoisier VS, Rémy Martin VSOP, Bulleit Bourbon, Hennessy VSOP (label close-ups, not the whole bottle)
-- Don Julio Reposado, Disaronno, Absolut, Angel's Envy, Stella Artois (busy background, dim, held in a hand or on a fridge shelf)
+1. Moët Impérial: the website photo is a special "Happy Birthday" edition label. Swap in the standard label when you have it.
+2. Glenfiddich 12: the left edge of the label is slightly cut, because the gift tube covers it in the website photo.
+3. Don Julio: the website's Don Julio photo is an advert shot (several bottles, props), not a single bottle, so it was not used. Don Julio bottles show a name plate.
 
-## Part 3: the world drinks library (used for search and scans)
+## How to add more brand pictures
 
-1. The library has 63,618 drinks. 30,291 have a photo. 33,327 do not.
-2. It has 13,007 brands. 2,198 brands have no photo for any of their drinks.
-3. The full list of those 2,198 brands, most drinks first, is in `design-kit/missing-brand-photos.tsv`.
-4. Most are small craft breweries outside the US (for example Moersleutel, Burial, Aslin, Modern Times).
-5. A scanned drink usually brings its own photo from Open Food Facts, so scans are less affected.
+1. Get the brand's official bottle photo: one bottle, straight on, whole bottle in frame. A plain or studio background is fine; it is removed.
+2. Save it as `design-kit/images/brand-bottles/b-<name>.webp` (or .png), for example `b-donjulio-reposado.webp`.
+3. Run this from the project folder:
+
+```bash
+bash app/tools/brand-bottles/make.sh
+```
+
+4. Add a line for it in `app/src/data/brand-bottles.ts` (its file, height, shape and the names it should match).
+5. Check it on the bar, then build.
+
+Collecting brand photos from brand websites or image search was blocked by this session's safety check. Glen can supply the photos, or allow downloads, and Claude will add them.
