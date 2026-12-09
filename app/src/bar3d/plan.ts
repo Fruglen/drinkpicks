@@ -5,7 +5,7 @@
 import { clampLevel } from '@/lib/levels';
 import { bottleLook, labelWords, type Look } from './looks';
 
-export type ShelfBottle = { id: string; name: string; category: string; level: number; packSize?: number | null };
+export type ShelfBottle = { id: string; name: string; category: string; level: number; packSize?: number | null; imageUri?: string | null };
 
 export type Slot = {
   key: string;
@@ -76,5 +76,5 @@ export function barAspect(per: number, shelves: number) {
   return (per * SLOT_W + 0.08) / (shelves * SHELF_GAP + 0.05);
 }
 
-/** Dark or painted glass hides the liquid, so those bottles show a percentage instead. */
-export const showsPercent = (s: Slot) => !!s.look.opaque && !s.pack;
+/** The photo shows the bottle full, so an open bottle shows how much is left as a percentage. */
+export const showsPercent = (s: Slot) => !s.pack && s.level < 0.95;

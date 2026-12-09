@@ -1,9 +1,12 @@
-// The 3D bar: lathe-built bottles with real proportions, glass, liquid to the real level and a
-// curved label, standing on walnut shelves with brass edges in front of a backlit onyx wall.
+// The 3D bar: every bottle is built from its real photo (the outline found in the photo is the
+// bottle's shape, the photo is its skin, so the real label shows), standing on walnut shelves with
+// brass edges in front of a backlit onyx wall. Nothing is drawn: a photo that cannot be cut out
+// stands as a photo card, and a bottle with no photo yet shows an "Add a photo" card.
 // Plain three.js with no browser or React Native parts, so the same code draws on the phone
 // (expo-gl) and in a desktop browser preview. Units are about metres; y is up.
 import * as THREE from 'three';
-import type { Look, Shape } from './looks';
+import type { Cutout } from './cutout';
+import type { Shape } from './looks';
 import { SHELF_GAP, SLOT_W, type Slot } from './plan';
 
 type Prof = { n: number; d: number; h: number; full: number; prof: [number, number][]; cap: 'screw' | 'cork' | 'foil' | 'crown' | 'can'; label: [number, number]; spread: number };
@@ -27,84 +30,6 @@ export const SHAPES: Record<Shape, Prof> = {
 
 const SHELF_DEPTH = 0.22;
 const WALL_Z = -0.15;
-
-function rAt(p: [number, number][], y: number) {
-  for (let i = 1; i < p.length; i++)
-    if (p[i][0] >= y) {
-      const t = (y - p[i - 1][0]) / (p[i][0] - p[i - 1][0] || 1);
-      return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t;
-    }
-  return p[p.length - 1][1];
-}
-
-function ringPoint(shape: Prof, r: number, a: number): [number, number] {
-  const c = Math.cos(a), s = Math.sin(a), e = 2 / shape.n;
-  return [Math.sign(c) * Math.abs(c) ** e * r, Math.sign(s) * Math.abs(s) ** e * r * shape.d];
-}
-
-/** The bottle body (or the liquid inside it, when scale < 1 and the top is cut at yTop). */
-function bodyGeometry(shape: Prof, scale = 1, yTop = Infinity) {
-  const prof = shape.prof.filter((p) => p[0] <= yTop + 1e-6).map((p) => [...p] as [number, number]);
-  if (yTop < shape.h) prof.push([yTop, rAt(shape.prof, yTop)]);
-  const seg = 48, rows = prof.length, pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i <= seg; i++) {
-      const [x, z] = ringPoint(shape, prof[j][1] * scale, (i / seg) * Math.PI * 2);
-      pos.push(x, prof[j][0], z);
-      uv.push(i / seg, prof[j][0] / shape.h);
-    }
-  for (let j = 0; j < rows - 1; j++)
-    for (let i = 0; i < seg; i++) {
-      const a = j * (seg + 1) + i, b = a + seg + 1;
-      idx.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-  const fan = (j: number, flip: boolean) => {
-    const c = pos.length / 3;
-    pos.push(0, prof[j][0], 0);
-    uv.push(0.5, 0.5);
-    for (let i = 0; i < seg; i++) {
-      const a = j * (seg + 1) + i;
-      if (flip) idx.push(c, a + 1, a);
-      else idx.push(c, a, a + 1);
-    }
-  };
-  fan(0, true);
-  fan(rows - 1, false);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-/** The label: a patch curved round the front of the body. */
-function labelGeometry(shape: Prof) {
-  const [y0, y1] = shape.label, spread = shape.spread, seg = 28, rows = 10, pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  for (let j = 0; j <= rows; j++) {
-    const y = y0 + ((y1 - y0) * j) / rows, r = rAt(shape.prof, y) * 1.012;
-    const pts: [number, number][] = [];
-    for (let i = 0; i <= seg; i++) pts.push(ringPoint(shape, r, Math.PI / 2 - spread + (2 * spread * i) / seg));
-    // u by distance round the bottle, not by angle: flat faces would squeeze the print otherwise.
-    const dist = [0];
-    for (let i = 1; i <= seg; i++) dist.push(dist[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    for (let i = 0; i <= seg; i++) {
-      pos.push(pts[i][0], y, pts[i][1]);
-      uv.push(1 - dist[i] / dist[seg], j / rows);
-    }
-  }
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < seg; i++) {
-      const a = j * (seg + 1) + i, b = a + seg + 1;
-      idx.push(a, a + 1, b, b, a + 1, b + 1);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
 
 /** A small square texture made in code (no canvas on the phone). */
 function dataTexture(w: number, h: number, px: (x: number, y: number) => [number, number, number, number], srgb = true) {
@@ -153,11 +78,16 @@ const radial = (inner: number, color: [number, number, number]) =>
 
 export type Anchor = { key: string; base: THREE.Vector3; top: THREE.Vector3; label: THREE.Vector3 };
 
+/** What a bottle on the shelf is made from. `aspect` is the photo's width over its height. */
+export type Skin =
+  | { kind: 'bottle'; tex: THREE.Texture; cut: Cutout; aspect: number }
+  | { kind: 'card'; tex: THREE.Texture; aspect: number }
+  | { kind: 'empty'; tex: THREE.Texture };
+
 export type BarScene = { scene: THREE.Scene; camera: THREE.PerspectiveCamera; anchors: Anchor[]; aspect: number; dispose: () => void };
 
 
-/** decodeLabels: label pictures arrive as plain sRGB bytes (the phone), so the shader turns them linear. */
-export function buildBar(shelves: Slot[][], per: number, labels: Map<string, THREE.Texture>, opts: { decodeLabels?: boolean } = {}): BarScene {
+export function buildBar(shelves: Slot[][], per: number, skins: Map<string, Skin>): BarScene {
   const scene = new THREE.Scene();
   const owned: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T) => (owned.push(x), x);
@@ -218,12 +148,6 @@ export function buildBar(shelves: Slot[][], per: number, labels: Map<string, THR
   const glowGeo = keep(new THREE.PlaneGeometry(width * 1.1, SHELF_GAP * 0.9));
   const glowMat = keep(new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
 
-  const geoCache = new Map<string, THREE.BufferGeometry>();
-  const geo = (k: string, make: () => THREE.BufferGeometry) => {
-    let g = geoCache.get(k);
-    if (!g) geoCache.set(k, (g = keep(make())));
-    return g;
-  };
   const matCache = new Map<string, THREE.Material>();
   const mat = (k: string, make: () => THREE.Material) => {
     let m = matCache.get(k);
@@ -251,30 +175,33 @@ export function buildBar(shelves: Slot[][], per: number, labels: Map<string, THR
     const x0 = -((row.length - 1) * SLOT_W) / 2;
     row.forEach((slot, j) => {
       const x = x0 + j * SLOT_W;
-      const shape = SHAPES[slot.look.shape] ?? SHAPES.vodka;
-      const tex = labels.get(slot.key) ?? null;
-      const front = makeBottle(slot.look, shape, slot.level, tex, geo, mat, !!opts.decodeLabels);
-      front.position.set(x, y, 0.03);
-      front.rotation.y = (j - (row.length - 1) / 2) * -0.05;
-      scene.add(front);
+      const skin = skins.get(slot.key);
+      if (!skin) return;
+      const make = () => makeItem(slot, skin, mat, keep);
+      const front = make();
+      front.group.position.set(x, y, 0.03);
+      front.group.rotation.y = skin.kind === 'bottle' ? (j - (row.length - 1) / 2) * -0.05 : 0;
+      scene.add(front.group);
       const sh = new THREE.Mesh(shadowGeo, shadowMat);
       sh.rotation.x = -Math.PI / 2;
+      sh.scale.setScalar(Math.max(0.6, Math.min(1.4, (front.r * 2) / 0.09)));
       sh.position.set(x, y + 0.0008, 0.03);
       scene.add(sh);
       // Copies behind: up to 2 more of the same bottle, or 3 more from the pack.
-      const spots = slot.pack ? [[-0.052, -0.085], [0, -0.1], [0.052, -0.085]] : [[0.04, -0.075], [-0.04, -0.13]];
-      for (let c = 0; c < slot.behind && c < spots.length; c++) {
-        const b = makeBottle(slot.look, shape, 1, tex, geo, mat, !!opts.decodeLabels);
-        b.position.set(x + spots[c][0], y, 0.03 + spots[c][1]);
-        b.rotation.y = front.rotation.y + (c % 2 ? 0.25 : -0.2);
-        scene.add(b);
+      if (skin.kind !== 'empty') {
+        const spots = slot.pack ? [[-0.052, -0.085], [0, -0.1], [0.052, -0.085]] : [[0.04, -0.075], [-0.04, -0.13]];
+        for (let c = 0; c < slot.behind && c < spots.length; c++) {
+          const b = make();
+          b.group.position.set(x + spots[c][0], y, 0.03 + spots[c][1]);
+          b.group.rotation.y = skin.kind === 'bottle' ? front.group.rotation.y + (c % 2 ? 0.25 : -0.2) : 0;
+          scene.add(b.group);
+        }
       }
-      const top = shape.h + 0.03;
       anchors.push({
         key: slot.key,
-        base: new THREE.Vector3(x, y, 0.03 + shape.prof[0][1]),
-        top: new THREE.Vector3(x, y + top, 0.03),
-        label: new THREE.Vector3(x, y + (shape.label[0] + shape.label[1]) / 2, 0.03 + rAt(shape.prof, shape.label[1]) * shape.d),
+        base: new THREE.Vector3(x, y, 0.03 + front.r),
+        top: new THREE.Vector3(x, y + front.h + 0.01, 0.03),
+        label: new THREE.Vector3(x, y + front.h * 0.45, 0.03 + front.r),
       });
     });
   });
@@ -288,109 +215,114 @@ export function buildBar(shelves: Slot[][], per: number, labels: Map<string, THR
   };
 }
 
-function glassMaterial(look: Look) {
-  const opaque = !!look.opaque;
-  // Clear glass scatters almost no light itself: it tints what is behind it and reflects.
-  const m = new THREE.MeshPhysicalMaterial({
-    color: opaque ? look.glass : new THREE.Color(look.glass).multiplyScalar(look.frosted ? 0.45 : 0.14),
-    roughness: look.frosted ? 0.5 : 0.05,
-    metalness: 0,
-    transparent: true,
-    opacity: opaque ? 0.96 : look.frosted ? 0.5 : new THREE.Color(look.glass).getHSL({ h: 0, s: 0, l: 0 }).l < 0.5 ? 0.55 : 0.08,
-    clearcoat: opaque ? 1 : 0.35,
-    clearcoatRoughness: look.frosted ? 0.3 : 0.03,
-    envMapIntensity: opaque ? 1.6 : 0.9,
-    side: opaque ? THREE.FrontSide : THREE.DoubleSide,
-    depthWrite: opaque,
-  });
-  // Real glass turns bright and solid at its edges (Fresnel), and its reflections stay bright
-  // however clear the glass is. So the shader keeps the reflections out of the transparency.
-  m.premultipliedAlpha = true;
-  m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader
-      .replace(
-        '#include <opaque_fragment>',
-        `vec3 glassSpec = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
-        #ifdef USE_CLEARCOAT
-          glassSpec += (clearcoatSpecularDirect + clearcoatSpecularIndirect) * material.clearcoat;
-        #endif
-        float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6);
-        float glassA = mix(diffuseColor.a, 0.88, fres);
-        vec3 glassBody = max(outgoingLight - glassSpec, vec3(0.0));
-        gl_FragColor = vec4(glassBody * glassA + glassSpec + vec3(1.0, 0.8, 0.58) * fres * ${opaque ? '0.12' : '0.16'}, glassA);`,
-      )
-      .replace('#include <premultiplied_alpha_fragment>', '');
+/** How tall the real bottle is (about metres): its brand look's height, else a usual size for its kind. */
+function realHeight(slot: Slot, aspect: number) {
+  const known = slot.look.match.length ? SHAPES[slot.look.shape]?.h : undefined;
+  if (known) return known;
+  const c = slot.front.category;
+  const canLike = aspect < 2.3;
+  if (['Beer', 'Cider', 'Seltzer', 'Non-alcoholic', 'Mixer'].includes(c)) return canLike ? 0.123 : 0.23;
+  if (c === 'Wine' || c === 'Champagne' || c === 'Sparkling') return 0.3;
+  return 0.29;
+}
+
+/** The bottle's body: rings up the real outline, the photo wrapped on so the front shows it as it is. */
+function photoBottleGeometry(cut: Cutout, imgAspect: number, H: number, n: number, d: number) {
+  const rows = cut.rows, vBase = rows[0].v, vTop = rows[rows.length - 1].v, span = vBase - vTop || 1;
+  // A row's half width in the photo, as part of the bottle's height in the photo.
+  const radius = (hw: number) => ((hw * imgAspect) / span) * H;
+  const seg = 48, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const e = 2 / n;
+  for (const r of rows) {
+    const y = ((vBase - r.v) / span) * H, rad = radius(r.hw);
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      const fx = Math.sign(c) * Math.abs(c) ** e, fz = Math.sign(sn) * Math.abs(sn) ** e;
+      pos.push(fx * rad, y, fz * rad * d);
+      // Seen from the front, each point shows the photo pixel straight behind it.
+      uv.push(r.c + fx * r.hw, 1 - r.v);
+    }
+  }
+  const cols = seg + 1;
+  for (let j = 0; j < rows.length - 1; j++)
+    for (let i = 0; i < seg; i++) {
+      const a = j * cols + i, b = a + cols;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  const cap = (j: number, flip: boolean) => {
+    const c = pos.length / 3, r = rows[j];
+    pos.push(0, ((vBase - r.v) / span) * H, 0);
+    uv.push(r.c, 1 - r.v);
+    for (let i = 0; i < seg; i++) {
+      const a = j * cols + i;
+      if (flip) idx.push(c, a + 1, a);
+      else idx.push(c, a, a + 1);
+    }
   };
-  m.customProgramCacheKey = () => (opaque ? 'glass-o' : 'glass-c');
-  return m;
+  cap(0, true);
+  cap(rows.length - 1, false);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  let maxR = 0;
+  for (const r of rows) maxR = Math.max(maxR, radius(r.hw));
+  return { g, maxR };
 }
 
 type Cache<T> = (k: string, make: () => T) => T;
 
-function makeBottle(look: Look, shape: Prof, level: number, labelTex: THREE.Texture | null, geo: Cache<THREE.BufferGeometry>, mat: Cache<THREE.Material>, decode: boolean) {
-  const grp = new THREE.Group();
-  const can = shape.cap === 'can';
-  const body = new THREE.Mesh(
-    geo(`body:${look.shape}`, () => bodyGeometry(shape)),
-    can
-      ? mat(`can:${look.glass}`, () => new THREE.MeshStandardMaterial({ color: look.glass, metalness: 0.85, roughness: 0.28 }))
-      : mat(`glass:${look.glass}:${look.opaque ? 1 : 0}:${look.frosted ? 1 : 0}`, () => glassMaterial(look)),
-  );
-  body.renderOrder = 3;
-  grp.add(body);
-  // Liquid to the real level. Only clear glass shows it; dark glass shows a percentage instead.
-  if (!look.opaque && !can && level > 0.01) {
-    const yTop = 0.008 + Math.min(1, level) * (shape.full * shape.h - 0.008);
-    const step = Math.round(yTop * 400) / 400;
-    const liquid = new THREE.Mesh(
-      geo(`liq:${look.shape}:${step}`, () => bodyGeometry(shape, 0.92, step)),
-      mat(`liq:${look.liquid}`, () => {
-        const c = new THREE.Color(look.liquid ?? 0xf3f0e6);
-        const hsl = c.getHSL({ h: 0, s: 0, l: 0 });
-        const clear = hsl.s < 0.25 && hsl.l > 0.7;
-        // Clear spirits barely show (a faint line at the top); whiskey and liqueurs glow against the backlight.
-        return new THREE.MeshPhysicalMaterial({ color: clear ? c.clone().multiplyScalar(0.3) : c, emissive: c.clone().multiplyScalar(clear ? 0.02 : 0.4), roughness: 0.05, transparent: true, opacity: clear ? 0.14 : 0.82, envMapIntensity: clear ? 0.6 : 0.7, depthWrite: false });
-      }),
-    );
-    liquid.position.y = 0.003;
-    liquid.renderOrder = 1;
-    grp.add(liquid);
-  }
-  const [bg] = look.label;
-  const clearLabel = bg.length === 9 && bg.endsWith('00');
-  if (labelTex || !clearLabel) {
-    const lab = new THREE.Mesh(
-      geo(`label:${look.shape}`, () => labelGeometry(shape)),
-      labelTex
-        ? mat(`labeltex:${labelTex.uuid}`, () => labelMaterial(labelTex, decode))
-        : mat(`label:${bg}`, () => new THREE.MeshStandardMaterial({ color: new THREE.Color(bg.slice(0, 7)), roughness: 0.6 })),
-    );
-    lab.renderOrder = 4;
-    grp.add(lab);
-  }
-  // Closure.
-  const top = shape.prof[shape.prof.length - 1];
-  const kind = shape.cap;
-  const capH = kind === 'cork' ? 0.032 : kind === 'foil' ? 0.075 : kind === 'can' ? 0.002 : kind === 'crown' ? 0.008 : 0.026;
-  const capR = kind === 'cork' ? top[1] * 1.85 : kind === 'can' ? top[1] * 0.98 : top[1] * 1.12;
-  const capMat = mat(`cap:${look.cap}:${kind}`, () =>
-    new THREE.MeshStandardMaterial({ color: look.cap, roughness: kind === 'cork' ? 0.55 : 0.28, metalness: kind === 'foil' || kind === 'crown' || kind === 'can' ? 0.75 : 0.25 }),
-  );
-  const cap = new THREE.Mesh(geo(`cap:${look.shape}`, () => new THREE.CylinderGeometry(kind === 'foil' ? capR * 0.92 : capR, capR, capH, 32)), capMat);
-  cap.position.y = top[0] + capH / 2 - (kind === 'foil' ? 0.065 : 0.001);
-  grp.add(cap);
-  return grp;
+/** Glossy like glass and printed paper, but the photo's own colours and light stay as they are. */
+function skinMaterial(tex: THREE.Texture, gloss: boolean) {
+  return new THREE.MeshPhysicalMaterial({
+    map: tex,
+    emissive: 0xffffff,
+    emissiveMap: tex,
+    emissiveIntensity: 0.5,
+    roughness: gloss ? 0.3 : 0.6,
+    metalness: 0,
+    clearcoat: gloss ? 1 : 0.2,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: gloss ? 0.45 : 0.2,
+    // Photo background cleared to see-through: drop it, keep the bottle.
+    alphaTest: gloss ? 0.5 : 0,
+  });
 }
 
-function labelMaterial(map: THREE.Texture, decode: boolean) {
-  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.55, metalness: 0.05, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide });
-  if (decode) {
-    m.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = pow(diffuseColor.rgb, vec3(2.2));');
-    };
-    m.customProgramCacheKey = () => 'label-srgb';
+function makeItem(slot: Slot, skin: Skin, mat: Cache<THREE.Material>, keep: <T extends { dispose(): void }>(x: T) => T): { group: THREE.Group; h: number; r: number } {
+  const group = new THREE.Group();
+  if (skin.kind === 'bottle') {
+    let H = realHeight(slot, skin.cut.aspect);
+    const shape = slot.look.match.length ? SHAPES[slot.look.shape] : undefined;
+    const n = shape?.n ?? 2, d = shape?.d ?? 1;
+    let built = photoBottleGeometry(skin.cut, skin.aspect, H, n, d);
+    // Never wider than its spot on the shelf.
+    const maxR = SLOT_W * 0.46;
+    if (built.maxR > maxR) {
+      built.g.dispose();
+      H *= maxR / built.maxR;
+      built = photoBottleGeometry(skin.cut, skin.aspect, H, n, d);
+    }
+    const body = new THREE.Mesh(keep(built.g), mat(`skin:${skin.tex.uuid}`, () => skinMaterial(skin.tex, true)));
+    group.add(body);
+    return { group, h: H, r: Math.min(maxR, built.maxR) * d };
   }
-  return m;
+  // A card standing on the shelf: the real photo, or "Add a photo".
+  const H = skin.kind === 'card' ? 0.24 : 0.2;
+  const W = skin.kind === 'card' ? Math.min(SLOT_W * 0.9, H * skin.aspect) : SLOT_W * 0.8;
+  const card = new THREE.Mesh(keep(new THREE.BoxGeometry(W, H, 0.006)), [
+    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
+    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
+    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
+    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
+    mat(`skin:${skin.tex.uuid}`, () => skinMaterial(skin.tex, false)),
+    mat('card-edge', () => new THREE.MeshStandardMaterial({ color: 0x2a1710, roughness: 0.5 })),
+  ]);
+  card.position.y = H / 2;
+  card.rotation.x = -0.06;
+  group.add(card);
+  return { group, h: H, r: 0.01 };
 }
 
 /** Studio reflections for the glass: a dark room with two tall softboxes and a warm top light. */

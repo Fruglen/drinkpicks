@@ -45,8 +45,8 @@ describe('shelf plan', () => {
     expect(s.behind).toBe(3);
     expect(showsPercent(s)).toBe(false);
   });
-  it('shows a percentage only for dark glass', () => {
-    const slots = slotsFor([b('w', 'Josh Cellars Cabernet', 'Wine', 0.6), b('v', "Tito's Handmade Vodka", 'Vodka', 0.6)]);
+  it('shows a percentage for an open bottle, not a full one (the photo shows it full)', () => {
+    const slots = slotsFor([b('w', 'Josh Cellars Cabernet', 'Wine', 0.6), b('v', "Tito's Handmade Vodka", 'Vodka', 1)]);
     const wine = slots.find((s) => s.front.id === 'w')!, vodka = slots.find((s) => s.front.id === 'v')!;
     expect(showsPercent(wine)).toBe(true);
     expect(showsPercent(vodka)).toBe(false);

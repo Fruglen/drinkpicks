@@ -1,4 +1,5 @@
 import Slider from '@react-native-community/slider';
+import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -7,8 +8,9 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bottlePhoto } from '@/data/images';
+import { keepBottlePhoto } from '@/lib/bottle-photos';
 import * as repo from '@/data/repos';
-import { Silhouette } from '@/design/components/Bottle';
+import { NoPhoto } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
 import { Chip } from '@/design/components/Chip';
 import { EmptyShelf } from '@/design/components/Empty';
@@ -26,7 +28,7 @@ import { toast } from '@/design/components/Toast';
 import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
-import { selectHaptic, tapHaptic } from '@/lib/feel';
+import { selectHaptic, successHaptic, tapHaptic } from '@/lib/feel';
 import { shortDate } from '@/lib/format';
 import { PURCHASE_STORES as STORES } from '@/data/catalog';
 import { BUCKET_LEVEL, BUCKETS, clampLevel, isEmpty, leftOf, levelHeadline, levelOf, LOW } from '@/lib/levels';
@@ -127,6 +129,22 @@ export default function BottleDetail() {
     toast(`Added to ${title}`);
   };
 
+  /** A real photo of the bottle, from the camera (or the photo library when there is no camera). */
+  async function addPhoto() {
+    if (!item) return;
+    const cam = await ImagePicker.requestCameraPermissionsAsync().catch(() => null);
+    const res = cam?.granted
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [3, 4] }).catch(() => null)
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [3, 4] }).catch(() => null);
+    const uri = res && !res.canceled ? res.assets[0]?.uri : null;
+    if (!uri) return;
+    const key = await keepBottlePhoto(uri, false);
+    if (!key) return toast('Could not keep that photo. Try again.', 'warn');
+    await mutate((db) => repo.updateBarItem(db, item.id, { imageUri: key }));
+    successHaptic();
+    toast('Photo added');
+  }
+
   return (
     <Screen>
       <BackLink label="My Bar" />
@@ -135,7 +153,7 @@ export default function BottleDetail() {
           {src ? (
             <BottlePhoto source={src} height={250} empty={isEmpty(level)} level={pack ? undefined : level} levelActive={drag != null} />
           ) : (
-            <Silhouette empty={isEmpty(level)} size={180} />
+            <NoPhoto height={250} onPress={addPhoto} />
           )}
         </View>
         <View style={styles.gauge} accessible accessibilityLabel={pack ? `${left} of ${pack} left` : `${pct} left`}>
@@ -315,7 +333,7 @@ export default function BottleDetail() {
       <Sheet visible={shareSheet} onClose={() => setShareSheet(false)} title="Share this bottle">
         <View ref={cardRef} collapsable={false} style={styles.card}>
           <View style={styles.cardPhoto}>
-            {src ? <Image source={src} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : <Silhouette empty={false} size={140} />}
+            {src ? <Image source={src} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : <NoPhoto height={180} />}
           </View>
           <Text style={styles.cardName} numberOfLines={2}>{item.name}</Text>
           <Text variant="caption" style={{ color: colors.mist, textAlign: 'center' }}>{item.category}</Text>
