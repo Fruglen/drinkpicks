@@ -15,6 +15,21 @@ const byKey = Object.fromEntries(photos.map((p) => [p.key, p]));
 // {{u:key:W:H}} -> local image built by tools/scenes.py from the brand's own packshot; {{alt:key}} -> product name
 // scene-* and lens-* are compositions of several bottles; any other key is one bottle (b-<key>.webp).
 const IMGV = 3;
+// App Store link. Leave empty until Apple approves Drinkpicks, then paste the
+// app's App Store address here and redeploy: every badge and "Get the app" turns into a real download link.
+const APP_STORE_URL = '';
+const esc = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const stores = () => {
+  const apple = APP_STORE_URL
+    ? `<a class="store" href="${esc(APP_STORE_URL)}" rel="noopener">${ico('phone')}<span class="store-t"><small>Download on the</small><span>App Store</span></span></a>`
+    : `<p class="store store-soon">${ico('phone')}<span class="store-t"><small>Coming soon to the</small><span>App Store</span></span></p>`;
+  const play = `<p class="store store-soon">${ico('play')}<span class="store-t"><small>Coming soon to</small><span>Google Play</span></span></p>`;
+  return apple + '\n        ' + play;
+};
+const navCta = () => APP_STORE_URL
+  ? `<a class="btn btn-sm nav-cta" href="${esc(APP_STORE_URL)}" rel="noopener">Get the app</a>`
+  : `<a class="btn btn-sm nav-cta" href="/#get">Get the app</a>`;
+
 const purl = (k) => {
   if (/^(scene|lens)-/.test(k)) { if (!fs.existsSync(path.join(root, 'assets/img/photos', k + '.webp'))) throw new Error('no image ' + k); return `/assets/img/photos/${k}.webp?v=${IMGV}`; }
   if (!byKey[k]) throw new Error('no photo ' + k);
@@ -67,7 +82,7 @@ const nav = (current) => {
       ${link('/features', 'Features')}
       ${link('/about', 'About')}
       ${link('/support', 'Support')}
-      <button class="btn btn-sm nav-cta" type="button" data-soon>Get the app</button>
+      ${navCta()}
     </nav>
     <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">${ico('menu')}</button>
   </div>
@@ -108,8 +123,7 @@ const footer = `<footer class="footer">
       <span>Drink brand names, labels and marks shown on this site belong to their owners. They appear as examples of bottles people keep at home. No endorsement or partnership is implied. Bottle photos come from each brand's own website; see <a href="/credits">photo credits</a>.</span>
     </div>
   </div>
-</footer>
-<div class="toast" id="toast" role="status" aria-live="polite"><img src="/assets/img/icon-64.png" alt=""><div><b>Coming soon</b><span>Drinkpicks launches on iPhone and Android together.</span></div></div>`;
+</footer>`;
 
 function render(src) {
   const m = src.match(/^<!--\s*([\s\S]*?)-->\n/);
@@ -118,6 +132,7 @@ function render(src) {
   for (let i = 0; i < 3; i++) body = body.replace(/\{\{part:([a-z-]+)\}\}/g, (_, n) => fs.readFileSync(path.join(here, 'parts', `${n}.html`), 'utf8'));
   if (meta.modal) body += fs.readFileSync(path.join(here, 'partials', 'modal.html'), 'utf8');
   if (meta.gate) body += fs.readFileSync(path.join(here, 'partials', 'age.html'), 'utf8');
+  body = body.replaceAll('{{stores}}', stores());
   body = body.replace(/\{\{ico:([a-z-]+)\}\}/g, (_, n) => ico(n));
   body = body.replace(/\{\{u:([a-z0-9-]+):(\d+):(\d+)\}\}/g, (_, k) => purl(k));
   body = body.replace(/\{\{alt:([a-z0-9-]+)\}\}/g, (_, k) => byKey[k].product);

@@ -140,6 +140,10 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .store svg { width: 26px; height: 26px; color: var(--brass); flex: none; }
 .store small { display: block; font: 600 11px/14px var(--sans); letter-spacing: 1.2px; text-transform: uppercase; color: var(--brass); }
 .store span { display: block; font: 600 17px/22px var(--sans); }
+a.store { text-decoration: none; }
+/* Not yet in the store: a label, not a key, so it doesn't look tappable */
+.store-soon, .store-soon:hover, .store-soon:active { --lift: 0px; margin: 0; cursor: default; background: rgba(243, 234, 223, .03); box-shadow: inset 0 0 0 1px var(--line); }
+.store-soon svg { opacity: .9; }
 
 /* ---------- Nav ---------- */
 .nav { position: fixed; inset: 0 0 auto; z-index: 50; transition: background .3s, box-shadow .3s, backdrop-filter .3s; }
@@ -404,11 +408,6 @@ dialog[open]::backdrop { animation: fade .3s ease; }
 .age.denied .no { display: block; }
 
 /* Toast */
-.toast { position: fixed; left: 50%; bottom: 26px; z-index: 80; width: max-content; max-width: calc(100vw - 32px); display: flex; gap: 12px; align-items: center; padding: 14px 18px 14px 14px; border-radius: 18px; background: rgba(30, 20, 22, .96); box-shadow: inset 0 0 0 1px rgba(197, 162, 107, .45), 0 30px 60px -20px #000; transform: translate(-50%, 140%); transition: transform .5s var(--ease-out); font-size: 15px; }
-.toast.show { transform: translate(-50%, 0); }
-.toast img { width: 36px; height: 36px; border-radius: 10px; }
-.toast b { display: block; font-weight: 600; }
-.toast span { color: var(--mist); font-size: 14px; }
 
 /* ---------- Reveal animations ---------- */
 .js .reveal { opacity: 0; transform: translateY(34px); transition: opacity .9s var(--ease-out), transform 1s var(--ease-out); transition-delay: var(--d, 0s); }

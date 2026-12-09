@@ -124,14 +124,6 @@
     new IntersectionObserver(([e]) => (e.isIntersecting ? restart() : clearInterval(timer))).observe(stage);
   });
 
-  /* "Coming soon" toast for store buttons */
-  const toast = $('#toast'); let toastT = 0;
-  $$('[data-soon]').forEach((b) => b.addEventListener('click', () => {
-    if (!toast) return;
-    toast.classList.add('show'); clearTimeout(toastT);
-    toastT = setTimeout(() => toast.classList.remove('show'), 3200);
-  }));
-
   /* Feature pop-up */
   const modal = $('#feature-modal');
   if (modal) {
