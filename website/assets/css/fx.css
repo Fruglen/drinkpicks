@@ -176,3 +176,12 @@
   .kb > img { transform: scale(1.04); }
   .backbar { overflow-x: auto; }
 }
+
+/* Photo credits */
+.cr-note { max-width: 760px; color: var(--mist); margin-bottom: 34px; }
+.cr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; }
+.cr-item { margin: 0; }
+.cr-item img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; background: var(--raised); box-shadow: 0 0 0 1px rgba(243,234,223,.08); }
+.cr-item figcaption { padding: 10px 2px 0; font-size: 13px; line-height: 1.4; color: var(--dust); }
+.cr-item b { display: block; color: var(--cream); font-weight: 600; }
+.cr-item a { color: var(--brass); }
