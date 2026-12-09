@@ -13,6 +13,9 @@ test('invite and share texts say 21+ / drink responsibly and carry no prices', (
   const bar = shareBarText('Glen', Array.from({ length: 8 }, (_, n) => ({ name: `Bottle ${n + 1}` })));
   expect(bar).toContain("Glen's bar on Drinkpicks: 8 bottles.");
   expect(bar).toContain('and 2 more');
+  expect(bar).toContain('This is my bar.');
+  expect(bar).toContain('Build your own bar in Drinkpicks');
+  expect(bar).toContain('https://fruglen.github.io/drinkpicks/');
   expect(bar).toContain('Please drink responsibly.');
   for (const t of [invite, bar]) expect(t).not.toMatch(/\$|price|deal|coupon|order now/i);
 });

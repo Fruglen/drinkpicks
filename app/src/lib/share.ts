@@ -23,5 +23,14 @@ export function shareBarText(myName: string, bottles: { name: string }[]): strin
   const who = myName.trim() ? `${myName.trim()}'s bar` : 'My bar';
   const top = bottles.slice(0, 6).map((b) => `• ${b.name}`);
   const more = bottles.length > 6 ? [`and ${bottles.length - 6} more`] : [];
-  return [`${who} on Drinkpicks: ${bottles.length} ${bottles.length === 1 ? 'bottle' : 'bottles'}.`, ...top, ...more, '', 'Please drink responsibly.'].join('\n');
+  return [
+    `This is my bar. ${who} on Drinkpicks: ${bottles.length} ${bottles.length === 1 ? 'bottle' : 'bottles'}.`,
+    ...top,
+    ...more,
+    '',
+    `Build your own bar in Drinkpicks. Free, for adults 21+:`,
+    INVITE_URL,
+    '',
+    'Please drink responsibly.',
+  ].join('\n');
 }

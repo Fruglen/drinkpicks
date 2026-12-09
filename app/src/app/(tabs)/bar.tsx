@@ -1,15 +1,17 @@
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Share, StyleSheet, View } from 'react-native';
 import { gridColumns, useLayout } from '@/design/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shelfKinds } from '@/data/catalog';
 import { sceneImages } from '@/data/images';
 import * as repo from '@/data/repos';
-import { BarShelf3D } from '@/bar3d/BarShelf3D';
+import { BarShelf3D, type BarSnapshot } from '@/bar3d/BarShelf3D';
+import { shareBarText } from '@/lib/share';
 import { BottleThumb, ShelfGrid } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
@@ -51,6 +53,9 @@ export default function MyBar() {
   // The 3D back bar is the main view; the flat list stays one tap away.
   const [asList, setAsList] = useState(false);
   const now = useNow();
+  const snapshot = useRef<BarSnapshot | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const params = useLocalSearchParams<{ share?: string }>();
 
   const lowCount = bar.filter((b) => isLow(b.level) && !isEmpty(b.level)).length;
   const emptyCount = bar.filter((b) => isEmpty(b.level)).length;
@@ -61,6 +66,39 @@ export default function MyBar() {
   const where = shelves.includes(shelf) ? shelf : ANYWHERE;
   const kind = kinds.includes(filter) ? filter : 'All';
   const shown = bar.filter((b) => (kind === 'All' || b.category === kind) && (where === ANYWHERE || b.location === where));
+
+  /** "This is my bar": a picture of the 3D shelf with the real bottles, and an invite to build your own. */
+  async function shareBar() {
+    if (!shown.length || sharing) return;
+    setSharing(true);
+    try {
+      const data = asList ? null : await snapshot.current?.();
+      let url: string | undefined;
+      if (data?.startsWith('data:image/jpeg;base64,')) {
+        const f = new File(Paths.cache, `my-bar-${Date.now()}.jpg`);
+        await f.write(data.slice('data:image/jpeg;base64,'.length), { encoding: 'base64' });
+        url = f.uri;
+      }
+      track('bar_shared', { picture: url ? 1 : 0 });
+      await Share.share({ message: shareBarText(profile?.name ?? '', shown), url });
+    } catch {
+      toast('Could not open the share sheet.', 'warn');
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  // Friends > Share my bar opens this screen to send the picture.
+  const wantShare = params.share === '1';
+  const shareFromFriends = useEffectEvent(() => {
+    router.setParams({ share: undefined });
+    shareBar();
+  });
+  useEffect(() => {
+    if (!wantShare || !bar.length) return;
+    const t = setTimeout(shareFromFriends, 0);
+    return () => clearTimeout(t);
+  }, [wantShare, bar.length]);
   const refill = bar.filter((b) => isLow(b.level));
 
   const dismissed = useQuery((db) => repo.kvGet(db, 'runout-dismissed'), []);
@@ -154,16 +192,22 @@ export default function MyBar() {
               asList ? (
                 <ShelfGrid bottles={shown} width={width} columns={shelfColumns} onPress={(b) => router.push({ pathname: '/bottle/[id]', params: { id: b.id } })} />
               ) : (
-                <BarShelf3D bottles={shown} width={width} onOpen={(id) => router.push({ pathname: '/bottle/[id]', params: { id } })} onFail={() => setAsList(true)} />
+                <BarShelf3D bottles={shown} width={width} onOpen={(id) => router.push({ pathname: '/bottle/[id]', params: { id } })} onFail={() => setAsList(true)} snapshotRef={snapshot} />
               )
             ) : (
               <Text variant="secondary">{where === ANYWHERE ? `No ${kind.toLowerCase()} on your shelf yet.` : `No ${kind === 'All' ? 'bottles' : kind.toLowerCase()} on ${where} yet.`}</Text>
             )}
             {shown.length ? (
-              <Press onPress={() => setAsList(!asList)} accessibilityLabel={asList ? 'Show the 3D bar' : 'Show as a list'} style={styles.viewToggle}>
-                <Icon name={asList ? 'bottle' : 'frame'} size={16} color={colors.brass} strokeWidth={2} />
-                <Text style={styles.badgeText}>{asList ? 'Show the 3D bar' : 'Show as a list'}</Text>
-              </Press>
+              <View style={styles.barActions}>
+                <Press onPress={shareBar} disabled={sharing} accessibilityLabel="Share my bar" accessibilityHint="Sends a picture of your shelf and an invite to build their own bar" style={styles.viewToggle}>
+                  <Icon name="share" size={16} color={colors.brass} strokeWidth={2} />
+                  <Text style={styles.badgeText}>{sharing ? 'Getting the picture…' : 'Share my bar'}</Text>
+                </Press>
+                <Press onPress={() => setAsList(!asList)} accessibilityLabel={asList ? 'Show the 3D bar' : 'Show as a list'} style={styles.viewToggle}>
+                  <Icon name={asList ? 'bottle' : 'frame'} size={16} color={colors.brass} strokeWidth={2} />
+                  <Text style={styles.badgeText}>{asList ? 'Show the 3D bar' : 'Show as a list'}</Text>
+                </Press>
+              </View>
             ) : null}
           </>
         ) : (
@@ -336,6 +380,7 @@ const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   badgeText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.brass },
   viewToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'center', paddingHorizontal: 12 },
+  barActions: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 },
   rowCenter: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   bellTile: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.burgundy, alignItems: 'center', justifyContent: 'center' },
   aiCard: { flexDirection: 'row', gap: 14, padding: 16, borderRadius: 18, backgroundColor: '#1E1517', borderWidth: 1, borderColor: '#3A262B' },

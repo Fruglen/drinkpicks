@@ -18,7 +18,7 @@ import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { selectHaptic, tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
-import { inviteFriendText, shareBarText } from '@/lib/share';
+import { inviteFriendText } from '@/lib/share';
 import { useStore } from '@/state/store';
 
 export default function FriendsTab() {
@@ -36,12 +36,9 @@ export default function FriendsTab() {
       toast('Could not open the share sheet.', 'warn');
     }
   }
-  async function shareBar() {
-    try {
-      await Share.share({ message: shareBarText(me, bar.filter((b) => b.visibleToFriends && !b.isSample)) });
-    } catch {
-      toast('Could not open the share sheet.', 'warn');
-    }
+  /** Opens My Bar, which sends a picture of the 3D shelf with the invite. */
+  function shareBar() {
+    router.push({ pathname: '/bar', params: { share: '1' } });
   }
   async function addFriend() {
     const n = name.trim();
@@ -70,7 +67,7 @@ export default function FriendsTab() {
 
       <SectionTitle title="My bar" />
       <Text variant="secondary" style={{ marginTop: -6 }}>
-        Your bar stays on this phone. Share my bar sends a list of your bottles in a message you choose.
+        Your bar stays on this phone. Share my bar sends a picture of your shelf, with an invite to build their own bar, in a message you choose.
       </Text>
       <Button small kind="secondary" icon="share" label="Share my bar" onPress={shareBar} disabled={!bar.length} />
 

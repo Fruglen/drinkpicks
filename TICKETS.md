@@ -284,6 +284,14 @@ Needs Glen before it can be finished:
 - [x] **B11-9 Database lock-down.** Checked every table, policy, storage bucket and server function. Fixed: a friend request could be rewritten to fake a friendship and read a stranger's bar; a list owner could un-hide a list moderators hid; signed-out users had table grants (RLS still blocked them). Attack tests: `supabase db query --linked -f supabase/tests/lockdown_test.sql` (all rows must be true).
 - [ ] **B11-10 Glen: leaked-password check.** Supabase's check against leaked passwords needs the paid Pro plan. Decide later.
 
+## Build 19 (December 9, 2026): launch build, real bottles, share my bar
+- [x] **B19-1 My Bar header back to the build 17 look (Glen, December 9).** The lit walnut shelves picture is back. The real cabinet photo stays on the welcome screen and invite covers.
+- [x] **B19-2 Real bottles on the 3D bar (Glen, December 9).** Each bottle is built in 3D from its real photo: the outline in the photo is its shape and the photo is its skin, so the real label shows. No drawn bottles or drawn labels anywhere. A photo that can't be cut out cleanly stands on the shelf as the photo. A bottle with no photo shows "Add a photo" (camera or photo library on the bottle page).
+- [ ] **B19-3 Clean brand bottle photos.** Many free crowd photos are the wrong variant or have busy backgrounds. Glen allowed brand images; collecting them was blocked by the session's safety check. Needs Glen: allow it, or supply the images. List: docs/MISSING-BOTTLE-PHOTOS.md.
+- [x] **B19-4 Share my bar (Glen, December 9).** My Bar > Share my bar sends a picture of the 3D shelf with the real bottles, "This is my bar", and an invite to build your own bar in Drinkpicks. Friends > Share my bar opens the same thing.
+- [x] **B19-5 Launch build has no demo bits (Glen, December 9).** No sample bar, sample parties or sample friends. No buying: store buttons, gifting and price estimates are gone until partner stores come in a later update.
+- [x] **B19-6 "Drinkpicks does not sell drinks or alcohol" (Glen, December 9).** Said plainly in the app, terms, privacy, support, web invites, the App Store description and the review notes.
+
 ## Build 18 (December 8, 2026): real photos everywhere
 
 - [x] **B18-1 Real photos for the sample bottles (Glen, December 8).** Don Julio Blanco, Johnnie Walker Black and Hennessy XO use free Wikimedia Commons photos, cropped to the bottle and hosted at /bottles/. Casamigos Reposado and Don Julio Reposado use Open Food Facts photos. Each has its source, author and licence in `app/src/data/hand-picked-photos.json` and docs/PRODUCT-PHOTOS.md. No brand website photos.

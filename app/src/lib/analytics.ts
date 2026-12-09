@@ -15,6 +15,7 @@ export type EventName =
   | 'app_opened'
   | 'screen_view'
   | 'bar_opened'
+  | 'bar_shared'
   | 'bottle_added'
   | 'bottle_scanned'
   | 'shelf_scanned'
