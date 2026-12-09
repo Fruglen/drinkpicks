@@ -57,7 +57,7 @@
       if (reduce || to === 0) { el.textContent = fmt.format(to) + suf; return; }
       const t0 = performance.now(); const dur = 1600;
       const tick = (t) => {
-        const p = Math.min(1, (t - t0) / dur); const eased = 1 - Math.pow(1 - p, 4);
+        const p = Math.max(0, Math.min(1, (t - t0) / dur)); const eased = 1 - Math.pow(1 - p, 4);
         el.textContent = fmt.format(Math.round(to * eased)) + (p === 1 ? suf : '');
         if (p < 1) requestAnimationFrame(tick);
       };
