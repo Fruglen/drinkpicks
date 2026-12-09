@@ -29,6 +29,8 @@ type Library = {
 };
 
 let lib: Library | null = null;
+/** Same-bottle key to its product photo, made the first time it is asked for. */
+let photoByKey: Map<string, string> | null = null;
 let loading: Promise<boolean> | null = null;
 const listeners = new Set<() => void>();
 
@@ -81,6 +83,7 @@ export function parseWorldDrinks(text: string): Library {
 /** For tests and tools: use this text as the library. */
 export function setWorldDrinksText(text: string | null) {
   lib = text == null ? null : parseWorldDrinks(text);
+  photoByKey = null;
   loading = null;
   listeners.forEach((l) => l());
 }
@@ -100,6 +103,7 @@ export function loadWorldDrinks(): Promise<boolean> {
         if (!asset.localUri) return false;
         const text = await new File(asset.localUri).text();
         lib = parseWorldDrinks(text);
+        photoByKey = null;
         listeners.forEach((l) => l());
         return true;
       } catch {
@@ -119,6 +123,24 @@ export function worldDrinksReady(): boolean {
 export function onWorldDrinksReady(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+/**
+ * The real product photo of a drink, found by its name in the library ("Tito's" and "Tito's Handmade Vodka"
+ * are one bottle). Null when the library has no photo of it, or has not loaded yet.
+ */
+export function worldPhotoFor(name: string): string | null {
+  if (!lib) return null;
+  if (!photoByKey) {
+    photoByKey = new Map();
+    for (const d of lib.drinks) {
+      if (!d.imageUrl) continue;
+      const k = sameBottleKey(d.name);
+      if (k && !photoByKey.has(k)) photoByKey.set(k, d.imageUrl);
+    }
+  }
+  const key = sameBottleKey(name);
+  return key ? (photoByKey.get(key) ?? null) : null;
 }
 
 export function worldDrinkCount(): number {

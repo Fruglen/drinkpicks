@@ -23,7 +23,7 @@ import { keepBottlePhoto } from '@/lib/bottle-photos';
 import { lookupBarcode, OFF_ATTRIBUTION, stripPrice, teachBarcode } from '@/lib/barcode';
 import { libraryBottles, LIBRARY_ATTRIBUTION, searchLibrary } from '@/lib/drink-library';
 import { matchLabel, normalize, searchWords, type LabelCandidate } from '@/lib/label-match';
-import { loadWorldDrinks, onWorldDrinksReady, sameBottleKey, searchWorld, WORLD_ATTRIBUTION, worldByBarcode, worldCandidates, worldDrinksReady } from '@/lib/world-drinks';
+import { loadWorldDrinks, onWorldDrinksReady, sameBottleKey, searchWorld, WORLD_ATTRIBUTION, worldByBarcode, worldCandidates, worldDrinksReady, worldPhotoFor } from '@/lib/world-drinks';
 import { supabase } from '@/lib/supabase';
 import { bottleAddedFeel, warnHaptic } from '@/lib/feel';
 import { BUCKET_LEVEL, isCountKind, levelOf, PACK_SIZES, type Bucket } from '@/lib/levels';
@@ -134,14 +134,21 @@ export default function AddBottle() {
   const suggestions = useMemo(() => {
     const q = query.trim();
     if (!q) return [] as Suggestion[];
-    const seen = new Set<string>();
+    const seen = new Map<string, Suggestion>();
     const out: Suggestion[] = [];
     // "Tito's", "Titos Vodka" and "Tito's Handmade Vodka" are one bottle: show it once.
+    // If the first match has no photo and a later source has a real one, the row gets that photo.
     const push = (s: Suggestion) => {
       const k = sameBottleKey(s.name);
-      if (!k || seen.has(k)) return;
-      seen.add(k);
-      out.push(s);
+      if (!k) return;
+      const first = seen.get(k);
+      if (first) {
+        if (!first.image && s.image) first.image = s.image;
+        return;
+      }
+      const row = { ...s };
+      seen.set(k, row);
+      out.push(row);
     };
     for (const r of results ?? []) push({ key: r.id, name: r.name, category: r.category, catalogId: r.id, image: r.image, sizeMl: r.defaultSizeMl });
     for (const b of searchLibrary(q, 10)) push({ key: `lib-${b.name}`, name: b.name, category: b.category, catalogId: null, image: null, sizeMl: b.sizeMl });
@@ -266,7 +273,8 @@ export default function AddBottle() {
     // on the shelf. Without one, keep their own label photo; without that, the product or kind's photo.
     const product = picked?.catalogId && isWebPhoto(picked.image) ? picked.image : null;
     const own = !product && shot ? await keepBottlePhoto(shot.uri, shot.fromCamera) : null;
-    const imageUri = product ?? own ?? picked?.image ?? null;
+    // A name they typed (or a library bottle with no photo) still gets the real product photo if the world library has one.
+    const imageUri = product ?? own ?? picked?.image ?? worldPhotoFor(name) ?? null;
     const item = await mutate((db) =>
       repo.addBarItem(db, {
         name, category, catalogId: picked?.catalogId ?? null, sizeMl: counted ? null : sizeMl, packSize: counted ? pack : null,

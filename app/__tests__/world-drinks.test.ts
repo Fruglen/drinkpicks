@@ -1,7 +1,7 @@
 // The world drinks library that ships in the app (assets/data/drinks.tsv).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { photoUrl, sameBottleKey, searchWorld, setWorldDrinksText, worldByBarcode, worldCandidates, worldDrinkCount } from '@/lib/world-drinks';
+import { photoUrl, sameBottleKey, searchWorld, setWorldDrinksText, worldByBarcode, worldCandidates, worldDrinkCount, worldPhotoFor } from '@/lib/world-drinks';
 
 const text = readFileSync(join(__dirname, '..', 'assets', 'data', 'drinks.tsv'), 'utf8');
 
@@ -26,6 +26,12 @@ describe('world drinks library', () => {
     expect(searchWorld('jameson').some((d) => /jameson/i.test(d.name))).toBe(true);
     expect(searchWorld('moet').some((d) => /mo[eë]t/i.test(d.name))).toBe(true);
     expect(searchWorld('tito').some((d) => /tito/i.test(d.name))).toBe(true);
+  });
+
+  it('finds the real product photo of a bottle by name, said either way', () => {
+    expect(worldPhotoFor('La Marca Prosecco')).toMatch(/^https:\/\/images\.openfoodfacts\.org\/images\/products\/.+\.400\.jpg$/);
+    expect(worldPhotoFor("Tito's")).toBe(worldPhotoFor("Tito's Handmade Vodka"));
+    expect(worldPhotoFor('Zzqxw Made Up Spirit')).toBeNull();
   });
 
   it('needs two letters and returns nothing for nonsense', () => {

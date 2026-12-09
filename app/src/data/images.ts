@@ -1,4 +1,5 @@
 import { bottlePhotoUri, isBottlePhoto } from '@/lib/bottle-photos';
+import { worldPhotoFor } from '@/lib/world-drinks';
 import { productPhotoFor } from './product-photos';
 
 // Bottles show real photos only: the person's own photo, or the real product photo of that bottle
@@ -25,6 +26,7 @@ export function bottlePhoto(imageUri: string | null | undefined, name: string | 
       if (uri) return { uri };
     } else if (/^(file|https?):/.test(imageUri)) return { uri: imageUri };
   }
-  const product = name ? productPhotoFor(name.trim()) : null;
+  // The checked catalog photo first, then the world drinks library's photo (once it has loaded).
+  const product = name ? (productPhotoFor(name.trim()) ?? worldPhotoFor(name)) : null;
   return product ? { uri: product } : null;
 }
