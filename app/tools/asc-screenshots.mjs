@@ -5,6 +5,7 @@
 //
 //   node tools/asc-screenshots.mjs <appStoreVersionId>            upload (skips if the set already has screenshots)
 //   node tools/asc-screenshots.mjs <appStoreVersionId> --replace  delete the set's screenshots first, then upload
+//   node tools/asc-screenshots.mjs <appStoreVersionId> --ipad     the 13-inch iPad screenshots in app-store/screenshots/ipad/
 import { createHash, createPrivateKey, sign } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,8 +13,10 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appDir = join(here, '..');
-const shotsDir = join(appDir, '..', 'app-store', 'screenshots');
-const DISPLAY_TYPE = 'APP_IPHONE_67'; // Apple's slot for 6.9" and 6.7" iPhone screenshots
+// `--ipad` uploads app-store/screenshots/ipad to the 13-inch iPad slot instead (2064 x 2752).
+const ipad = process.argv.includes('--ipad');
+const shotsDir = join(appDir, '..', 'app-store', 'screenshots', ...(ipad ? ['ipad'] : []));
+const DISPLAY_TYPE = ipad ? 'APP_IPAD_PRO_3GEN_129' : 'APP_IPHONE_67'; // Apple's slots: 13" iPad, or 6.9" and 6.7" iPhone
 const API = 'https://api.appstoreconnect.apple.com';
 
 const env = Object.fromEntries(
@@ -63,7 +66,7 @@ if (!set) {
       data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: DISPLAY_TYPE }, relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: loc.id } } } },
     })
   ).data;
-  console.log('Made a new iPhone 6.9" screenshot set.');
+  console.log(`Made a new ${ipad ? '13-inch iPad' : 'iPhone 6.9"'} screenshot set.`);
 }
 
 const existing = (await api('GET', `/v1/appScreenshotSets/${set.id}/appScreenshots`)).data;

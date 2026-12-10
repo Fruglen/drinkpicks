@@ -19,7 +19,7 @@ Public pages (live once GitHub Pages is on):
 | Bundle ID | com.futuremk.drinkpicks |
 | Primary category | Food & Drink |
 | Secondary category | Lifestyle |
-| Devices | iPhone only (iPad off: `supportsTablet: false`) |
+| Devices | iPhone and iPad (`supportsTablet: true`), portrait |
 | Price | Free. No in-app purchases in 1.0 (`PURCHASES_ON = false`). |
 | Content rights | Uses Open Food Facts data (Open Database License). Credit is shown in the app after a scan. |
 
@@ -146,6 +146,8 @@ Suggested set, in order:
 
 Screenshots made in the Simulator are in `app-store/screenshots/` (see the test report).
 Six are uploaded (1 to 5 above, then the recap card). To upload again: `cd app && node tools/asc-screenshots.mjs <versionId> --replace`.
+
+The app runs on iPad, so Apple also asks for 13-inch iPad screenshots. Four are in `app-store/screenshots/ipad/` and uploaded (My Bar, Restock, Parties, Party drink list). To upload again: `cd app && node tools/asc-screenshots.mjs <versionId> --ipad --replace`.
 
 ## Export compliance
 
