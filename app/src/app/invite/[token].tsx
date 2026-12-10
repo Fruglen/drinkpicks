@@ -1,3 +1,4 @@
+import { hasPromo, PROMO_NOTE } from '@/lib/no-promo';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, Linking, Share, StyleSheet, View } from 'react-native';
@@ -307,6 +308,10 @@ export default function GuestInvite() {
 
   async function onSuggest() {
     if (!view || !idea.trim()) return;
+    if (hasPromo(idea)) {
+      toast(PROMO_NOTE, 'warn');
+      return;
+    }
     try {
       applyRegistry(await suggestDrink(t, idea.trim()), view);
       setIdea('');

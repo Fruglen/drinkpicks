@@ -1,3 +1,4 @@
+import { PromoError } from '@/lib/no-promo';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
@@ -75,8 +76,8 @@ export default function ShareParty() {
       void recordPlanned(items.map((i) => i.name), party!.kind, party!.crowd, city || null, party!.guestCount);
       setLive(await getSharedParty(r.token));
       toast(link ? 'Link updated with the latest list' : 'Your party link is ready');
-    } catch {
-      toast('Could not share. Check your connection and try again.', 'warn');
+    } catch (e) {
+      toast(e instanceof PromoError ? e.message : 'Could not share. Check your connection and try again.', 'warn');
     } finally {
       setBusy(false);
     }

@@ -440,6 +440,7 @@
     e.preventDefault();
     var v = $('idea').value.trim();
     if (v.length < 2) return;
+    if (/[$€£]\s?\d|\b\d{1,3}\s?%\s?off\b|\b(on sale|discounts?|promo(tion)?s?|bogo|order now|shop now)\b/i.test(v)) { toast("Suggestions can't show prices, sales or store deals."); return; }
     reg('suggest', { name: v, name_from: store.get('dp_name') || '' }).then(function (res) { $('idea').value = ''; applyRegistry(res); toast('Added. ' + (data.invite.host_name || 'The host') + ' will see it.'); }).catch(showError);
   };
   $('age-yes').onclick = function () { store.set('dp_age21', '1'); renderDrinks(); };

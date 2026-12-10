@@ -2,6 +2,7 @@
 // public crowd lists, local trending and top hosts, plus report and block.
 // All of them need an account (Supabase), except guests opening a share link on the web.
 // No money and no prices anywhere (Texas / TABC). Votes and ratings use a random device key.
+import { PromoError, promoProblem } from './no-promo';
 import { SecureKV as Storage } from '@/lib/secure-kv';
 import type { Party, PartyItem } from '@/data/types';
 import type { Crowd } from './crowd';
@@ -57,6 +58,7 @@ export type ShareOptions = { hostName: string; city: string | null; isPublic: bo
  * Returns the remote id and the link token. Claimed-by names are not uploaded, only "covered".
  */
 export async function shareParty(party: Party, items: PartyItem[], o: ShareOptions): Promise<{ id: string; token: string }> {
+  if (promoProblem([party.title, o.listTitle, ...items.map((it) => it.name)])) throw new PromoError();
   const { sb } = await client();
   const { data, error } = await sb
     .from('shared_party')

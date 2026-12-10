@@ -95,9 +95,13 @@ async function unclaim(inv: InviteRow, voter: string, b: Body) {
   return null;
 }
 
+// Same rule as the app (app/src/lib/no-promo.ts): no prices, sales or store deals on a registry (Texas / TABC).
+const PROMO = /[$€£]\s?\d|\b\d+(?:[.,]\d{1,2})?\s?(?:usd|dollars?|bucks)\b|\b\d{1,3}\s?%\s?off\b|\b(on sale|for sale|sale price|discounts?|promo(?:tion)?s?|promo code|coupons?|bogo|buy one,? get|free delivery|order (?:now|online|today)|shop (?:now|online)|in stock now|lowest prices?)\b/i;
+
 async function suggest(inv: InviteRow, voter: string, by: string, b: Body) {
   const name = text(b.name, 80);
   if (name.length < 2) return json({ error: 'Type the drink you want.' }, 400);
+  if (PROMO.test(name)) return json({ error: "Suggestions can't show prices, sales or store deals." }, 400);
   const [mine, all, same] = await Promise.all([
     db.from('registry_items').select('id', { count: 'exact', head: true }).eq('invite_id', inv.id).eq('suggested_key', voter),
     db.from('registry_items').select('id', { count: 'exact', head: true }).eq('invite_id', inv.id).eq('status', 'suggested'),
