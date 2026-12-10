@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { ReactNode } from 'react';
-import { KeyboardAvoidingView, RefreshControlProps, ScrollView, StyleProp, StyleSheet, View, ViewStyle, type ScrollViewInstance } from 'react-native';
+import { ReactNode, useEffect, useRef } from 'react';
+import { Keyboard, KeyboardAvoidingView, RefreshControlProps, ScrollView, StyleProp, StyleSheet, TextInput, View, ViewStyle, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { READABLE, useLayout } from '../layout';
 import { colors } from '../tokens';
@@ -20,7 +20,7 @@ type Props = {
   /** Screens inside tabs: no bottom inset (the tab bar has it). */
   inTabs?: boolean;
   /** Lets a screen scroll itself, e.g. to lift a search box above the keyboard. */
-  scrollRef?: React.Ref<ScrollViewInstance>;
+  scrollRef?: React.RefObject<ScrollViewInstance | null>;
 };
 
 export function Screen({ children, footer, bleedTop, scroll = true, contentStyle, refreshControl, inTabs, scrollRef }: Props) {
@@ -28,9 +28,33 @@ export function Screen({ children, footer, bleedTop, scroll = true, contentStyle
   const { wide } = useLayout();
   const column = wide ? styles.column : null;
   const pad = { paddingTop: bleedTop ? 0 : insets.top + 8, paddingBottom: footer || inTabs ? 24 : insets.bottom + 24 };
+
+  // When the keyboard opens, scroll the text box being typed in above the keyboard and the footer button,
+  // so people can see what they type (e.g. "Suggest a drink" near the bottom of a party).
+  const own = useRef<ScrollViewInstance | null>(null);
+  const inner = scrollRef ?? own;
+  const scrollY = useRef(0);
+  const footerH = useRef(0);
+  useEffect(() => {
+    if (!scroll) return;
+    const sub = Keyboard.addListener('keyboardDidShow', (e) => {
+      const input = TextInput.State.currentlyFocusedInput?.() as unknown as { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null;
+      if (!input?.measureInWindow || !inner.current) return;
+      const sv = inner.current;
+      input.measureInWindow((_x, y, _w, h) => {
+        const visibleBottom = e.endCoordinates.screenY - footerH.current - 16;
+        const over = y + h - visibleBottom;
+        if (over > 0) sv.scrollTo({ y: scrollY.current + over, animated: true });
+      });
+    });
+    return () => sub.remove();
+  }, [scroll, inner]);
+
   const body = scroll ? (
     <ScrollView
-      ref={scrollRef}
+      ref={inner}
+      onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={32}
       style={styles.fill}
       contentContainerStyle={[styles.content, column, pad, contentStyle]}
       keyboardShouldPersistTaps="handled"
@@ -46,7 +70,7 @@ export function Screen({ children, footer, bleedTop, scroll = true, contentStyle
     <KeyboardAvoidingView style={styles.root} behavior="padding">
       {body}
       {footer ? (
-        <View style={[styles.footer, { paddingBottom: inTabs ? 12 : Math.max(insets.bottom, 16) }]}>
+        <View style={[styles.footer, { paddingBottom: inTabs ? 12 : Math.max(insets.bottom, 16) }]} onLayout={(e) => (footerH.current = e.nativeEvent.layout.height)}>
           <View style={[styles.footerInner, column]}>{footer}</View>
         </View>
       ) : null}
