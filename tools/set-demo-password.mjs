@@ -1,7 +1,7 @@
 // Sets the password of the App Review demo account. Glen runs this himself:
 //   node tools/set-demo-password.mjs
 // With no email given, it reads the demo email from app-store/REVIEW-NOTES.local.md (git-ignored).
-// The password is typed at a hidden prompt and sent straight to Supabase over HTTPS.
+// The password is typed at a prompt that shows only stars, and sent straight to Supabase over HTTPS.
 // The same password is then put in App Store Connect (version 1.0, App Review Information, Password),
 // so the two always match. It needs the App Store Connect API key in app/.env.local.
 // It is never printed, logged or saved to a file.
@@ -9,7 +9,6 @@
 import { execSync } from 'node:child_process';
 import { createPrivateKey, sign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import readline from 'node:readline';
 
 const REF = 'wtwsgpeluvzedixeaarl';
 const NOTES = new URL('../app-store/REVIEW-NOTES.local.md', import.meta.url);
@@ -65,17 +64,43 @@ if (!EMAIL) {
   process.exit(1);
 }
 
+// Asks for a password without showing it. Each key shows as a star, so it is clear the typing is landing.
 function hidden(question) {
   return new Promise((resolve) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    rl._writeToOutput = (s) => {
-      if (s.includes(question)) process.stdout.write(s);
+    const input = process.stdin;
+    process.stdout.write(question);
+    input.setRawMode(true);
+    input.resume();
+    input.setEncoding('utf8');
+    let typed = '';
+    const onData = (chunk) => {
+      if (chunk.startsWith('\u001b')) return; // arrow keys and the like
+      for (const c of chunk) {
+        if (c === '\r' || c === '\n') {
+          input.setRawMode(false);
+          input.pause();
+          input.off('data', onData);
+          process.stdout.write('\n');
+          return resolve(typed);
+        }
+        if (c === '\u0003') {
+          input.setRawMode(false);
+          process.stdout.write('\nStopped. Nothing changed.\n');
+          process.exit(130);
+        }
+        if (c === '\u007f' || c === '\b') {
+          if (typed.length) {
+            typed = typed.slice(0, -1);
+            process.stdout.write('\b \b');
+          }
+          continue;
+        }
+        if (c < ' ') continue;
+        typed += c;
+        process.stdout.write('*');
+      }
     };
-    rl.question(question, (answer) => {
-      rl.close();
-      process.stdout.write('\n');
-      resolve(answer);
-    });
+    input.on('data', onData);
   });
 }
 
@@ -94,7 +119,7 @@ if (!user) throw new Error(`No account with email ${EMAIL}`);
 // Asks until the password is long enough and typed the same twice. Says what was wrong in plain words.
 let pw = '';
 for (;;) {
-  pw = await hidden(`New password for ${EMAIL} (hidden, 12 or more characters): `);
+  pw = await hidden(`New password for ${EMAIL} (shows as stars, 12 or more characters): `);
   if (pw.length < 12) {
     console.log(`Too short: that was ${pw.length} characters. Use 12 or more. Nothing changed. Try again.\n`);
     continue;
