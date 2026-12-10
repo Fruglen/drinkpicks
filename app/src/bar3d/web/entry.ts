@@ -58,9 +58,7 @@ function skinFor(b: Brand): Promise<Extract<Skin, { kind: 'bottle' }> | null> {
   const data = photos.get(b.id);
   if (!data) return Promise.resolve(null);
   const p = (async () => {
-    const img = new Image();
-    img.src = data;
-    await img.decode();
+    const img = await decoded(data);
     const full = canvas(img.naturalWidth, img.naturalHeight);
     full.getContext('2d')!.drawImage(img, 0, 0);
     // The outline from a 320-row copy: smooth enough, and quick.
@@ -73,7 +71,26 @@ function skinFor(b: Brand): Promise<Extract<Skin, { kind: 'bottle' }> | null> {
     return { kind: 'bottle' as const, tex: texture(full), cut, aspect: img.naturalWidth / img.naturalHeight, h: b.h, n: b.n, d: b.d };
   })().catch(() => null);
   skins.set(key, p);
+  // A picture that could not be read is tried again on the next drawing, not kept as a name plate.
+  void p.then((skin) => {
+    if (!skin) skins.delete(key);
+  });
   return p;
+}
+
+/** The picture, decoded. WebKit now and then fails to decode a picture it reads fine a moment later, so try three times. */
+async function decoded(data: string): Promise<HTMLImageElement> {
+  for (let i = 0; ; i++) {
+    const img = new Image();
+    img.src = data;
+    try {
+      await img.decode();
+      return img;
+    } catch (e) {
+      if (i >= 2) throw e;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
 }
 
 /** A brass name plate with the bottle's name, for a bottle with no brand picture yet. */
