@@ -119,9 +119,9 @@ if (!user) throw new Error(`No account with email ${EMAIL}`);
 // Asks until the password is long enough and typed the same twice. Says what was wrong in plain words.
 let pw = '';
 for (;;) {
-  pw = await hidden(`New password for ${EMAIL} (shows as stars, 12 or more characters): `);
-  if (pw.length < 12) {
-    console.log(`Too short: that was ${pw.length} characters. Use 12 or more. Nothing changed. Try again.\n`);
+  pw = await hidden(`New password for ${EMAIL} (shows as stars, 8 or more characters): `);
+  if (pw.length < 8) {
+    console.log(`Too short: that was ${pw.length} characters. Use 8 or more. Nothing changed. Try again.\n`);
     continue;
   }
   const again = await hidden('Type it again: ');
