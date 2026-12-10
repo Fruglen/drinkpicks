@@ -1,8 +1,9 @@
 # Drinkpicks personas
 
-15 people who use Drinkpicks. Each one is a test in `app/__tests__/personas.test.ts`.
+23 people who use Drinkpicks. Personas 1 to 15 are tests in `app/__tests__/personas.test.ts`,
+16 to 23 in `app/__tests__/personas-2.test.ts`.
 "Live" means it was also tapped through in the iPhone Simulator.
-Last run: December 6, 2026, build 14 (world drinks library). All 15 logic tests pass.
+Last run: December 9, 2026, build 22 check. All 23 persona tests pass (286 tests in all).
 
 | # | Persona | What they do | Logic test | Live | Bugs found |
 |---|---------|--------------|------------|------|------------|
@@ -21,6 +22,14 @@ Last run: December 6, 2026, build 14 (world drinks library). All 15 logic tests 
 | 13 | Luis, tried it at a bar | Tried list with stars and notes, wishlist | Pass | Not yet | None |
 | 14 | Hannah, under 21 | Turned away by the age gate; future dates rejected | Pass | Pass | None |
 | 15 | Ben, all year | Claim and reply reminders, month recap, holiday nudges | Pass | Not yet | None |
+| 16 | Omar, store owner | Tries to post a sale or prices as a party link or crowd list | Pass | Not yet | B22-7 (fixed) |
+| 17 | Dana, organizer | Plans drinks for 20, shopping list with no prices and no checkout | Pass | Pass | None |
+| 18 | Chris, bar on his phone | Adds popular bottles; they stand as real brand bottles; low ones flagged | Pass | Pass | None |
+| 19 | Zoe, shares her bar | Sends her bottle list with the 21+ note and "Please drink responsibly" | Pass | Pass | None |
+| 20 | Andre, creates and shares a party | Drink list, invite text and a link friends can open | Pass | Pass | None |
+| 21 | Ana, friend who claims | Claims a bottle, then gives it back | Pass | Pass | B22-8 (fixed) |
+| 22 | Kofi, friend who suggests | Suggests his best drinks, friends vote, host adds the top one | Pass | Pass | B22-9 (fixed), B22-7 |
+| 23 | Mia and Leo, guests | Mia comes with a plus-one, not bringing a bottle; Leo can't come | Pass | Not yet | None |
 
 ## Bugs
 
@@ -33,3 +42,6 @@ Last run: December 6, 2026, build 14 (world drinks library). All 15 logic tests 
 | B13-5 | 4 Sam | Web guest flow not run live | Done December 6: passed live with a test host account (deleted after) |
 | B13-6 | 1 Maya | Same bottle shows three ways in search (Tito's) | Fixed, build 14 |
 | B14-3 | 2 Derek | Some barcode results could show a shop price in the name | Fixed, build 14 |
+| B22-7 | 16 Omar, 22 Kofi | A party link, crowd list or guest suggestion could carry prices or store deals | Fixed, build 22 (server copy needs Glen's deploy) |
+| B22-8 | 21 Ana | After claiming a bottle, the guest could not open it again to give it back | Fixed, build 22 |
+| B22-9 | 22 Kofi | Typing a suggestion: the text box was hidden under the keyboard | Fixed, build 22 |
