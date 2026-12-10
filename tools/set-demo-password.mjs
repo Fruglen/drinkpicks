@@ -2,8 +2,12 @@
 //   node tools/set-demo-password.mjs
 // With no email given, it reads the demo email from app-store/REVIEW-NOTES.local.md (git-ignored).
 // The password is typed at a hidden prompt and sent straight to Supabase over HTTPS.
+// The same password is then put in App Store Connect (version 1.0, App Review Information, Password),
+// so the two always match. It needs the App Store Connect API key in app/.env.local.
 // It is never printed, logged or saved to a file.
+//   node tools/set-demo-password.mjs --check-apple   only checks that App Store Connect can be reached
 import { execSync } from 'node:child_process';
+import { createPrivateKey, sign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import readline from 'node:readline';
 
@@ -16,7 +20,46 @@ function demoEmailFromNotes() {
   return m ? m[0] : null;
 }
 
-const EMAIL = process.argv[2] || demoEmailFromNotes();
+// App Store Connect: the review details of the version that is being prepared.
+const ASC_APP = '6843288485';
+function ascEnv() {
+  const file = new URL('../app/.env.local', import.meta.url);
+  if (!existsSync(file)) return {};
+  return Object.fromEntries(
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .map((l) => l.match(/^\s*(ASC_[A-Z_]+)\s*=\s*"?([^"\n]*)"?\s*$/))
+      .filter(Boolean)
+      .map((m) => [m[1], m[2]]),
+  );
+}
+async function asc(method, path, body) {
+  const env = ascEnv();
+  if (!env.ASC_KEY_ID || !env.ASC_ISSUER_ID || !env.ASC_KEY_PATH) throw new Error('No App Store Connect API key in app/.env.local');
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const data = `${b64({ alg: 'ES256', kid: env.ASC_KEY_ID, typ: 'JWT' })}.${b64({ iss: env.ASC_ISSUER_ID, iat: now, exp: now + 600, aud: 'appstoreconnect-v1' })}`;
+  const sig = sign('sha256', Buffer.from(data), { key: createPrivateKey(readFileSync(env.ASC_KEY_PATH)), dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  const r = await fetch(`https://api.appstoreconnect.apple.com${path}`, { method, headers: { Authorization: `Bearer ${data}.${sig}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text();
+  return { ok: r.ok, status: r.status, json: text ? JSON.parse(text) : {} };
+}
+/** The review details of the version in "Prepare for Submission" (or null). */
+async function reviewDetail() {
+  const v = await asc('GET', `/v1/apps/${ASC_APP}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION,DEVELOPER_REJECTED,REJECTED,METADATA_REJECTED&limit=1`);
+  const version = v.json.data?.[0];
+  if (!version) return null;
+  const d = await asc('GET', `/v1/appStoreVersions/${version.id}/appStoreReviewDetail`);
+  return d.json.data ? { id: d.json.data.id, version: version.attributes.versionString, hasPassword: !!d.json.data.attributes.demoAccountPassword } : null;
+}
+
+if (process.argv.includes('--check-apple')) {
+  const d = await reviewDetail();
+  console.log(d ? `App Store Connect reached. Version ${d.version}. Password box is ${d.hasPassword ? 'filled' : 'empty'}.` : 'No version is being prepared in App Store Connect.');
+  process.exit(0);
+}
+
+const EMAIL = process.argv.slice(2).find((a) => !a.startsWith('--')) || demoEmailFromNotes();
 if (!EMAIL) {
   console.error('Could not find the demo email in app-store/REVIEW-NOTES.local.md. Nothing changed.');
   process.exit(1);
@@ -54,4 +97,17 @@ if (pw !== again) throw new Error('The two passwords do not match. Nothing chang
 if (pw.length < 12) throw new Error('Use at least 12 characters. Nothing changed.');
 
 const r = await fetch(`https://${REF}.supabase.co/auth/v1/admin/users/${user.id}`, { method: 'PUT', headers: H, body: JSON.stringify({ password: pw }) });
-console.log(r.ok ? `Done. Password set for ${EMAIL}. Put it in App Store Connect, App Review Information.` : `Failed (${r.status}). Nothing changed.`);
+if (!r.ok) {
+  console.log(`Failed (${r.status}). Nothing changed.`);
+  process.exit(1);
+}
+console.log(`Done. Password set for ${EMAIL}.`);
+// The same password goes into App Store Connect, so App Review signs in with what was just set.
+try {
+  const d = await reviewDetail();
+  if (!d) throw new Error('no version is being prepared');
+  const a = await asc('PATCH', `/v1/appStoreReviewDetails/${d.id}`, { data: { type: 'appStoreReviewDetails', id: d.id, attributes: { demoAccountRequired: true, demoAccountName: EMAIL, demoAccountPassword: pw } } });
+  console.log(a.ok ? `Done. The same password is now in App Store Connect (version ${d.version}, App Review Information).` : `App Store Connect did not take it (${a.status}). Type it there yourself: App Review Information, Password.`);
+} catch (e) {
+  console.log(`Could not reach App Store Connect (${e.message}). Type the password there yourself: App Review Information, Password.`);
+}
