@@ -2,6 +2,7 @@
 // Run: npm run make-icons
 // Icon: brass bottle-shoulder outline. Its fill line forms a mountain peak.
 // Background: oxblood (#6B1A26) to ink (#140D0F). 1024x1024, no transparency.
+import { Buffer } from 'node:buffer';
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

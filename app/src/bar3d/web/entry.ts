@@ -79,7 +79,15 @@ function skinFor(b: Brand): Promise<Extract<Skin, { kind: 'bottle' }> | null> {
 }
 
 /** The picture, decoded. WebKit now and then fails to decode a picture it reads fine a moment later, so try three times. */
-async function decoded(data: string): Promise<HTMLImageElement> {
+function decoded(data: string): Promise<HTMLImageElement> {
+  // One at a time: decoding many pictures at once is when WebKit fails.
+  const next = line.then(() => decodeOne(data));
+  line = next.then(noop, noop);
+  return next;
+}
+const noop = () => undefined;
+let line: Promise<unknown> = Promise.resolve();
+async function decodeOne(data: string): Promise<HTMLImageElement> {
   for (let i = 0; ; i++) {
     const img = new Image();
     img.src = data;
@@ -142,8 +150,17 @@ function plateFor(name: string): Skin {
   return s;
 }
 
-window.drawBar = async (d: Draw) => {
+// WebKit sometimes cannot decode a brand picture on the first drawing (seen when the app has just
+// opened), and the bottle is then drawn as a name plate. So the bar is drawn again a moment later,
+// a few times at most, until every picture that was handed over stands as a bottle.
+const MAX_AGAIN = 4;
+let again = 0;
+
+window.drawBar = (d: Draw) => draw(d, 0);
+
+async function draw(d: Draw, tries: number) {
   const mine = ++drawing;
+  clearTimeout(again);
   try {
     if (!renderer) {
       const el = document.getElementById('c') as HTMLCanvasElement;
@@ -167,6 +184,10 @@ window.drawBar = async (d: Draw) => {
       }),
     );
     if (mine !== drawing) return;
+    const missed = d.shelves.flat().some((s) => {
+      const brand = d.photos[s.key];
+      return !!brand && photos.has(brand.id) && byKey.get(s.key)!.kind !== 'bottle';
+    });
     renderer.setPixelRatio(d.dpr);
     renderer.setSize(d.width, d.height);
     last?.dispose();
@@ -192,10 +213,11 @@ window.drawBar = async (d: Draw) => {
         base: toScreen(a.base, bar.camera, d.width, d.height).y,
       })),
     });
+    if (missed && tries < MAX_AGAIN) again = window.setTimeout(() => mine === drawing && void draw(d, tries + 1), 600 * (tries + 1));
   } catch (e) {
     send({ type: 'failed', message: String((e as Error)?.message ?? e) });
   }
-};
+}
 
 /** Sends a picture of the bar as it is drawn now (for sharing) as a JPEG data URL. */
 window.snapshot = () => {

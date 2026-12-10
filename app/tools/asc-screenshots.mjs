@@ -6,6 +6,7 @@
 //   node tools/asc-screenshots.mjs <appStoreVersionId>            upload (skips if the set already has screenshots)
 //   node tools/asc-screenshots.mjs <appStoreVersionId> --replace  delete the set's screenshots first, then upload
 //   node tools/asc-screenshots.mjs <appStoreVersionId> --ipad     the 13-inch iPad screenshots in app-store/screenshots/ipad/
+import { Buffer } from 'node:buffer';
 import { createHash, createPrivateKey, sign } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';

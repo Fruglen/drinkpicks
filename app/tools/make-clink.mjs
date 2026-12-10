@@ -1,4 +1,5 @@
 // Synthesizes the soft "clink" played when a bottle is added (no external audio needed).
+import { Buffer } from 'node:buffer';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
