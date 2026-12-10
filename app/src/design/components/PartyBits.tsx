@@ -21,6 +21,7 @@ export function DateBlock({ iso, size = 56 }: { iso: string; size?: number }) {
 /** One line of a party drink list: thumb, name, note, and an optional right-side action. */
 export function DrinkLine({
   name,
+  photoName,
   note,
   noteColor,
   imageKey,
@@ -30,6 +31,8 @@ export function DrinkLine({
   accessibilityLabel,
 }: {
   name: string;
+  /** Bottle name used to find its photo, when `name` also shows a count like "× 2". */
+  photoName?: string;
   note?: string;
   noteColor?: string;
   imageKey?: string | null;
@@ -41,7 +44,7 @@ export function DrinkLine({
   const body = (
     <>
       {imageKey || category ? (
-        <BottleThumb imageUri={imageKey} name={name} level={1} w={36} h={48} />
+        <BottleThumb imageUri={imageKey} name={photoName ?? name} level={1} w={36} h={48} />
       ) : (
         <View style={styles.supply}>
           <Icon name="glass" size={18} color={colors.brass} />

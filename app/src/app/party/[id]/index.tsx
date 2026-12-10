@@ -218,6 +218,7 @@ export default function PartyPage() {
                 <DrinkLine
                   key={it.id}
                   name={itemTitle(it)}
+                  photoName={it.name}
                   note={itemNote(it, me, host ? null : party.hostName)}
                   noteColor={covered ? undefined : colors.wineRose}
                   imageKey={it.imageKey}

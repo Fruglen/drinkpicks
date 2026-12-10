@@ -179,6 +179,7 @@ export default function PlanWithAI() {
               <DrinkLine
                 key={l.name}
                 name={`${l.name} × ${l.qty} ${l.unit}`}
+                photoName={l.name}
                 note={l.reason}
                 imageKey={l.imageKey}
                 category={l.imageKey ? l.category : null}
