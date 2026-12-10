@@ -15,7 +15,7 @@ The AI bar that keeps track for you. iPhone app built with Expo (React Native, T
 1. **Texas / TABC rules** (main brief section 9). The app never sells, prices or checks out alcohol. No pooled cash for alcohol: guests claim a bottle or gift it through a store. Chip-in is only for food, ice, mixers, cups and venue, through Venmo or Cash App links; Drinkpicks never holds money. No coupons, deals or paid placement. Everyone confirms 21+. No "drink more" or "drink now" wording. Keep "Please drink responsibly."
 2. **No secrets in git.** Keys go in `app/.env.local` (ignored) or Supabase secrets. Copy `app/.env.example` to start. Never commit `.env` files, `.p8`, `.p12` or provisioning profiles.
 3. **Privacy.** Say plainly that shelf photos go to Google (Gemini). Users can export and delete their data.
-4. **Builds are local** (below). Only Glen submits to the App Store.
+4. **Builds are local** (below). Only Glen submits to the App Store, or Claude when Glen asks for that one submission in his own words (he did for version 1.0, build 23, on December 10, 2026).
 5. Commit messages name the ticket (for example `F1-2: beer packs with Had 1/2/3 and undo`). Never force-push `main`.
 
 ## Builds are local, on this Mac

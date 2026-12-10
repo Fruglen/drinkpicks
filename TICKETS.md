@@ -186,7 +186,7 @@ Labels: Needs Glen · Priority: Medium · Status: Todo
 
 - [ ] **A1 [Claude] Sign in with Apple and Sign in with Google through Supabase Auth.** Build both together: Apple requires Sign in with Apple when Google sign-in is offered (App Review Guideline 4.8). Native Apple button (`expo-apple-authentication`) and Google sign-in, both exchanging the ID token with Supabase Auth. Keep email sign-in. Keep TestFlight builds on email only until this is done.
 - [ ] **A2 [Glen] Apple and Google sign-in setup.** Turn on the "Sign in with Apple" capability for `com.futuremk.drinkpicks`; make a Services ID and key for Supabase; make Google OAuth client IDs (iOS + web) in Google Cloud; paste the IDs into the Supabase Auth providers page yourself.
-- [ ] **A3 [Glen] Decide when to submit for App Store review.** Glen submits; Claude never does.
+- [x] **A3 [Glen] Decide when to submit for App Store review.** Decided December 10, 2026: Glen told Claude to send version 1.0 (build 23) to App Review, after the full check in B23-2. Later submissions still need Glen to ask each time.
 
 ## F2: Party invites (Glen, December 5, 2026)
 

@@ -26,7 +26,7 @@ Work through this brief in order. Keep going without asking unless a rule below 
 - change anything in App Store Connect or the Apple Developer portal.
 
 **Never do, even if asked:**
-- submit the app for App Store review or external TestFlight review (that is Glen's decision, and his to do);
+- submit the app for App Store review or external TestFlight review (that is Glen's decision, and his to do). One exception, decided by Glen on December 10, 2026: he told Claude three times, in his own words, to send version 1.0 (build 23) to App Review. That covers that one submission only; every later one needs Glen to ask again;
 - type, ask for, store or print Glen's Apple ID password, 2FA codes or any password. When a command needs a sign-in, stop and tell Glen to run that command himself;
 - hardcode an API key or secret in app code, or commit `.env` files;
 - accept terms, agreements or contracts for Glen (Apple's Paid Apps agreement, Instacart's terms, and so on).
