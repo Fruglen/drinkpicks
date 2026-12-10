@@ -292,6 +292,15 @@ Needs Glen before it can be finished:
 - [ ] **B20-6 Switch the share link to the App Store page.** When Drinkpicks is approved, change `INVITE_URL` in `app/src/lib/share.ts` to the App Store link, and the website's "Coming soon" to a download button.
 - [ ] **B20-4 More brand pictures [Glen].** 87 catalog bottles still get a name plate (Tito's, Rémy Martin, Casamigos, Corona and more). List and how to add them: MISSING-BOTTLE-PHOTOS.md. Glen supplies the official photos, or allows downloads.
 
+## Build 22 (December 9, 2026): check before App Store review
+Full check before submitting (Glen, December 9): 278 tests, type check and lint pass. Backend sign-in, barcode lookup and Picks AI answer. Website, privacy and support pages load. Every tab, welcome, the 21+ birth date check, onboarding, Settings, export and Delete all my data walked in the Simulator.
+- [x] **B22-1 Photo wording matches B20-2.** The camera and photo library permission texts, the Scan tip and the privacy policy said a label photo is kept as the bottle's picture. Since B20-2 the photo is read on the phone, then deleted, and never saved or uploaded. All now say that.
+- [x] **B22-2 Welcome screen claimed ordering.** "Order from a local store you pick" is gone (Drinkpicks takes no orders). Now: "Stay stocked. Get a heads-up before a bottle runs out. Keep a list to take to any store."
+- [x] **B22-3 Party list photo for 2 or more bottles.** "Moët Impérial × 2" showed a glass icon because the count was part of the name used to find the photo. The photo is now found by the bottle name.
+- [x] **B22-4 App Store notes and new screenshots.** app-store/README.md now matches the app (real bottles, no saved label photos). New screenshots with real bottles are in app-store/screenshots/b22/. Not uploaded: App Store Connect changes are Glen's.
+- [ ] **B22-5 App Store Connect text is out of date (Glen).** The live description still says "Restock list with links to stores" and "Scan the barcode". The review notes mention "Load sample bar" and "Store buttons", which the app no longer has. Paste the text from app-store/README.md.
+- [ ] **B22-6 Review sign-in (Glen).** "Sign-in required" is off in App Store Connect and no demo account is filled in. Sharing, crowd lists and Picks AI need an account.
+
 ## Build 21 (December 9, 2026): Don Julio Reposado and Heineken on the bar
 - [x] **B21-1 Don Julio Reposado and Heineken bottles (Glen, December 9).** Glen's build 20 shelf showed only name plates for his two bottles. Glen allowed downloading the official pictures from donjulio.com and heineken.com; both are now clean 3D brand bottles (32 brands in all). Checked in the Simulator: both stand on the shelf right after adding them.
 - [x] **B21-2 Shelf retries a picture that fails to load.** WebKit sometimes fails to decode a brand picture once; the bar now tries again (three times) and never keeps a failed picture as a name plate for the rest of the session.

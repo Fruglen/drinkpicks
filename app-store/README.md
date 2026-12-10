@@ -34,7 +34,7 @@ Drinkpicks keeps track of your home bar and helps you plan the drinks for a part
 Drinkpicks does not sell drinks or alcohol. It takes no orders and no payments for drinks. It helps you know what you have and what to get, and you buy drinks yourself at a store near you.
 
 YOUR BAR
-- Your shelf in 3D, with the real bottles you own.
+- Your shelf in 3D. Popular brands stand on it as their real bottles.
 - Snap a photo of a bottle to add it. Your phone reads the label and finds the bottle. Or scan the barcode, or type the name.
 - Mark how full each bottle is. See what is running low.
 - A restock list you can share or take to any store. Tap Got it and the bottle is full again.
@@ -95,7 +95,7 @@ Tracking: **No**. No data is used to track people across other companies' apps o
 | Usage Data: Product Interaction | Yes (user can turn off) | No | No | Analytics |
 | Diagnostics: Crash Data | Yes (user can turn off) | No | No | App Functionality |
 
-Not collected: location (city is typed by the user and only stored with a shared list), contacts, photos (the phone reads the label or barcode itself; a label photo is kept only on the phone as that bottle's picture and is never uploaded), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
+Not collected: location (city is typed by the user and only stored with a shared list), contacts, photos (the phone reads the label or barcode itself, then deletes the photo; it is never saved or uploaded), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
 
 This matches `ios.privacyManifests` in `app/app.config.ts`.
 
