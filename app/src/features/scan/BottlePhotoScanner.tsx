@@ -12,7 +12,7 @@ import { Press } from '@/design/components/Press';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 
-/** Deletes a temporary photo the person did not keep as a bottle's picture. */
+/** Deletes a temporary label photo once it has been read. */
 export function forgetTempPhoto(uri: string | null | undefined) {
   if (!uri) return;
   try {
@@ -71,8 +71,8 @@ export async function pickLabelPhoto(onPicked?: () => void): Promise<LabelShot |
 
 /**
  * Full-screen camera for "Snap the bottle". The person takes one photo of the front label
- * (or picks one they already have). The photo is read on the phone. If they add the bottle,
- * the photo becomes its picture and stays on the phone; otherwise it is deleted.
+ * (or picks one they already have). The photo is read on the phone to name the bottle, then
+ * deleted. It is never saved or uploaded.
  */
 export function BottlePhotoScanner({
   visible,

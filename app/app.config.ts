@@ -8,9 +8,9 @@ import buildNumber from './build-number.json';
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
 
 // Shown by iOS when the app first asks for the camera. Says what it is for, in plain words.
-const CAMERA_TEXT = 'Drinkpicks uses the camera to read the label or barcode on a bottle so it can add the bottle to your bar. A label photo is kept on your phone as that bottle\'s picture and is never uploaded.';
+const CAMERA_TEXT = 'Drinkpicks uses the camera to read the label or barcode on a bottle so it can add the bottle to your bar. A label photo is read on your phone, then deleted. It is never saved or uploaded.';
 // Only shown if iOS ever asks. Picking one photo uses Apple's picker, which needs no access.
-const PHOTOS_TEXT = 'Drinkpicks lets you pick a photo of a bottle label so it can add the bottle to your bar. The photo is read on your phone, kept there as the bottle\'s picture, and never uploaded.';
+const PHOTOS_TEXT = 'Drinkpicks lets you pick a photo of a bottle label so it can add the bottle to your bar. The photo is read on your phone, then deleted. It is never saved or uploaded.';
 
 const config: ExpoConfig = {
   name: 'Drinkpicks',
