@@ -223,8 +223,14 @@ export default function PartyPage() {
                   noteColor={covered ? undefined : colors.wineRose}
                   imageKey={it.imageKey}
                   category={it.category}
-                  onPress={covered ? undefined : () => router.push(`/party/${party.id}/claim/${it.id}`)}
-                  accessibilityLabel={covered ? undefined : `${itemTitle(it)}. Needs someone. Claim it.`}
+                  onPress={it.source === 'from_bar' ? undefined : () => router.push(`/party/${party.id}/claim/${it.id}`)}
+                  accessibilityLabel={
+                    it.source === 'from_bar'
+                      ? undefined
+                      : covered
+                        ? `${itemTitle(it)}. ${itemNote(it, me, host ? null : party.hostName)}. Open to see who is bringing it.`
+                        : `${itemTitle(it)}. Needs someone. Claim it.`
+                  }
                   right={
                     <View style={styles.right}>
                       {covered ? (
