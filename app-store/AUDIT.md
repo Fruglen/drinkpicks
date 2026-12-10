@@ -25,9 +25,9 @@ Legend: FIXED = changed in this pass. OK = already met. GLEN = needs Glen (accou
 | 2.3 Accurate metadata | FIXED | Friends tab offered Public/Friends/Private bar sharing that did nothing. Now says the bar stays on the phone and "Share my bar" sends a text list. Welcome screen now lists only features that work. Removed a party "Only guests can see this list" toggle that did nothing. Restock history no longer says "Sent to" a store. Settings no longer says sign-in backs up the bar. |
 | 2.1 No dead buttons | FIXED | Barcode scanner close button was invisible and did nothing (style bug in `Press`). Fixed, plus a "Type the name instead" path. |
 | 2.3.1 Hidden features | OK | Photo AI is off for launch (`isDemoAI`), with no UI pointing to it. |
-| 2.4.1 iPad | OK | `supportsTablet: false`. iPhone portrait only. |
+| 2.4.1 iPad | OK | Updated December 10: the app now runs on iPad (`supportsTablet: true`), all four orientations, centered column on wide screens. 13-inch iPad screenshots are uploaded. |
 | 2.5.1 Public APIs only | OK | Expo SDK 58 modules. |
-| 2.5.4 Background modes | OK | None. |
+| 2.5.4 Background modes | FIXED | Updated December 10: builds up to 22 declared the `audio` background mode (added by the expo-audio plugin by default). Turned off in build 23 (`enableBackgroundPlayback: false`). None now. |
 | 2.5.14 / 5.1.1 Permissions only when used | FIXED | Turned off the expo-audio and image-picker microphone permissions. The image picker is used only for "Choose a photo" in Snap a bottle; it uses Apple's photo picker, which asks for no library access (a purpose text is still set in case iOS asks). Camera text says what it is for. Denied camera shows a "type the name" path and an Open Settings button. |
 
 ## 3. Business

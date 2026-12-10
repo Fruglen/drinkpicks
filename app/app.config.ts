@@ -71,7 +71,8 @@ const config: ExpoConfig = {
     // Bar database encrypted on the phone (round 3, item 48).
     ['expo-sqlite', { useSQLCipher: true }],
     'expo-secure-store',
-    ['expo-audio', { microphonePermission: false }],
+    // The only sound is a short clink while the app is open, so no background audio mode (App Review 2.5.4).
+    ['expo-audio', { microphonePermission: false, enableBackgroundPlayback: false }],
     'expo-sharing',
     [
       'expo-camera',

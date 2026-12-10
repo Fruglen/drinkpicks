@@ -3,7 +3,8 @@
 23 people who use Drinkpicks. Personas 1 to 15 are tests in `app/__tests__/personas.test.ts`,
 16 to 23 in `app/__tests__/personas-2.test.ts`.
 "Live" means it was also tapped through in the iPhone Simulator.
-Last run: December 9, 2026, build 22 check. All 23 persona tests pass (286 tests in all).
+Last run: December 10, 2026, build 23 check. All 23 persona tests pass (286 tests in all).
+Live on December 10 with a clean install: personas 1, 3, 9, 14, 17, 18, 20 on iPhone, persona 7 on iPad (portrait and landscape).
 
 | # | Persona | What they do | Logic test | Live | Bugs found |
 |---|---------|--------------|------------|------|------------|
@@ -13,9 +14,9 @@ Last run: December 9, 2026, build 22 check. All 23 persona tests pass (286 tests
 | 4 | Sam, guest without the app | Picks drinks on the web invite, link lasts 30 days after the party | Pass | Pass | B13-5 (done, live test passed) |
 | 5 | Leah, does not drink | Zero-proof drinks, zero-proof badge, no "drink more" | Pass | Not yet | None |
 | 6 | Jordan, new phone | Backup, restore, export everything | Pass | Not yet | None |
-| 7 | Tom, iPad on the counter | Ride home buttons only near party time | Pass | Not yet | None |
+| 7 | Tom, iPad on the counter | Ride home buttons only near party time | Pass | Pass | None |
 | 8 | Rosa, VoiceOver user | Bottle levels read out in words | Pass | Not yet | None |
-| 9 | Kevin, weekend bar check | Levels, restock list, run-out warning, no-sale store link | Pass | Not yet | None |
+| 9 | Kevin, weekend bar check | Levels, restock list, run-out warning, no-sale store link | Pass | Pass | None |
 | 10 | Nina, cocktail beginner | What can I make, one bottle short, swaps from her shelf | Pass | Not yet | None |
 | 11 | Marcus, repeat host | Copies last year's party, extras with a pay link | Pass | Not yet | None |
 | 12 | Grace, privacy first | Face ID re-lock, new sign-in alert, delete all data | Pass | Not yet | None |
