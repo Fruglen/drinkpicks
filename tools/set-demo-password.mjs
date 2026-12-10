@@ -91,10 +91,21 @@ const list = await (await fetch(`https://${REF}.supabase.co/auth/v1/admin/users?
 const user = (list.users ?? []).find((u) => u.email === EMAIL);
 if (!user) throw new Error(`No account with email ${EMAIL}`);
 
-const pw = await hidden(`New password for ${EMAIL} (hidden, 12+ characters): `);
-const again = await hidden('Type it again: ');
-if (pw !== again) throw new Error('The two passwords do not match. Nothing changed.');
-if (pw.length < 12) throw new Error('Use at least 12 characters. Nothing changed.');
+// Asks until the password is long enough and typed the same twice. Says what was wrong in plain words.
+let pw = '';
+for (;;) {
+  pw = await hidden(`New password for ${EMAIL} (hidden, 12 or more characters): `);
+  if (pw.length < 12) {
+    console.log(`Too short: that was ${pw.length} characters. Use 12 or more. Nothing changed. Try again.\n`);
+    continue;
+  }
+  const again = await hidden('Type it again: ');
+  if (pw !== again) {
+    console.log('The two did not match. Nothing changed. Try again.\n');
+    continue;
+  }
+  break;
+}
 
 const r = await fetch(`https://${REF}.supabase.co/auth/v1/admin/users/${user.id}`, { method: 'PUT', headers: H, body: JSON.stringify({ password: pw }) });
 if (!r.ok) {
