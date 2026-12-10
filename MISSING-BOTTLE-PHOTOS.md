@@ -1,17 +1,20 @@
 # Bottles still missing a brand bottle picture
 
-Updated December 9, 2026 (build 20).
+Updated December 9, 2026 (build 21).
 
 ## How the bar shows bottles (build 20)
 
 1. Scanning or photographing a bottle only identifies it, for example "Don Julio Reposado". The photo is never saved or used.
 2. The bottle on the shelf is the brand's own bottle picture, made into a clean 3D bottle: the brand's label, the bottle's real outline, no photo background.
-3. The brand pictures come from the brands' own official bottle photos on the Drinkpicks website (drinkpicks.vercel.app). The app now has 30 of them built in.
+3. The brand pictures come from the brands' own official bottle photos: 30 from the Drinkpicks website (drinkpicks.vercel.app), plus Don Julio Reposado from donjulio.com and Heineken from heineken.com (build 21, downloaded with Glen's OK). The app now has 32 built in.
 4. A bottle with no brand picture yet stands on the shelf as a brass name plate with its name. Nothing is drawn, and no photo with a background is used.
 
-## Part 1: bottles that have a brand picture (30)
+## Part 1: bottles that have a brand picture (32)
 
-Catalog bottles (23 of 112):
+Catalog bottles (25 of 112):
+
+- Don Julio Reposado (Tequila)
+- Heineken (Beer)
 
 - Hennessy VS (Cognac)
 - Johnnie Walker Black (Whiskey)
@@ -47,7 +50,7 @@ Also matched when someone adds them (not in the catalog list):
 - Johnnie Walker Gold Label (Whiskey)
 - Johnnie Walker Green Label (Whiskey)
 
-## Part 2: catalog bottles with no brand picture yet (89 of 112)
+## Part 2: catalog bottles with no brand picture yet (87 of 112)
 
 These show a brass name plate on the shelf until a brand picture is added.
 
@@ -74,7 +77,6 @@ These show a brass name plate on the shelf until a brand picture is added.
 - Suntory Toki (Whiskey)
 - Bulleit Rye (Whiskey)
 - Don Julio Blanco (Tequila)
-- Don Julio Reposado (Tequila)
 - Don Julio 1942 (Tequila)
 - Casamigos Blanco (Tequila)
 - Casamigos Reposado (Tequila)
@@ -106,7 +108,6 @@ These show a brass name plate on the shelf until a brand picture is added.
 - Josh Cellars Cabernet (Wine)
 - Caymus Cabernet (Wine)
 - Meiomi Pinot Noir (Wine)
-- Heineken (Beer)
 - Heineken 0.0 (Non-alcoholic)
 - Corona Extra (Beer)
 - Corona Premier (Beer)
@@ -141,13 +142,13 @@ These show a brass name plate on the shelf until a brand picture is added.
 - Angry Orchard Crisp Apple (Cider)
 - Strongbow (Cider)
 
-Bottles people type in that are not in the catalog also get a name plate, unless they match one of the 30 brand pictures.
+Bottles people type in that are not in the catalog also get a name plate, unless they match one of the 32 brand pictures.
 
 ## Notes on the pictures we have
 
 1. Moët Impérial: the website photo is a special "Happy Birthday" edition label. Swap in the standard label when you have it.
 2. Glenfiddich 12: the left edge of the label is slightly cut, because the gift tube covers it in the website photo.
-3. Don Julio: the website's Don Julio photo is an advert shot (several bottles, props), not a single bottle, so it was not used. Don Julio bottles show a name plate.
+3. Don Julio Reposado: the picture is the bottle photo from donjulio.com. Heineken: the bottle photo from heineken.com (the small bottle; the label is the same).
 
 ## How to add more brand pictures
 
@@ -162,4 +163,4 @@ bash app/tools/brand-bottles/make.sh
 4. Add a line for it in `app/src/data/brand-bottles.ts` (its file, height, shape and the names it should match).
 5. Check it on the bar, then build.
 
-Collecting brand photos from brand websites or image search was blocked by this session's safety check. Glen can supply the photos, or allow downloads, and Claude will add them.
+Glen allowed downloading the official pictures from donjulio.com and heineken.com (December 9). For any other brand site, ask Glen first, or Glen can supply the photos.

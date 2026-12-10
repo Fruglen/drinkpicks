@@ -290,7 +290,11 @@ Needs Glen before it can be finished:
 - [x] **B20-3 Name plate for bottles with no brand picture.** A brass plate with the bottle's name stands on the shelf instead. Its tap area covers the plate and the space above it. The bottle page shows the glass mark, also when a web photo can't load. Tito's crowd photo (a sample bottle in a hand) was dropped.
 - [x] **B20-5 Share my bar links to the website (Glen, December 9).** Share my bar and Invite a friend now link to https://drinkpicks.vercel.app, which says Drinkpicks is coming soon to the App Store. Party and invite pages stay on the GitHub site.
 - [ ] **B20-6 Switch the share link to the App Store page.** When Drinkpicks is approved, change `INVITE_URL` in `app/src/lib/share.ts` to the App Store link, and the website's "Coming soon" to a download button.
-- [ ] **B20-4 More brand pictures [Glen].** 89 catalog bottles still get a name plate (Don Julio, Heineken, Tito's, Rémy Martin and more). List and how to add them: MISSING-BOTTLE-PHOTOS.md. Glen supplies the official photos, or allows downloads.
+- [ ] **B20-4 More brand pictures [Glen].** 87 catalog bottles still get a name plate (Tito's, Rémy Martin, Casamigos, Corona and more). List and how to add them: MISSING-BOTTLE-PHOTOS.md. Glen supplies the official photos, or allows downloads.
+
+## Build 21 (December 9, 2026): Don Julio Reposado and Heineken on the bar
+- [x] **B21-1 Don Julio Reposado and Heineken bottles (Glen, December 9).** Glen's build 20 shelf showed only name plates for his two bottles. Glen allowed downloading the official pictures from donjulio.com and heineken.com; both are now clean 3D brand bottles (32 brands in all). Checked in the Simulator: both stand on the shelf right after adding them.
+- [x] **B21-2 Shelf retries a picture that fails to load.** WebKit sometimes fails to decode a brand picture once; the bar now tries again (three times) and never keeps a failed picture as a name plate for the rest of the session.
 
 ## Build 19 (December 9, 2026): launch build, real bottles, share my bar
 - [x] **B19-1 My Bar header back to the build 17 look (Glen, December 9).** The lit walnut shelves picture is back. The real cabinet photo stays on the welcome screen and invite covers.
