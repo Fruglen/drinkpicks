@@ -2,6 +2,7 @@ import { PromoError } from '@/lib/no-promo';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
+import { SecureKV as Storage } from '@/lib/secure-kv';
 import { Share, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import { Button } from '@/design/components/Button';
@@ -13,7 +14,10 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
+import { JoinRequests } from '@/features/party/JoinRequests';
+import { StoreOffers } from '@/features/stores/StoreOffers';
 import { track } from '@/lib/analytics';
+import { STORE_OFFERS_ON } from '@/lib/flags';
 import { getSharedParty, isSignedIn, recordPlanned, shareParty, stopSharing, type SharedParty } from '@/lib/community';
 import { partyLink, TERMS_URL } from '@/lib/links';
 import { kindLabel } from '@/lib/party-kinds';
@@ -33,10 +37,14 @@ export default function ShareParty() {
   const [agree, setAgree] = useState(!!profile?.termsAcceptedAt);
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState<SharedParty | null>(null);
+  const [stores, setStores] = useState(false);
 
   useEffect(() => {
     isSignedIn().then(setSignedIn);
   }, []);
+  useEffect(() => {
+    if (id) Storage.getItem(`stores_open:${id}`).then((v) => setStores(v === '1')).catch(() => {});
+  }, [id]);
   useEffect(() => {
     if (party?.shareToken) getSharedParty(party.shareToken).then(setLive).catch(() => {});
   }, [party?.shareToken]);
@@ -64,10 +72,12 @@ export default function ShareParty() {
 
   async function publish() {
     if (!agree) return;
+    if (STORE_OFFERS_ON && stores && !city.trim()) return toast('Add the city, so stores near the party can see the list.', 'warn');
     setBusy(true);
     try {
       const items = await repo.listItems(useStore.getState().db!, party!.id);
-      const r = await shareParty(party!, items, { hostName: profile?.name ?? '', city: city || null, isPublic, listTitle: listTitle || null });
+      const r = await shareParty(party!, items, { hostName: profile?.name ?? '', city: city || null, isPublic, listTitle: listTitle || null, ...(STORE_OFFERS_ON ? { openToStores: stores } : {}) });
+      if (STORE_OFFERS_ON) await Storage.setItem(`stores_open:${party!.id}`, stores ? '1' : '0');
       await mutate(async (db) => {
         await repo.updateParty(db, party!.id, { shareToken: r.token, remoteId: r.id, publishedAt: isPublic ? new Date().toISOString() : null });
         await repo.updateProfile(db, { termsAcceptedAt: profile?.termsAcceptedAt ?? new Date().toISOString(), city: city.trim() || null });
@@ -126,13 +136,32 @@ export default function ShareParty() {
         </Card>
       ) : null}
 
+      {party.publishedAt && party.remoteId ? <JoinRequests remoteId={party.remoteId} /> : null}
+      {STORE_OFFERS_ON && party.remoteId && (stores || party.publishedAt) ? <StoreOffers partyId={party.remoteId} who="host" /> : null}
+
       <Group>
-        <ToggleRow label="Also share as a public crowd list" value={isPublic} onChange={setIsPublic} hint="Other Drinkpicks users can see and copy the drink list (no date, place or guests). Shows your first name." last />
+        <ToggleRow
+          label="Also share as a public crowd list"
+          value={isPublic}
+          onChange={setIsPublic}
+          hint="Other Drinkpicks users can see and copy the drink list, ask to come, and say which drink they will bring. You accept or decline each person. The date and place show only to people you accept. Shows your first name."
+          last={!STORE_OFFERS_ON}
+        />
+        {STORE_OFFERS_ON ? (
+          <ToggleRow
+            label="Let liquor stores offer"
+            value={stores}
+            onChange={setStores}
+            hint="Licensed stores in your city see the drink list, the day and the guest count, never the party name, time, place or guests. They can offer to have the drinks ready, and you can message them. You buy at the store."
+            last
+          />
+        ) : null}
       </Group>
-      {isPublic ? (
+      {isPublic && !party.place ? <Text variant="caption">Add a place to the party, so people you accept know where to go.</Text> : null}
+      {isPublic || (STORE_OFFERS_ON && stores) ? (
         <>
-          <Field label="List name" value={listTitle} onChangeText={setListTitle} maxLength={60} placeholder="Nigerian wedding" hint="Describe the party, not a person." />
-          <Field label="City (optional)" value={city} onChangeText={setCity} maxLength={60} placeholder="Houston" hint="For trending drinks near you." />
+          {isPublic ? <Field label="List name" value={listTitle} onChangeText={setListTitle} maxLength={60} placeholder="Nigerian wedding" hint="Describe the party, not a person." /> : null}
+          <Field label={STORE_OFFERS_ON && stores ? 'City' : 'City (optional)'} value={city} onChangeText={setCity} maxLength={60} placeholder="Houston" hint="For trending drinks near you." />
         </>
       ) : null}
 

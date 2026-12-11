@@ -51,7 +51,7 @@ export async function deviceKey(): Promise<string> {
   return s;
 }
 
-export type ShareOptions = { hostName: string; city: string | null; isPublic: boolean; listTitle: string | null };
+export type ShareOptions = { hostName: string; city: string | null; isPublic: boolean; listTitle: string | null; openToStores?: boolean };
 
 /**
  * Upload the party and its drink list, so the share link shows the current list.
@@ -75,6 +75,10 @@ export async function shareParty(party: Party, items: PartyItem[], o: ShareOptio
         guest_count: Math.max(1, Math.min(1000, party.guestCount || 1)),
         is_public: o.isPublic,
         list_title: o.isPublic ? o.listTitle?.trim().slice(0, 60) || null : null,
+        // Only people the host accepts see the place (server rule). Private links never show it.
+        place: o.isPublic ? party.place?.trim().slice(0, 120) || null : null,
+        // Licensed stores in the same city may see the drink list (never the title, time, place or guests).
+        ...(o.openToStores !== undefined ? { open_to_stores: o.openToStores } : {}),
       },
       { onConflict: 'owner,local_id' },
     )
@@ -143,7 +147,7 @@ export async function rateShared(token: string, itemId: string, stars: number): 
   if (error) throw error;
 }
 
-export type PublicList = { id: string; owner: string; list_title: string; kind: PartyKind; kind_label: string | null; crowd: Crowd | null; city: string | null; host_name: string; copies: number; items: { name: string; category: string; qty: number; unit: string | null }[]; votes: number; is_mine: boolean };
+export type PublicList = { id: string; owner: string; list_title: string; kind: PartyKind; kind_label: string | null; crowd: Crowd | null; city: string | null; host_name: string; copies: number; items: { name: string; category: string; qty: number; unit: string | null }[]; votes: number; is_mine: boolean; upcoming: boolean; my_request: JoinStatus | null };
 
 export async function browseLists(city: string | null, kind: PartyKind | null): Promise<PublicList[]> {
   const { sb } = await client();
@@ -157,6 +161,104 @@ export async function copyList(id: string): Promise<{ kind: PartyKind; kind_labe
   const { data, error } = await sb.rpc('copy_public_list', { list: id });
   if (error) throw error;
   return data;
+}
+
+// ---------------------------------------------------------------- public parties: ask to come, bring a drink
+// The drink list of a public party is public. The party is not: people ask to come, the host accepts
+// or declines, and only accepted people (and the host) see the date and place. Anyone signed in can
+// say which drink they will bring; that asks to come at the same time. No buying here.
+
+export type JoinStatus = 'pending' | 'accepted' | 'declined';
+export type PublicPartyItem = { name: string; category: string; qty: number; unit: string | null; covered: boolean; claimed: number; mine: number };
+export type PublicParty = {
+  id: string; title: string; host_name: string; host: string; kind: PartyKind; kind_label: string | null; crowd: Crowd | null; city: string | null;
+  guest_count: number | null; is_mine: boolean; upcoming: boolean; my_request: JoinStatus | null;
+  /** Only for the host and accepted people. */
+  party_date: string | null;
+  /** Only for the host and accepted people. */
+  place: string | null;
+  items: PublicPartyItem[];
+};
+export type Brings = { drink: string; qty: number }[];
+export type JoinRequest = { id: string; name: string; status: JoinStatus; created_at: string; brings: Brings };
+export type MyRequest = { id: string; title: string; host_name: string; kind: PartyKind; kind_label: string | null; status: JoinStatus; upcoming: boolean; party_date: string | null; place: string | null; brings: Brings };
+
+/** How many of a drink are still open for guests to bring. Drinks the host already has are not open. */
+export function openToBring(it: Pick<PublicPartyItem, 'qty' | 'claimed' | 'mine' | 'covered'>): number {
+  if (it.covered) return 0;
+  return Math.max(0, it.qty - (it.claimed - it.mine));
+}
+
+const SERVER_MESSAGES = [
+  'Sign in first',
+  'Add your name first',
+  'This is your party',
+  'This party is over',
+  'That drink is not on the list',
+  'The host already has this one',
+  'The host did not accept your request',
+  'Someone is already bringing all of this one',
+  'Too many requests today. Try again tomorrow.',
+];
+
+/** Turn a server error into words for the guest. Unknown errors get a plain retry line. */
+export function joinProblem(e: unknown): string {
+  const m = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
+  const known = SERVER_MESSAGES.find((s) => m.includes(s));
+  if (known) return known.endsWith('.') ? known : `${known}.`;
+  if (m.includes('Not found')) return 'This party is no longer shared.';
+  return 'That did not work. Check your connection and try again.';
+}
+
+export async function getPublicParty(id: string): Promise<PublicParty | null> {
+  const { sb } = await client();
+  const { data, error } = await sb.rpc('public_party', { list: id });
+  if (error) throw error;
+  return (data as PublicParty | null) ?? null;
+}
+
+export async function askToJoin(id: string, name: string): Promise<JoinStatus> {
+  const { sb } = await client();
+  const { data, error } = await sb.rpc('ask_to_join', { list: id, my_name: name.trim().slice(0, 60) });
+  if (error) throw error;
+  return data as JoinStatus;
+}
+
+export async function cancelJoin(id: string): Promise<void> {
+  const { sb } = await client();
+  const { error } = await sb.rpc('cancel_join', { list: id });
+  if (error) throw error;
+}
+
+/** Say I'll bring a drink (1-20), change how many, or give it back (0). Returns how many I bring now. */
+export async function bringDrink(id: string, drink: string, name: string, howMany: number): Promise<number> {
+  const { sb } = await client();
+  const { data, error } = await sb.rpc('claim_public_drink', { list: id, drink, my_name: name.trim().slice(0, 60), how_many: Math.max(0, Math.min(20, Math.round(howMany))) });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+/** Host only: everyone who asked to come to this public party, with what each will bring. */
+export async function hostRequests(remoteId: string): Promise<JoinRequest[]> {
+  const { sb } = await client();
+  const { data, error } = await sb.rpc('host_party_requests', { list: remoteId });
+  if (error) throw error;
+  return (data ?? []) as JoinRequest[];
+}
+
+/** Host only. Declining also removes what that person said they would bring. */
+export async function answerRequest(requestId: string, accept: boolean): Promise<JoinStatus> {
+  const { sb } = await client();
+  const { data, error } = await sb.rpc('answer_join_request', { req: requestId, accept });
+  if (error) throw error;
+  return data as JoinStatus;
+}
+
+export async function myRequests(): Promise<MyRequest[]> {
+  const { sb } = await client();
+  const { data, error } = await sb.rpc('my_join_requests');
+  if (error) throw error;
+  return (data ?? []) as MyRequest[];
 }
 
 export async function trending(city: string): Promise<{ drinks: { drink: string; score: number; avg_stars: number | null }[]; hosts: { host_name: string; lists: number; copies: number }[] }> {

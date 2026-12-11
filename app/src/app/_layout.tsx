@@ -149,6 +149,11 @@ export default function RootLayout() {
           <Stack.Screen name="p/[token]" />
           <Stack.Screen name="cohost/[code]" />
           <Stack.Screen name="lists" />
+          <Stack.Screen name="public-party/[id]" />
+          <Stack.Screen name="my-requests" />
+          <Stack.Screen name="stores/index" />
+          <Stack.Screen name="stores/party/[id]" />
+          <Stack.Screen name="stores/chat/[id]" />
           <Stack.Screen name="trending" />
           <Stack.Screen name="admin-reports" />
           <Stack.Screen name="party/past/[id]" />

@@ -93,7 +93,8 @@ export default function CrowdLists() {
     <Screen>
       <BackLink label="Parties" />
       <Text variant="title" accessibilityRole="header">Crowd lists</Text>
-      <Text variant="secondary">Drink lists other hosts shared. Copy one to start your party.</Text>
+      <Text variant="secondary">Drink lists other hosts shared. Copy one to start your party, or open an upcoming party to ask to come and bring a drink.</Text>
+      <Button small kind="ghost" label="Parties I asked to join" onPress={() => router.push('/my-requests')} />
       <Field label="City" value={city} onChangeText={setCity} placeholder="Any city" maxLength={60} onSubmitEditing={load} returnKeyType="search" />
       <View style={styles.wrap}>
         <Chip label="All" selected={kind === null} onPress={() => setKind(null)} />
@@ -122,10 +123,12 @@ export default function CrowdLists() {
             ) : null}
           </View>
           <Text variant="secondary">{l.items.slice(0, 6).map((i) => i.name).join(', ')}{l.items.length > 6 ? ` and ${l.items.length - 6} more` : ''}</Text>
+          {l.upcoming && !l.is_mine ? <Text variant="caption" style={{ color: colors.brass }}>{requestLabel(l.my_request)}</Text> : null}
           <View style={styles.row}>
             <Icon name="copy" size={14} color={colors.dust} />
             <Text variant="caption">{l.copies} copied · {l.votes} votes</Text>
             <View style={{ flex: 1 }} />
+            {l.upcoming ? <Button small kind="secondary" label={l.is_mine ? 'Open' : 'See party'} onPress={() => router.push({ pathname: '/public-party/[id]', params: { id: l.id } })} /> : null}
             <Button small kind="secondary" label="Copy list" onPress={() => copy(l)} />
           </View>
         </Card>
@@ -149,6 +152,13 @@ export default function CrowdLists() {
       />
     </Screen>
   );
+}
+
+function requestLabel(s: PublicList['my_request']): string {
+  if (s === 'accepted') return 'You are in';
+  if (s === 'pending') return 'You asked to come';
+  if (s === 'declined') return 'Not accepted this time';
+  return 'Upcoming party: ask to come and bring a drink';
 }
 
 const styles = StyleSheet.create({

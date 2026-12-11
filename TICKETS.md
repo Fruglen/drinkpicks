@@ -12,6 +12,19 @@ Legend: **[Claude]** = Claude can do. **[Glen]** = Needs Glen.
 - **Backend is Supabase** for database, auth and storage.
 - **Sign-in:** Supabase email sign-in for now and in all TestFlight builds. Apple + Google sign-in come before App Store submission (ticket A1).
 
+## U1: First update after 1.0 (branch `guests-need-the-app`, not merged)
+
+Glen, December 10: "Guests should need the app. That's the way we'll get the app downloaded." Built on a branch while build 23 waits for Apple. Nothing here is deployed.
+
+- [x] **U1-1 Guests need the app.** The party web page (docs/p) shows only the party name, the 21+ gate, Get Drinkpicks and Open in Drinkpicks. The list, votes and stars are in the app (`p/[token]`). Welcome's Paste button also takes party links. The invite page (docs/i) is unchanged and still shows the registry drinks without the app.
+- [x] **U1-2 App Store switch in one place.** `APP_STORE_LIVE` in `app/src/lib/links.ts` and `live` in `docs/app-store.js`. Flip both once Apple approves 1.0.
+- [x] **U1-3 Public parties: ask to come, host accepts or declines.** Migration `20261211000000_public_party_requests.sql`. Date and place show only to the host and accepted people. Public lists are no longer readable straight from the table. Tests: `supabase db query --linked -f supabase/tests/public_party_test.sql` (31 checks).
+- [x] **U1-4 Bring a drink from a public party.** Guests tap Bring on a drink; it also asks to come. The host sees who brings what on the Share link page. Declining someone frees their drinks.
+- [x] **U1-5 Store offers (switched off).** Migration `20261211010000_store_offers.sql`. Licensed stores sign up with their TABC permit, the team verifies it by hand, then stores see party lists in their city and send an offer. The host and guests bringing drinks message a store in the app and buy at the store. Each chat counts as a lead. No billing yet. `STORE_OFFERS_ON` and `SHOW_STORE_QUOTES` in `app/src/lib/flags.ts` stay false. Tests: `supabase/tests/store_offers_test.sql` (21 checks).
+- [ ] **U1-6 [Glen] Deploy order.** Apply both migrations to Supabase before the update ships: the app sends `place` with public lists and calls the new functions.
+- [ ] **U1-7 [Glen] Lawyer check before STORE_OFFERS_ON.** Texas has no final rule on apps that stores pay. A flat fee per lead or a flat subscription is the safer shape; never a cut of drink sales, and no brand or wholesaler money. Also ask whether stores may show prices (SHOW_STORE_QUOTES).
+- [ ] **U1-8 No push alerts yet.** Hosts, guests and stores see requests, offers and messages when they open the app.
+
 ## M1: First TestFlight build (changes)
 
 - [x] **L1 [Claude] Switch builds to local.** Local-only `eas.json` (no cloud, local version source), `build-number.json` counter, `tools/ios-archive.sh`, `tools/ios-upload.sh`, README steps. Replaces the `npx testflight` / `eas build --auto-submit` plan in GLE-246.
