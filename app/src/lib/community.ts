@@ -104,12 +104,36 @@ export async function stopSharing(remoteId: string): Promise<void> {
 export type SharedItem = { id: string; name: string; category: string; qty: number; unit: string | null; covered: boolean; votes: number; my_vote: boolean; stars: number | null; ratings: number; my_stars: number | null };
 export type SharedParty = { title: string; host_name: string; kind: PartyKind; kind_label: string | null; party_date: string | null; guest_count: number | null; items: SharedItem[] };
 
+/** A shared party counts as over three hours after it starts: then guests rate instead of vote. */
+export function isPartyOver(partyDate: string | null, now = Date.now()): boolean {
+  if (!partyDate) return false;
+  const t = Date.parse(partyDate);
+  return Number.isFinite(t) && t < now - 3 * 3600 * 1000;
+}
+
 export async function getSharedParty(token: string): Promise<SharedParty | null> {
   const sb = supabase();
   if (!sb) return null;
   const { data, error } = await sb.rpc('get_shared_party', { token, viewer_key: await deviceKey() });
   if (error) throw error;
   return (data as SharedParty | null) ?? null;
+}
+
+/** Vote for a drink on a shared party (or take the vote back). Returns the new count. */
+export async function voteShared(token: string, itemId: string, up: boolean): Promise<number> {
+  const sb = supabase();
+  if (!sb) throw new NeedsAccount();
+  const { data, error } = await sb.rpc('vote_shared_item', { token, item: itemId, voter_key: await deviceKey(), up });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+/** Report a shared party from its link. Works without an account (counted per device key). */
+export async function reportSharedParty(token: string, reason: ReportReason, note?: string): Promise<void> {
+  const sb = supabase();
+  if (!sb) throw new NeedsAccount();
+  const { error } = await sb.rpc('report_shared_party', { token, reporter_key: await deviceKey(), reason, note: note?.slice(0, 500) || null });
+  if (error) throw error;
 }
 
 export async function rateShared(token: string, itemId: string, stars: number): Promise<void> {

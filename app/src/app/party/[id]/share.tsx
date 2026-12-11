@@ -19,8 +19,8 @@ import { partyLink, TERMS_URL } from '@/lib/links';
 import { kindLabel } from '@/lib/party-kinds';
 import { useStore } from '@/state/store';
 
-/** Host only: make a link guests can open without the app (view the list, vote), and optionally
- *  publish the list as a public crowd list others can copy. */
+/** Host only: make a link guests open in Drinkpicks (view the list, vote; the web page only shows the
+ *  party name and how to get the app), and optionally publish the list as a public crowd list others can copy. */
 export default function ShareParty() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const party = useStore((s) => s.parties.find((p) => p.id === id));
@@ -55,7 +55,7 @@ export default function ShareParty() {
       <Screen footer={<Button label="Sign in or create an account" onPress={() => router.push('/sign-in')} />}>
         <BackLink label={party.title} />
         <Text variant="title" accessibilityRole="header">Share a party link</Text>
-        <Text variant="secondary">Guests open the link in their browser to see the drink list and vote. No app needed. To make a link, sign in first. Your bar stays private.</Text>
+        <Text variant="secondary">Guests open the link to see the drink list and vote in the free Drinkpicks app. To make a link, sign in first. Your bar stays private.</Text>
       </Screen>
     );
   }
@@ -102,14 +102,14 @@ export default function ShareParty() {
     <Screen footer={<Button label={link ? 'Update the link' : 'Make the link'} onPress={publish} loading={busy} disabled={!agree || signedIn === null} />}>
       <BackLink label={party.title} />
       <Text variant="title" accessibilityRole="header">Share a party link</Text>
-      <Text variant="secondary">Guests open it in any browser to see the drink list and vote for drinks. They don&apos;t need the app. Guest names, your bar and your address are never on the link.</Text>
+      <Text variant="secondary">Guests open the link and get the free Drinkpicks app to see the drink list and vote for drinks. Without the app they only see the party name. Guest names, your bar and your address are never on the link.</Text>
 
       {link ? (
         <Card tinted>
           <Text variant="h3">Your link</Text>
           <Text variant="secondary" selectable>{link}</Text>
           <View style={styles.row}>
-            <Button small label="Send it" icon="share" onPress={() => Share.share({ message: `${party.title}: see the drink list and vote. ${link}` })} />
+            <Button small label="Send it" icon="share" onPress={() => Share.share({ message: `${party.title}: see the drink list and vote in Drinkpicks. ${link}` })} />
             <Button small kind="secondary" label="Open" onPress={() => WebBrowser.openBrowserAsync(link)} />
           </View>
         </Card>

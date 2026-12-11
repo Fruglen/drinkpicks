@@ -1,4 +1,5 @@
 import type { Visibility } from '@/data/types';
+import { GET_APP_URL } from './links';
 
 // Share-sheet texts for Friends. Plain words, no prices or deals.
 
@@ -11,8 +12,8 @@ export const VISIBILITY_TEXT: Record<Visibility, string> = {
 export const VISIBILITY_LABEL: Record<Visibility, string> = { public: 'Public', friends: 'Friends', private: 'Private' };
 
 /** Invite link in Share my bar and Invite a friend: the Drinkpicks website (Glen, December 9).
- * Once Drinkpicks is approved on the App Store, this becomes the App Store page. */
-export const INVITE_URL = 'https://drinkpicks.vercel.app';
+ * It becomes the App Store page when APP_STORE_LIVE in links.ts is turned on. */
+export const INVITE_URL = GET_APP_URL;
 
 export function inviteFriendText(myName: string): string {
   const who = myName.trim() || 'A friend';

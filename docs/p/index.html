@@ -1,24 +1,24 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="apple-itunes-app" content="app-id=6843288485">
 <title>Party drinks · Drinkpicks</title><link rel="stylesheet" href="../site.css">
 <style>
-.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.item:last-child{border-bottom:0}
-.item .name{flex:1}
-.vote{min-width:92px}
-.vote.on{background:var(--champagne)}
-.stars button{background:none;border:0;font-size:22px;color:var(--line);cursor:pointer;padding:2px}
-.stars button.on{color:var(--brass)}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.head img{width:44px;height:44px;border-radius:10px}
+.steps{list-style:none;padding:0;margin:12px 0 4px;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:10px 0}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:28px;height:28px;border-radius:14px;background:var(--raised);color:var(--brass);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.steps .btn{margin-top:8px}
 select,textarea{width:100%;background:var(--raised);color:var(--cream);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;margin:6px 0}
 [hidden]{display:none!important}
 </style></head>
 <body><main>
-<p class="over">Drinkpicks party</p>
+<div class="head"><img src="../i/icon.png" alt=""><p class="over">Drinkpicks party</p></div>
 
 <section id="age" hidden>
 <h1>Are you 21 or older?</h1>
-<p class="muted">This page shows a drink list for a party. It is only for adults 21 and older.</p>
+<p class="muted">This page is for a party on Drinkpicks, an app for adults 21 and older.</p>
 <p><button class="btn" id="age-yes">Yes, I am 21 or older</button> <button class="btn ghost" id="age-no">No</button></p>
 </section>
 
@@ -29,8 +29,15 @@ select,textarea{width:100%;background:var(--raised);color:var(--cream);border:1p
 <section id="party" hidden>
 <h1 id="title"></h1>
 <p class="muted" id="sub"></p>
-<div class="card" id="items"></div>
-<p class="small" id="hint"></p>
+<div class="card">
+<p><strong>See the drinks and vote in the app</strong></p>
+<p class="muted">The drink list for this party is in Drinkpicks, a free app. Vote for the drinks you want, and the host sees your votes.</p>
+<ol class="steps">
+<li><div><span id="get-line">Get Drinkpicks for iPhone.</span><br><a class="btn" id="get-app" target="_blank" rel="noopener">Get Drinkpicks</a></div></li>
+<li><div>Come back and open the party.<br><a class="btn ghost" id="open-app">Open in Drinkpicks</a></div></li>
+</ol>
+<p class="small" id="paste-hint">Just got the app? Open it and tap Paste on the first screen. This link is copied for you when you tap Get Drinkpicks.</p>
+</div>
 <p><button class="btn ghost" id="report-open">Report this party</button></p>
 <div class="card" id="report" hidden>
 <p><strong>What is wrong with it?</strong></p>
@@ -56,5 +63,6 @@ Drinkpicks does not sell drinks or alcohol. Please drink responsibly and plan yo
 </footer>
 </main>
 <script src="./config.js"></script>
+<script src="../app-store.js"></script>
 <script src="./app.js"></script>
 </body></html>
