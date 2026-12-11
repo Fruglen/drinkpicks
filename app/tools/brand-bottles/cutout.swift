@@ -12,6 +12,10 @@ let keepColumns: [String: ClosedRange<Int>] = [
   "b-glenfiddich": 380...534, // the gift tube stands to the left
 ]
 
+// Pictures that arrive already cut out (see-through background) where the subject masking picks only
+// part of the label art: keep the picture's own outline.
+let ownOutline: Set<String> = ["b-voodooranger"]
+
 let args = CommandLine.arguments
 let inDir = URL(fileURLWithPath: args[1]), outDir = URL(fileURLWithPath: args[2])
 try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
@@ -21,20 +25,23 @@ let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
 for file in try FileManager.default.contentsOfDirectory(atPath: inDir.path).sorted() where file.hasSuffix(".webp") || file.hasSuffix(".png") {
   let name = (file as NSString).deletingPathExtension
   guard let src = CIImage(contentsOf: inDir.appendingPathComponent(file)) else { print(name, "unreadable"); continue }
-  let req = VNGenerateForegroundInstanceMaskRequest()
-  let handler = VNImageRequestHandler(ciImage: src)
-  try handler.perform([req])
-  guard let result = req.results?.first else { print(name, "no bottle found"); continue }
-  // The mask, pulled in a little so no background light fringes the bottle's edge.
-  let maskBuf = try result.generateScaledMaskForImage(forInstances: result.allInstances, from: handler)
-  let erode = CIFilter.morphologyMinimum()
-  erode.inputImage = CIImage(cvPixelBuffer: maskBuf)
-  erode.radius = 1.5
-  let blend = CIFilter.blendWithMask()
-  blend.inputImage = src
-  blend.backgroundImage = CIImage(color: .clear).cropped(to: src.extent)
-  blend.maskImage = erode.outputImage!.cropped(to: src.extent)
-  var cut = blend.outputImage!.cropped(to: src.extent)
+  var cut = src
+  if !ownOutline.contains(name) {
+    let req = VNGenerateForegroundInstanceMaskRequest()
+    let handler = VNImageRequestHandler(ciImage: src)
+    try handler.perform([req])
+    guard let result = req.results?.first else { print(name, "no bottle found"); continue }
+    // The mask, pulled in a little so no background light fringes the bottle's edge.
+    let maskBuf = try result.generateScaledMaskForImage(forInstances: result.allInstances, from: handler)
+    let erode = CIFilter.morphologyMinimum()
+    erode.inputImage = CIImage(cvPixelBuffer: maskBuf)
+    erode.radius = 1.5
+    let blend = CIFilter.blendWithMask()
+    blend.inputImage = src
+    blend.backgroundImage = CIImage(color: .clear).cropped(to: src.extent)
+    blend.maskImage = erode.outputImage!.cropped(to: src.extent)
+    cut = blend.outputImage!.cropped(to: src.extent)
+  }
   let W = Int(cut.extent.width), H = Int(cut.extent.height)
   // Read the pixels to find the bottle's box (alpha over half).
   guard let cg = ctx.createCGImage(cut, from: cut.extent) else { continue }

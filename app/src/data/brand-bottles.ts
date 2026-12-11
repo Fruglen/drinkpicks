@@ -1,5 +1,6 @@
-// The brands' own bottle pictures (Glen, December 9): the official bottle photos from the Drinkpicks
-// website, cut out of their studio background (tools/brand-bottles/make.sh). These are the only
+// The brands' own bottle pictures (Glen, December 9 and 11): the official bottle photos from the
+// Drinkpicks website and from each brand's own website, cut out of their studio background
+// (tools/brand-bottles/make.sh). Real photos of the real bottle only. These are the only
 // pictures the 3D bar builds bottles from. A bottle with no brand picture here gets a name plate on
 // the shelf, never a drawn bottle and never someone's own photo. See MISSING-BOTTLE-PHOTOS.md.
 //
@@ -18,7 +19,11 @@ export type BrandBottle = {
   d: number;
 };
 
-type Entry = Omit<BrandBottle, 'slug'> & { names: string[] };
+type Entry = Omit<BrandBottle, 'slug'> & {
+  names: string[];
+  /** A word the name must also carry, where dropping kind words would let another product match. */
+  must?: RegExp;
+};
 
 const ENTRIES: Record<string, Entry> = {
   absolut: { image: require('../../assets/bottles/absolut.webp'), h: 0.27, n: 2, d: 1, names: ['absolut', 'absolut original', 'absolut blue'] },
@@ -52,7 +57,43 @@ const ENTRIES: Record<string, Entry> = {
   penfolds: { image: require('../../assets/bottles/penfolds.webp'), h: 0.31, n: 2, d: 1, names: ['penfolds bin 389', 'penfolds bin 389 shiraz'] },
   tanqueray: { image: require('../../assets/bottles/tanqueray.webp'), h: 0.28, n: 2.6, d: 1, names: ['tanqueray'] },
   veuve: { image: require('../../assets/bottles/veuve.webp'), h: 0.3, n: 2, d: 1, names: ['veuve clicquot', 'veuve clicquot yellow'] },
-  woodford: { image: require('../../assets/bottles/woodford.webp'), h: 0.27, n: 3, d: 0.62, names: ['woodford reserve'] },
+  woodford: { image: require('../../assets/bottles/woodford.webp'), h: 0.27, n: 3, d: 0.62, names: ['woodford reserve'] },  // Added December 11: each brand's own bottle photo from the brand's own website. The address of every
+  // photo is in design-kit/images/brand-bottles/SOURCES.md. Cans are real cans: the height is the can's.
+  '1800-silver': { image: require('../../assets/bottles/1800-silver.webp'), h: 0.27, n: 4, d: 1, names: ['1800 silver', '1800 blanco', '1800 silver blanco'] },
+  angelsenvy: { image: require('../../assets/bottles/angelsenvy.webp'), h: 0.32, n: 2, d: 0.9, names: ['angels envy'] },
+  angryorchard: { image: require('../../assets/bottles/angryorchard.webp'), h: 0.122, n: 2, d: 1, names: ['angry orchard crisp apple', 'angry orchard'] },
+  balcones: { image: require('../../assets/bottles/balcones.webp'), h: 0.28, n: 2, d: 1, names: ['balcones texas single malt', 'balcones texas single malt classic edition', 'balcones single malt'], must: /single malt/ },
+  buffalotrace: { image: require('../../assets/bottles/buffalotrace.webp'), h: 0.27, n: 2, d: 1, names: ['buffalo trace'] },
+  'bulleit-rye': { image: require('../../assets/bottles/bulleit-rye.webp'), h: 0.27, n: 2.4, d: 0.7, names: ['bulleit rye', 'bulleit 95 rye'] },
+  buschlight: { image: require('../../assets/bottles/buschlight.webp'), h: 0.122, n: 2, d: 1, names: ['busch light'] },
+  ciroc: { image: require('../../assets/bottles/ciroc.webp'), h: 0.33, n: 2, d: 1, names: ['ciroc', 'ciroc snap frost'] },
+  'corona-extra': { image: require('../../assets/bottles/corona-extra.webp'), h: 0.24, n: 2, d: 1, names: ['corona extra', 'corona'] },
+  'corona-premier': { image: require('../../assets/bottles/corona-premier.webp'), h: 0.24, n: 2, d: 1, names: ['corona premier'] },
+  crownroyal: { image: require('../../assets/bottles/crownroyal.webp'), h: 0.24, n: 2, d: 0.9, names: ['crown royal', 'crown royal deluxe', 'crown royal fine de luxe', 'crown royal canadian'] },
+  disaronno: { image: require('../../assets/bottles/disaronno.webp'), h: 0.23, n: 4, d: 0.8, names: ['disaronno', 'disaronno originale', 'disaronno amaretto'] },
+  'dolin-dry': { image: require('../../assets/bottles/dolin-dry.webp'), h: 0.3, n: 2, d: 1, names: ['dolin dry vermouth', 'dolin dry', 'dolin dry vermouth de chambery'], must: /\bdry\b/ },
+  'donjulio-1942': { image: require('../../assets/bottles/donjulio-1942.webp'), h: 0.35, n: 2, d: 1, names: ['don julio 1942', 'don julio 1942 anejo'] },
+  'dusse-vsop': { image: require('../../assets/bottles/dusse-vsop.webp'), h: 0.28, n: 2, d: 1, names: ['dusse vsop'] },
+  'espolon-blanco': { image: require('../../assets/bottles/espolon-blanco.webp'), h: 0.27, n: 2, d: 1, names: ['espolon blanco'] },
+  garrison: { image: require('../../assets/bottles/garrison.webp'), h: 0.27, n: 2, d: 1, names: ['garrison brothers small batch', 'garrison brothers texas small batch'] },
+  grandmarnier: { image: require('../../assets/bottles/grandmarnier.webp'), h: 0.24, n: 2, d: 1, names: ['grand marnier', 'grand marnier cordon rouge'] },
+  'hennessy-vsop': { image: require('../../assets/bottles/hennessy-vsop.webp'), h: 0.27, n: 2, d: 0.75, names: ['hennessy vsop', 'hennessy v s o p', 'hennessy vsop privilege', 'hennessy v s o p privilege'] },
+  'hennessy-xo': { image: require('../../assets/bottles/hennessy-xo.webp'), h: 0.24, n: 2, d: 0.6, names: ['hennessy xo', 'hennessy x o'] },
+  'herradura-reposado': { image: require('../../assets/bottles/herradura-reposado.webp'), h: 0.26, n: 4, d: 0.9, names: ['herradura reposado'] },
+  ketelone: { image: require('../../assets/bottles/ketelone.webp'), h: 0.31, n: 2, d: 1, names: ['ketel one'] },
+  lagunitas: { image: require('../../assets/bottles/lagunitas.webp'), h: 0.122, n: 2, d: 1, names: ['lagunitas ipa'] },
+  lonestar: { image: require('../../assets/bottles/lonestar.webp'), h: 0.122, n: 2, d: 1, names: ['lone star', 'lone star beer'] },
+  'martini-rosso': { image: require('../../assets/bottles/martini-rosso.webp'), h: 0.3, n: 2, d: 1, names: ['martini rossi sweet vermouth', 'martini rossi rosso', 'martini rossi rosso vermouth', 'martini rosso', 'martini rosso vermouth'] },
+  meiomi: { image: require('../../assets/bottles/meiomi.webp'), h: 0.3, n: 2, d: 1, names: ['meiomi pinot noir'] },
+  'modelo-especial': { image: require('../../assets/bottles/modelo-especial.webp'), h: 0.2, n: 2, d: 1, names: ['modelo especial'] },
+  mountgay: { image: require('../../assets/bottles/mountgay.webp'), h: 0.29, n: 2, d: 1, names: ['mount gay eclipse'] },
+  naturallight: { image: require('../../assets/bottles/naturallight.webp'), h: 0.122, n: 2, d: 1, names: ['natural light'] },
+  'remy-vsop': { image: require('../../assets/bottles/remy-vsop.webp'), h: 0.29, n: 2, d: 1, names: ['remy martin vsop', 'remy martin v s o p'] },
+  samadams: { image: require('../../assets/bottles/samadams.webp'), h: 0.122, n: 2, d: 1, names: ['samuel adams boston lager', 'sam adams boston lager'] },
+  shiner: { image: require('../../assets/bottles/shiner.webp'), h: 0.23, n: 2, d: 1, names: ['shiner bock'] },
+  truly: { image: require('../../assets/bottles/truly.webp'), h: 0.156, n: 2, d: 1, names: ['truly hard seltzer', 'truly wild berry', 'truly hard seltzer wild berry'] },
+  tullamore: { image: require('../../assets/bottles/tullamore.webp'), h: 0.3, n: 2, d: 1, names: ['tullamore dew', 'tullamore d e w', 'tullamore dew original'] },
+  voodooranger: { image: require('../../assets/bottles/voodooranger.webp'), h: 0.122, n: 2, d: 1, names: ['voodoo ranger ipa', 'new belgium voodoo ranger ipa'] },
 };
 
 // Words that say the kind, size or style, not which bottle it is.
@@ -85,7 +126,8 @@ export function brandBottleFor(name: string | null | undefined): BrandBottle | n
   if (!name) return null;
   const slug = BY_NAME.get(canonical(name));
   if (!slug) return null;
-  const { names: _names, ...e } = ENTRIES[slug];
+  const { names: _names, must, ...e } = ENTRIES[slug];
+  if (must && !must.test(name.toLowerCase())) return null;
   return { slug, ...e };
 }
 

@@ -14,18 +14,83 @@ describe('brand bottles', () => {
   });
 
   it('never shows another bottle of the same brand', () => {
-    for (const n of ['Hennessy XO', 'Hennessy VSOP', 'Johnnie Walker Red', 'Absolut Citron', 'Patrón Reposado', 'Grey Goose La Poire', 'Tanqueray No. Ten', 'Jameson Black Barrel', 'Moët Rosé Impérial', 'Don Julio Blanco', 'Don Julio 1942', 'Heineken 0.0', 'Heineken Silver'])
+    for (const n of [
+      'Johnnie Walker Red', 'Absolut Citron', 'Patrón Reposado', 'Grey Goose La Poire', 'Tanqueray No. Ten', 'Jameson Black Barrel',
+      'Moët Rosé Impérial', 'Don Julio Blanco', 'Heineken 0.0', 'Heineken Silver', 'Hennessy Paradis', 'Rémy Martin XO', 'Rémy Martin 1738',
+      'Bulleit Bourbon', 'Crown Royal Regal Apple', 'Cîroc Peach', 'Ketel One Botanical', 'Espolòn Reposado', 'Herradura Silver', '1800 Reposado',
+      'Mount Gay XO', 'Corona Light', 'Modelo Negra', 'Truly Lemonade', 'Lagunitas Little Sumpin', 'Samuel Adams Summer Ale', 'Shiner Light Blonde',
+      'Garrison Brothers Cowboy Bourbon', 'Meiomi Chardonnay', 'Busch', 'Natural Ice',
+    ])
       expect(brandBottleFor(n)).toBeNull();
   });
 
-  it('covers the catalog bottles the website has a photo of, each with a real size', () => {
+  it('keeps a bottle to its own product where the kind words would let another one match', () => {
+    expect(brandBottleFor('Balcones Texas Single Malt Whisky')?.slug).toBe('balcones');
+    for (const n of ['Balcones Texas Bourbon', 'Balcones Texas Pot Still Bourbon', 'Balcones Baby Blue', 'Balcones']) expect(brandBottleFor(n)).toBeNull();
+    expect(brandBottleFor('Dolin Dry Vermouth de Chambéry 750ml')?.slug).toBe('dolin-dry');
+    for (const n of ['Dolin Rouge Vermouth', 'Dolin Blanc', 'Dolin Vermouth', 'Dolin']) expect(brandBottleFor(n)).toBeNull();
+  });
+
+  // The catalog bottles that got the brand's own photo on December 11, by catalog name.
+  const FROM_BRAND_SITES: [string, string][] = [
+    ['1800 Silver', '1800-silver'],
+    ["Angel's Envy", 'angelsenvy'],
+    ['Angry Orchard Crisp Apple', 'angryorchard'],
+    ['Balcones Texas Single Malt', 'balcones'],
+    ['Buffalo Trace', 'buffalotrace'],
+    ['Bulleit Rye', 'bulleit-rye'],
+    ['Busch Light', 'buschlight'],
+    ['Cîroc', 'ciroc'],
+    ['Corona Extra', 'corona-extra'],
+    ['Corona Premier', 'corona-premier'],
+    ['Crown Royal', 'crownroyal'],
+    ['Disaronno', 'disaronno'],
+    ['Dolin Dry Vermouth', 'dolin-dry'],
+    ['Don Julio 1942', 'donjulio-1942'],
+    ["D'USSÉ VSOP", 'dusse-vsop'],
+    ['Espolòn Blanco', 'espolon-blanco'],
+    ['Garrison Brothers Small Batch', 'garrison'],
+    ['Grand Marnier', 'grandmarnier'],
+    ['Hennessy VSOP', 'hennessy-vsop'],
+    ['Hennessy XO', 'hennessy-xo'],
+    ['Herradura Reposado', 'herradura-reposado'],
+    ['Ketel One', 'ketelone'],
+    ['Lagunitas IPA', 'lagunitas'],
+    ['Lone Star', 'lonestar'],
+    ['Martini & Rossi Sweet Vermouth', 'martini-rosso'],
+    ['Meiomi Pinot Noir', 'meiomi'],
+    ['Modelo Especial', 'modelo-especial'],
+    ['Mount Gay Eclipse', 'mountgay'],
+    ['Natural Light', 'naturallight'],
+    ['Rémy Martin VSOP', 'remy-vsop'],
+    ['Samuel Adams Boston Lager', 'samadams'],
+    ['Shiner Bock', 'shiner'],
+    ['Truly Hard Seltzer', 'truly'],
+    ['Tullamore D.E.W.', 'tullamore'],
+    ['Voodoo Ranger IPA', 'voodooranger'],
+  ];
+  it('shows the brand photo for each catalog bottle that has one, and only its own', () => {
+    const names = new Set(CATALOG.map((c) => c.name));
+    for (const [name, slug] of FROM_BRAND_SITES) {
+      expect(names.has(name)).toBe(true);
+      expect(brandBottleFor(name)?.slug).toBe(slug);
+    }
+    expect(brandBottleFor('Hennessy V.S.O.P Privilège Cognac')?.slug).toBe('hennessy-vsop');
+    expect(brandBottleFor('Hennessy X.O')?.slug).toBe('hennessy-xo');
+    expect(brandBottleFor('Hennessy VS')?.slug).toBe('hennessy');
+    expect(brandBottleFor('Don Julio 1942 Añejo Tequila')?.slug).toBe('donjulio-1942');
+    expect(brandBottleFor('Don Julio Reposado')?.slug).toBe('donjulio-reposado');
+  });
+
+  it('covers the catalog bottles that have a brand photo, each with a real size', () => {
     const covered = CATALOG.filter((c) => brandBottleFor(c.name));
-    expect(covered.length).toBeGreaterThanOrEqual(25);
-    expect(BRAND_BOTTLE_SLUGS).toHaveLength(32);
+    expect(covered).toHaveLength(25 + FROM_BRAND_SITES.length);
+    expect(BRAND_BOTTLE_SLUGS).toHaveLength(32 + FROM_BRAND_SITES.length);
     for (const slug of BRAND_BOTTLE_SLUGS) {
       const b = brandBottleFor(BRAND_BOTTLE_NAMES[slug][0]);
       expect(b?.slug).toBe(slug);
-      expect(b!.h).toBeGreaterThan(0.15);
+      // The shortest real container is a 12 oz can, about 0.12 m.
+      expect(b!.h).toBeGreaterThan(0.1);
     }
     expect(canonical('Bacardí Superior White Rum')).toBe('bacardi superior white');
   });
