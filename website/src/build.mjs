@@ -17,7 +17,7 @@ const byKey = Object.fromEntries(photos.map((p) => [p.key, p]));
 const IMGV = 3;
 // App Store link. Leave empty until Apple approves Drinkpicks, then paste the
 // app's App Store address here and redeploy: every badge and "Get the app" turns into a real download link.
-const APP_STORE_URL = '';
+const APP_STORE_URL = 'https://apps.apple.com/app/id6843288485';
 const esc = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const stores = () => {
   const apple = APP_STORE_URL
