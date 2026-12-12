@@ -102,6 +102,9 @@ Deno.serve(async (req) => {
   const geo = inv.status === 'active' ? await ensureGeo(inv) : null;
   const forecast = geo ? await forecastFor(geo.lat, geo.lon, inv.starts_at) : null;
 
+  // The store the host picked, for guests who are in: where to buy the bottles they claimed, and its prices.
+  const store = inside && inv.registry_on && inv.status === 'active' ? ((await db.rpc('invite_picked_store', { p_invite: inv.id })).data ?? null) : null;
+
   let myAvatar: string | null = null;
   if (me?.avatar_path) myAvatar = (await db.storage.from(BUCKET).createSignedUrl(me.avatar_path, SIGNED_SECONDS)).data?.signedUrl ?? null;
 
@@ -138,6 +141,7 @@ Deno.serve(async (req) => {
     counts: { going: count('going'), maybe: count('maybe'), cant: count('cant') },
     guests,
     registry,
+    store,
     activities,
     polls: pollsOut,
     links: links.data ?? [],
