@@ -128,6 +128,13 @@ create table public.stores (
   trial_ends_at timestamptz,
   -- Later: 'cityhive', 'bottlecapps'. The portal is the first channel.
   channel text not null default 'portal' check (channel in ('portal', 'cityhive', 'bottlecapps', 'other')),
+  -- Which register the store rings sales on, asked at sign-up. It decides how a won order can reach the
+  -- register later (Clover takes unpaid orders; the rest scan the barcode pick list).
+  checkout_system text not null default 'unknown' check (checkout_system in ('unknown', 'clover', 'square', 'korona',
+    'lightspeed', 'bottle_pos', 'mpower', 'liquor_pos', 'nrs', 'pos_nation', 'other', 'none')),
+  checkout_other text not null default '' check (char_length(checkout_other) <= 60),
+  -- Whether the store already takes app orders through City Hive or Bottlecapps.
+  order_hub text not null default 'unknown' check (order_hub in ('unknown', 'none', 'cityhive', 'bottlecapps', 'both')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -206,10 +213,22 @@ create table public.party_bid_items (
   available boolean not null default true,
   -- A bottle the store suggests instead, such as "Espolon Blanco 750 ml".
   swap_name text check (char_length(swap_name) <= 80),
+  -- The bottle's barcode (UPC or EAN) at this store, so staff can scan the pick list into any register.
+  barcode text check (barcode ~ '^[0-9]{6,14}$'),
   primary key (bid_id, item_id),
   check (not available or unit_price_cents is not null)
 );
 create index party_bid_items_item_idx on public.party_bid_items (item_id);
+
+-- What a store last charged for a drink, and its barcode, so the next bid fills in by itself.
+create table public.store_products (
+  store_id uuid not null references public.stores (id) on delete cascade,
+  name_key text not null check (char_length(name_key) between 1 and 120),
+  unit_price_cents integer check (unit_price_cents between 1 and 500000),
+  barcode text check (barcode ~ '^[0-9]{6,14}$'),
+  updated_at timestamptz not null default now(),
+  primary key (store_id, name_key)
+);
 
 -- ---------------------------------------------------------------- the picked order
 create table public.store_orders (
@@ -293,8 +312,10 @@ alter table public.store_orders enable row level security;
 alter table public.store_alerts enable row level security;
 alter table public.store_ratings enable row level security;
 alter table public.store_fees enable row level security;
+alter table public.store_products enable row level security;
 
 create policy "Members read their store" on public.stores for select to authenticated using (private.is_store_member(id));
+create policy "Members read their prices" on public.store_products for select to authenticated using (private.is_store_member(store_id));
 create policy "Members read their memberships" on public.store_members for select to authenticated using (user_id = (select auth.uid()));
 create policy "Store or host reads quotes" on public.party_bids for select to authenticated
   using (private.is_store_member(store_id) or private.is_invite_host(invite_id));
@@ -311,9 +332,9 @@ create policy "Members read fees" on public.store_fees for select to authenticat
 
 revoke all on public.store_member_invites from anon, authenticated;
 revoke all on public.stores, public.store_members, public.party_bids, public.party_bid_items, public.store_orders,
-  public.store_alerts, public.store_ratings, public.store_fees from anon, authenticated;
+  public.store_alerts, public.store_ratings, public.store_fees, public.store_products from anon, authenticated;
 grant select on public.stores, public.store_members, public.party_bids, public.party_bid_items, public.store_orders,
-  public.store_alerts, public.store_ratings, public.store_fees to authenticated;
+  public.store_alerts, public.store_ratings, public.store_fees, public.store_products to authenticated;
 grant update (read_at) on public.store_alerts to authenticated;
 
 -- Hosts can't set the quote columns on an invite themselves. The functions below do.
@@ -376,6 +397,12 @@ returns text language sql immutable set search_path = '' as $$
   select trim(to_char(ts at time zone 'America/Chicago', 'Dy Mon FMDD, FMHH12:MI AM'));
 $$;
 
+-- The key a store's price memory uses for a drink name: trimmed, lower case, single spaces.
+create or replace function private.product_key(p_name text)
+returns text language sql immutable set search_path = '' as $$
+  select left(regexp_replace(lower(trim(coalesce(p_name, ''))), '\s+', ' ', 'g'), 120);
+$$;
+
 create or replace function private.store_rating(p_store uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('avg', round(avg(stars)::numeric, 1), 'count', count(*))
@@ -409,12 +436,17 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       'miles', round(private.miles_between(s.lat, s.lon, i.lat, i.lon)::numeric, 1),
       'guests', private.guest_band(i.id),
       'items', (select coalesce(jsonb_agg(jsonb_build_object('item_id', b.item_id, 'name', b.name, 'category', b.category,
-                  'image_url', b.image_url, 'qty', b.qty) order by b.pos), '[]'::jsonb) from private.party_buy_list(i.id) b),
+                  'image_url', b.image_url, 'qty', b.qty,
+                  -- What this store charged for the same drink last time, and its barcode.
+                  'last_price_cents', sp.unit_price_cents, 'barcode', sp.barcode) order by b.pos), '[]'::jsonb)
+                from private.party_buy_list(i.id) b
+                left join public.store_products sp on sp.store_id = s.id and sp.name_key = private.product_key(b.name)),
       'other_quotes', (select count(*) from public.party_bids x where x.invite_id = i.id and x.store_id <> s.id and x.status = 'active'),
       'my_quote', (select jsonb_build_object('bid_id', q.id, 'status', q.status, 'subtotal_cents', q.subtotal_cents,
                      'ready_at', q.ready_at, 'note', q.note, 'revision', q.revision, 'updated_at', q.updated_at,
                      'lines', (select coalesce(jsonb_agg(jsonb_build_object('item_id', l.item_id, 'qty', l.qty,
-                        'unit_price_cents', l.unit_price_cents, 'available', l.available, 'swap_name', l.swap_name)), '[]'::jsonb)
+                        'unit_price_cents', l.unit_price_cents, 'available', l.available, 'swap_name', l.swap_name,
+                        'barcode', l.barcode)), '[]'::jsonb)
                         from public.party_bid_items l where l.bid_id = q.id))
                    from public.party_bids q where q.invite_id = i.id and q.store_id = s.id)
     ) as p
@@ -427,7 +459,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   ) t;
 $$;
 
--- Send or change a quote. p_lines: [{ "item_id": uuid, "unit_price_cents": int|null, "available": bool, "swap_name": text|null }]
+-- Send or change a quote.
+-- p_lines: [{ "item_id": uuid, "unit_price_cents": int|null, "available": bool, "swap_name": text|null, "barcode": text|null }]
 create or replace function public.store_quote(p_store uuid, p_invite uuid, p_lines jsonb, p_ready_at timestamptz, p_note text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -440,6 +473,7 @@ declare
   v_price integer;
   v_avail boolean;
   v_swap text;
+  v_code text;
   covered integer := 0;
   total integer := 0;
   subtotal bigint := 0;
@@ -484,11 +518,22 @@ begin
       raise exception 'Every drink you can fill needs a price between $0.01 and $5,000.' using errcode = 'P0001';
     end if;
     if not v_avail then v_price := null; end if;
-    insert into public.party_bid_items (bid_id, item_id, qty, unit_price_cents, available, swap_name)
-    values (v_bid, it.item_id, it.qty, v_price, v_avail, v_swap);
+    v_code := nullif(regexp_replace(coalesce(line->>'barcode', ''), '[^0-9]', '', 'g'), '');
+    if v_code is not null and v_code !~ '^[0-9]{6,14}$' then
+      raise exception 'A barcode should be 6 to 14 digits.' using errcode = 'P0001';
+    end if;
+    insert into public.party_bid_items (bid_id, item_id, qty, unit_price_cents, available, swap_name, barcode)
+    values (v_bid, it.item_id, it.qty, v_price, v_avail, v_swap, v_code);
     if v_avail then
       covered := covered + 1;
       subtotal := subtotal + v_price::bigint * it.qty;
+      -- Remember the price and barcode for next time. A swap is a different bottle, so it isn't remembered.
+      if v_swap is null then
+        insert into public.store_products (store_id, name_key, unit_price_cents, barcode)
+        values (p_store, private.product_key(it.name), v_price, v_code)
+        on conflict (store_id, name_key) do update set unit_price_cents = excluded.unit_price_cents,
+          barcode = coalesce(excluded.barcode, public.store_products.barcode), updated_at = now();
+      end if;
     end if;
   end loop;
 
@@ -508,6 +553,46 @@ returns boolean language sql security definer set search_path = '' as $$
   ) select exists (select 1 from u);
 $$;
 
+-- Quotes this store sent, newest first: waiting, won or lost. A lost quote shows the winning total, nothing else.
+create or replace function public.store_quote_history(p_store uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(q order by (q->>'updated_at') desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'bid_id', b.id, 'invite_id', b.invite_id, 'status', b.status, 'subtotal_cents', b.subtotal_cents,
+      'items_covered', b.items_covered, 'items_total', b.items_total,
+      'ready_at', b.ready_at, 'ready_label', private.local_label(b.ready_at),
+      'party_label', private.local_label(i.starts_at), 'guests', private.guest_band(i.id),
+      'quotes_close_at', i.quotes_close_at, 'updated_at', b.updated_at,
+      'winning_cents', case when b.status = 'lost' then (select w.subtotal_cents from public.party_bids w where w.id = i.picked_bid_id) end,
+      'order_id', (select so.id from public.store_orders so where so.bid_id = b.id)
+    ) as q
+    from public.party_bids b join public.invites i on i.id = b.invite_id
+    where b.store_id = p_store and b.updated_at > now() - interval '60 days'
+    order by b.updated_at desc limit 200
+  ) t;
+$$;
+
+-- Party orders, sales and win rate for this week and this month (Central time).
+create or replace function public.store_earnings(p_store uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  with bounds as (
+    select (date_trunc('week', now() at time zone 'America/Chicago')) at time zone 'America/Chicago' as wk,
+           (date_trunc('month', now() at time zone 'America/Chicago')) at time zone 'America/Chicago' as mo
+  ), per as (
+    select 'week' as k, wk as since from bounds union all select 'month', mo from bounds
+  )
+  select jsonb_object_agg(per.k, jsonb_build_object(
+    'since', per.since,
+    'orders', (select count(*) from public.store_orders so where so.store_id = p_store and so.status = 'completed' and so.completed_at >= per.since),
+    'sales_cents', (select coalesce(sum(b.subtotal_cents), 0) from public.store_orders so join public.party_bids b on b.id = so.bid_id
+                    where so.store_id = p_store and so.status = 'completed' and so.completed_at >= per.since),
+    'quotes', (select count(*) from public.party_bids b where b.store_id = p_store and b.created_at >= per.since and b.status in ('won', 'lost')),
+    'won', (select count(*) from public.party_bids b where b.store_id = p_store and b.created_at >= per.since and b.status = 'won'),
+    'open', (select count(*) from public.store_orders so where so.store_id = p_store and so.status in ('new', 'accepted', 'ready'))
+  ))
+  from per;
+$$;
+
 -- The store's orders: picked quotes, with what each guest is coming to buy (first names only).
 create or replace function public.store_order_list(p_store uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -520,7 +605,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       'subtotal_cents', b.subtotal_cents, 'status_note', so.status_note, 'created_at', so.created_at,
       'lines', (select coalesce(jsonb_agg(jsonb_build_object(
                   'item_id', l.item_id, 'name', r.name, 'qty', l.qty, 'unit_price_cents', l.unit_price_cents,
-                  'available', l.available, 'swap_name', l.swap_name,
+                  'available', l.available, 'swap_name', l.swap_name, 'barcode', l.barcode,
                   'claimed_by', (select coalesce(jsonb_agg(split_part(c.name, ' ', 1) order by c.created_at), '[]'::jsonb)
                                  from public.registry_claims c where c.item_id = l.item_id)
                 ) order by r.position), '[]'::jsonb)
@@ -670,13 +755,15 @@ begin
     raise exception 'Too many stores on one account.' using errcode = 'P0001';
   end if;
   insert into public.stores (name, tabc_license_id, tabc_license_type, tabc_trade_name, tabc_owner, tabc_status, tabc_expires,
-    tabc_record, address, city, zip, lat, lon, phone, email, website, serve_radius_mi, pickup_note)
+    tabc_record, address, city, zip, lat, lon, phone, email, website, serve_radius_mi, pickup_note,
+    checkout_system, checkout_other, order_hub)
   values (left(p->>'name', 80), p->>'tabc_license_id', p->>'tabc_license_type', coalesce(p->>'tabc_trade_name', ''),
     coalesce(p->>'tabc_owner', ''), coalesce(p->>'tabc_status', ''), nullif(p->>'tabc_expires', '')::date,
     coalesce(p->'tabc_record', '{}'::jsonb), p->>'address', p->>'city', p->>'zip',
     nullif(p->>'lat', '')::double precision, nullif(p->>'lon', '')::double precision,
     p->>'phone', lower(p->>'email'), nullif(p->>'website', ''), coalesce((p->>'serve_radius_mi')::smallint, 10),
-    coalesce(p->>'pickup_note', ''))
+    coalesce(p->>'pickup_note', ''), coalesce(nullif(p->>'checkout_system', ''), 'unknown'),
+    left(coalesce(trim(p->>'checkout_other'), ''), 60), coalesce(nullif(p->>'order_hub', ''), 'unknown'))
   returning id into sid;
   insert into public.store_members (store_id, user_id, role) values (sid, p_user, 'owner');
   return sid;
@@ -695,7 +782,10 @@ begin
     serve_radius_mi = coalesce((p->>'serve_radius_mi')::smallint, serve_radius_mi),
     pickup_note = case when p ? 'pickup_note' then left(coalesce(trim(p->>'pickup_note'), ''), 200) else pickup_note end,
     alert_email = coalesce((p->>'alert_email')::boolean, alert_email),
-    accepting = coalesce((p->>'accepting')::boolean, accepting)
+    accepting = coalesce((p->>'accepting')::boolean, accepting),
+    checkout_system = coalesce(nullif(p->>'checkout_system', ''), checkout_system),
+    checkout_other = case when p ? 'checkout_other' then left(coalesce(trim(p->>'checkout_other'), ''), 60) else checkout_other end,
+    order_hub = coalesce(nullif(p->>'order_hub', ''), order_hub)
   where id = p_store;
 end;
 $$;
@@ -714,6 +804,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'tabc_checked_at', s.tabc_checked_at, 'address', s.address, 'city', s.city, 'zip', s.zip, 'phone', s.phone, 'email', s.email,
     'website', s.website, 'serve_radius_mi', s.serve_radius_mi, 'fee_tier', s.fee_tier, 'review_note', s.review_note,
     'created_at', s.created_at, 'approved_at', s.approved_at,
+    'checkout_system', s.checkout_system, 'checkout_other', s.checkout_other, 'order_hub', s.order_hub,
     'signed_up_by', (select u.email from public.store_members m join auth.users u on u.id = m.user_id
                      where m.store_id = s.id and m.role = 'owner' order by m.created_at limit 1)
   ) order by (s.status = 'pending') desc, s.created_at desc), '[]'::jsonb)
@@ -989,11 +1080,12 @@ begin
   for f in
     select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where (n.nspname = 'private' and p.proname in ('store_alert', 'party_buy_list', 'guest_band', 'store_rating',
-             'party_open_for', 'reopen_after_order', 'local_label', 'invite_quotes_guard', 'invite_store_watch', 'store_order_fee'))
+             'party_open_for', 'reopen_after_order', 'local_label', 'invite_quotes_guard', 'invite_store_watch', 'store_order_fee', 'product_key'))
        or (n.nspname = 'public' and p.proname in ('store_parties', 'store_quote', 'store_withdraw', 'store_order_list',
              'store_set_order', 'accrue_monthly_fees', 'store_billing', 'store_create', 'store_update', 'is_app_admin',
              'admin_store_list', 'admin_review_store', 'host_open_quotes', 'host_close_quotes', 'host_pick',
-             'host_cancel_order', 'invite_picked_store', 'store_fee_config_get', 'store_fee_config_set'))
+             'host_cancel_order', 'invite_picked_store', 'store_fee_config_get', 'store_fee_config_set',
+             'store_quote_history', 'store_earnings'))
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);

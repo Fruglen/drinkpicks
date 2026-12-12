@@ -1,10 +1,11 @@
 // store-signup: a liquor store signs up for Drinkpicks. Signed in (the store's own login), POST:
 //   { action: 'check', tabc_license_id }                       -> what TABC's records say, before signing up
-//   { action: 'create', tabc_license_id, name?, phone, email?, website?, serve_radius_mi?, pickup_note? }
+//   { action: 'create', tabc_license_id, name?, phone, email?, website?, serve_radius_mi?, pickup_note?,
+//     checkout_system, checkout_other?, order_hub? }
 // The permit must be an active Texas off-premise permit in TABC's public records. The address comes from
 // that record, never from the form. The store then waits for a Drinkpicks person to approve it.
 import { db, json, preflight, underLimit } from '../_shared/invite.ts';
-import { caller, checkPermit, clean, dbError, emailOn, geocodeStore, OFF_PREMISE, sendEmail } from '../_shared/store.ts';
+import { caller, checkPermit, CHECKOUT_SYSTEMS, clean, dbError, emailOn, geocodeStore, OFF_PREMISE, ORDER_HUBS, sendEmail } from '../_shared/store.ts';
 
 const ADMIN_EMAIL = Deno.env.get('STORE_ADMIN_EMAIL') ?? '';
 const PERMIT_RE = /^[0-9]{5,12}$/;
@@ -58,6 +59,9 @@ Deno.serve(async (req) => {
   if (website && !/^https:\/\/[^\s/$.?#].[^\s]*$/i.test(website)) return json({ error: 'Website must start with https://' }, 400);
   const radius = Number(b.serve_radius_mi ?? 10);
   if (!Number.isInteger(radius) || radius < 1 || radius > 30) return json({ error: 'Pick a distance from 1 to 30 miles.' }, 400);
+  const checkout = typeof b.checkout_system === 'string' ? b.checkout_system : '';
+  if (!CHECKOUT_SYSTEMS.has(checkout) || checkout === 'unknown') return json({ error: 'Pick the checkout system you ring sales on.' }, 400);
+  const hub = typeof b.order_hub === 'string' && ORDER_HUBS.has(b.order_hub) ? b.order_hub : 'unknown';
   const name = clean(b.name, 80) || p.trade_name || p.owner;
   if (!name) return json({ error: 'Enter the store name.' }, 400);
 
@@ -83,6 +87,9 @@ Deno.serve(async (req) => {
       website,
       serve_radius_mi: radius,
       pickup_note: clean(b.pickup_note, 200),
+      checkout_system: checkout,
+      checkout_other: checkout === 'other' ? clean(b.checkout_other, 60) : '',
+      order_hub: hub,
     },
   });
   if (error) return json({ error: dbError(error) }, 400);
@@ -91,6 +98,7 @@ Deno.serve(async (req) => {
     await sendEmail(ADMIN_EMAIL, `New store to review: ${name}`, [
       `${name} signed up with TABC permit ${p.license_type} ${p.license_id}.`,
       `${p.address}, ${p.city} ${p.zip}. TABC status: ${p.status}.`,
+      `Checkout: ${checkout === 'other' ? clean(b.checkout_other, 60) || 'other' : checkout}. App orders elsewhere: ${hub}.`,
     ], { label: 'Review stores', path: '#admin' });
   }
   return json({ ok: true, store_id: storeId, located: Boolean(geo), permit: found });

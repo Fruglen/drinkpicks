@@ -7,19 +7,21 @@
 //   parties                              party lists you can quote on now
 //   quote      { invite_id, lines[], ready_at, note? }
 //   withdraw   { bid_id }
-//   quotes                               your recent quotes and how they ended
+//   quotes                               your recent quotes and how they ended (lost ones show the winning total)
+//   earnings                             party orders, sales and win rate this week and this month
 //   orders                               picked orders, with what each guest is coming to buy
 //   order      { order_id, status: accepted|ready|completed|declined, note? }
 //   alerts     { before? }               newest 50
 //   alerts_read { ids?: [] }             all when ids is left out
-//   settings   { name?, phone?, email?, website?, serve_radius_mi?, pickup_note?, alert_email?, accepting? }
+//   settings   { name?, phone?, email?, website?, serve_radius_mi?, pickup_note?, alert_email?, accepting?,
+//                checkout_system?, checkout_other?, order_hub? }
 //   billing
 //   members / member_add { email, role? } / member_remove { user_id? , email? }    owners only for changes
 // Drinkpicks admins:
 //   admin_stores / admin_review { store_id, do: approve|reject|pause|fee_tier, note?, fee_tier? }
 //   admin_fee_config { set?: {...} } / admin_accrue { month: 'YYYY-MM' }
 import { db, json, preflight, pushTo, underLimit, UUID_RE } from '../_shared/invite.ts';
-import { type Caller, caller, clean, dbError, emailStores, geocodeStore, later, money } from '../_shared/store.ts';
+import { type Caller, caller, CHECKOUT_SYSTEMS, clean, dbError, emailStores, geocodeStore, later, money, ORDER_HUBS } from '../_shared/store.ts';
 
 type Body = Record<string, unknown>;
 type Member = { store_id: string; role: 'owner' | 'staff' };
@@ -69,7 +71,7 @@ async function whoAmI(me: Caller) {
   }
   const { data: rows } = await db
     .from('store_members')
-    .select('role, stores(id,name,status,review_note,tabc_license_id,tabc_license_type,tabc_expires,address,city,zip,phone,email,website,serve_radius_mi,pickup_note,alert_email,accepting,lat,fee_tier,trial_ends_at,approved_at)')
+    .select('role, stores(id,name,status,review_note,tabc_license_id,tabc_license_type,tabc_expires,address,city,zip,phone,email,website,serve_radius_mi,pickup_note,alert_email,accepting,lat,fee_tier,trial_ends_at,approved_at,checkout_system,checkout_other,order_hub)')
     .eq('user_id', me.id);
   const { data: isAdmin } = await db.rpc('is_app_admin', { p_user: me.id });
   const stores = (rows ?? [])
@@ -117,6 +119,7 @@ async function storeAction(action: string, b: Body, m: Member, me: Caller): Prom
           available: l.available !== false,
           unit_price_cents: Number.isInteger(l.unit_price_cents) ? l.unit_price_cents : null,
           swap_name: clean(l.swap_name, 80) || null,
+          barcode: typeof l.barcode === 'string' && /^[0-9]{6,14}$/.test(l.barcode.trim()) ? l.barcode.trim() : null,
         }));
       const readyAt = typeof b.ready_at === 'string' && !Number.isNaN(Date.parse(b.ready_at)) ? new Date(b.ready_at).toISOString() : null;
       if (!readyAt) return json({ error: 'Pick a ready time.' }, 400);
@@ -143,13 +146,15 @@ async function storeAction(action: string, b: Body, m: Member, me: Caller): Prom
     }
 
     case 'quotes': {
-      const { data } = await db
-        .from('party_bids')
-        .select('id,invite_id,status,subtotal_cents,items_covered,items_total,ready_at,note,revision,created_at,updated_at')
-        .eq('store_id', sid)
-        .order('updated_at', { ascending: false })
-        .limit(100);
+      const { data, error } = await db.rpc('store_quote_history', { p_store: sid });
+      if (error) return json({ error: dbError(error) }, 400);
       return json({ quotes: data ?? [] });
+    }
+
+    case 'earnings': {
+      const { data, error } = await db.rpc('store_earnings', { p_store: sid });
+      if (error) return json({ error: dbError(error) }, 400);
+      return json({ earnings: data });
     }
 
     case 'orders': {
@@ -221,6 +226,15 @@ async function storeAction(action: string, b: Body, m: Member, me: Caller): Prom
       if (typeof b.pickup_note === 'string') p.pickup_note = clean(b.pickup_note, 200);
       if (typeof b.alert_email === 'boolean') p.alert_email = b.alert_email;
       if (typeof b.accepting === 'boolean') p.accepting = b.accepting;
+      if (typeof b.checkout_system === 'string') {
+        if (!CHECKOUT_SYSTEMS.has(b.checkout_system)) return json({ error: 'Pick a checkout system.' }, 400);
+        p.checkout_system = b.checkout_system;
+      }
+      if (typeof b.checkout_other === 'string') p.checkout_other = clean(b.checkout_other, 60);
+      if (typeof b.order_hub === 'string') {
+        if (!ORDER_HUBS.has(b.order_hub)) return json({ error: 'Bad order hub.' }, 400);
+        p.order_hub = b.order_hub;
+      }
       const { error } = await db.rpc('store_update', { p_store: sid, p });
       if (error) return json({ error: dbError(error) }, 400);
       return json({ ok: true });

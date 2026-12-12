@@ -194,3 +194,7 @@ export async function geocodeStore(address: string, city: string, zip: string): 
   }
   return null;
 }
+
+// The registers a store can say it uses at sign-up, and whether it already takes app orders elsewhere.
+export const CHECKOUT_SYSTEMS = new Set(['unknown', 'clover', 'square', 'korona', 'lightspeed', 'bottle_pos', 'mpower', 'liquor_pos', 'nrs', 'pos_nation', 'other', 'none']);
+export const ORDER_HUBS = new Set(['unknown', 'none', 'cityhive', 'bottlecapps', 'both']);

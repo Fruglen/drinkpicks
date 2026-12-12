@@ -88,15 +88,18 @@ r = await call('store-signup', ownerA, { action: 'check', tabc_license_id: '9000
 check('check shows what TABC has on file', r.status === 200 && r.body.permit.city === 'PLANO' && r.body.permit.zip === '75093', r);
 
 r = await call('store-signup', ownerA, { action: 'create', tabc_license_id: '900001', name: 'Store A', phone: '(972) 555-0101', serve_radius_mi: 10 });
+check('sign-up asks which checkout system the store uses', r.status === 400 && /checkout system/.test(r.body.error), r);
+r = await call('store-signup', ownerA, { action: 'create', tabc_license_id: '900001', name: 'Store A', phone: '(972) 555-0101', serve_radius_mi: 10, checkout_system: 'clover', order_hub: 'none' });
 check('store A signs up', r.status === 200 && r.body.store_id, r);
 const storeA = r.body.store_id;
-r = await call('store-signup', ownerB, { action: 'create', tabc_license_id: '900002', phone: '972-555-0102', email: 'b-alerts@example.invalid', serve_radius_mi: 8 });
+r = await call('store-signup', ownerB, { action: 'create', tabc_license_id: '900002', phone: '972-555-0102', email: 'b-alerts@example.invalid', serve_radius_mi: 8, checkout_system: 'other', checkout_other: 'Cash register', order_hub: 'cityhive' });
 check('store B signs up with the TABC trade name', r.status === 200, r);
 const storeB = r.body.store_id;
-r = await call('store-signup', ownerFar, { action: 'create', tabc_license_id: '900005', phone: '512-555-0103', serve_radius_mi: 30 });
+r = await call('store-signup', ownerFar, { action: 'create', tabc_license_id: '900005', phone: '512-555-0103', serve_radius_mi: 30, checkout_system: 'square' });
 const storeFar = r.body.store_id;
-r = await call('store-signup', stranger, { action: 'create', tabc_license_id: '900001', phone: '972-555-0199' });
+r = await call('store-signup', stranger, { action: 'create', tabc_license_id: '900001', phone: '972-555-0199', checkout_system: 'none' });
 check('the same permit can\'t sign up twice', r.status === 409, r);
+check('the checkout system and order hub are saved', sql(`select checkout_system||'|'||checkout_other||'|'||order_hub from public.stores where id='${storeB}'`) === 'other|Cash register|cityhive');
 check('the address comes from TABC, not the form', sql(`select address||'|'||city||'|'||zip||'|'||name from public.stores where id='${storeB}'`) === '200 TEST AVE|RICHARDSON|75080|TEST STORE B');
 
 // Put the stores on the map (Plano, Richardson, Austin), as the geocoder would.
@@ -179,12 +182,22 @@ check('a zero price is refused', r.status === 400, r);
 r = await call('store-api', ownerA, { action: 'quote', invite_id: inviteId, lines: linesA, ready_at: readyGood, note: 'Ask at the register' });
 check('store A quotes the whole list', r.status === 200 && r.body.subtotal_cents === 2 * 2299 + 2 * 2699 + 4 * 1399 && r.body.items_covered === 3, r);
 const bidA = r.body.bid_id;
+r = await call('store-api', ownerA, { action: 'parties' });
+check('the next bid starts from the last price the store charged', r.body.parties?.[0]?.items.find((i) => i.item_id === vodka)?.last_price_cents === 2299, r.body.parties?.[0]?.items);
 r = await call('store-api', ownerB, {
   action: 'quote', invite_id: inviteId, ready_at: readyGood,
-  lines: [{ item_id: vodka, unit_price_cents: 2199 }, { item_id: tequila, available: false, swap_name: 'Lunazul Blanco 750 ml' }, { item_id: prosecco, unit_price_cents: 1299 }],
+  lines: [{ item_id: vodka, unit_price_cents: 2199, barcode: '082000727606' }, { item_id: tequila, available: false, swap_name: 'Lunazul Blanco 750 ml' }, { item_id: prosecco, unit_price_cents: 1299 }],
 });
 check('store B quotes two of three, with a swap', r.status === 200 && r.body.items_covered === 2 && r.body.subtotal_cents === 2 * 2199 + 4 * 1299, r);
 const bidB = r.body.bid_id;
+check('a bottle\'s barcode is kept on the quote line', sql(`select barcode from public.party_bid_items where bid_id='${bidB}' and item_id='${vodka}'`) === '082000727606');
+check('the store remembers price and barcode, but not a swap', sql(`select count(*)||'|'||max(barcode) from public.store_products where store_id='${storeB}'`) === '2|082000727606');
+r = await call('store-api', ownerB, { action: 'quote', invite_id: inviteId, ready_at: readyGood, lines: [{ item_id: vodka, unit_price_cents: 2199, barcode: '12ab' }] });
+check('a bad barcode is dropped, not saved', r.status === 200 && sql(`select coalesce(barcode, '-') from public.party_bid_items where bid_id='${bidB}' and item_id='${vodka}'`) === '-', r);
+r = await call('store-api', ownerB, {
+  action: 'quote', invite_id: inviteId, ready_at: readyGood,
+  lines: [{ item_id: vodka, unit_price_cents: 2199, barcode: '082000727606' }, { item_id: tequila, available: false, swap_name: 'Lunazul Blanco 750 ml' }, { item_id: prosecco, unit_price_cents: 1299 }],
+});
 r = await call('store-api', ownerFar, { action: 'quote', invite_id: inviteId, lines: linesA, ready_at: readyGood });
 check('an out-of-range store can\'t quote', r.status === 400, r);
 r = await call('store-api', ownerA, { action: 'quote', invite_id: inviteId, lines: linesA.map((l) => ({ ...l, unit_price_cents: l.unit_price_cents - 100 })), ready_at: readyGood });
@@ -213,6 +226,9 @@ r = await call('party-quotes', host, { action: 'pick', invite_id: inviteId, bid_
 check('host picks store A', r.status === 200 && r.body.order_id, r);
 let orderA = r.body.order_id;
 check('store B is marked not picked', sql(`select status from public.party_bids where id='${bidB}'`) === 'lost');
+r = await call('store-api', ownerB, { action: 'quotes' });
+const histB = r.body.quotes?.find((q) => q.bid_id === bidB);
+check('a lost quote shows the winning total and nothing else', histB?.status === 'lost' && histB.winning_cents === 2 * 2199 + 2 * 2599 + 4 * 1299 && !JSON.stringify(r.body).includes('Store A'), histB);
 check('store B gets a "picked another store" alert', sql(`select count(*) from public.store_alerts where store_id='${storeB}' and kind='bid_lost'`) === '1');
 r = await call('store-api', ownerA, { action: 'parties' });
 check('the picked party leaves the open list', r.body.parties.length === 0, r.body);
@@ -253,6 +269,10 @@ for (const s of ['accepted', 'ready', 'completed']) {
 }
 r = await host.client.rpc('host_rate_store', { p_order: orderB, p_stars: 5, p_note: 'Fast and friendly' });
 check('host rates the store', !r.error, r.error);
+r = await call('store-api', ownerB, { action: 'earnings' });
+check('earnings count the picked-up order and its sales', r.status === 200 && r.body.earnings.month.orders === 1 && r.body.earnings.month.sales_cents === 2 * 2199 + 4 * 1299 && r.body.earnings.month.won >= 1, r.body);
+r = await call('store-api', ownerB, { action: 'orders' });
+check('the order keeps each bottle\'s barcode for the register', r.body.orders?.find((x) => x.order_id === orderB)?.lines.find((l) => l.item_id === vodka)?.barcode === '082000727606', r.body.orders?.[0]?.lines);
 const again = await host.client.rpc('host_party_quotes', { p_invite: inviteId });
 check('the rating shows on the host\'s view', again.data?.order?.rating === 5, again.data?.order);
 

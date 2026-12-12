@@ -19,4 +19,4 @@ ANON_KEY=... SERVICE_ROLE_KEY=... node e2e.mjs
 900001 and 900002 active package stores, 900003 a bar permit, 900004 expired, 900005 in Austin.
 The geocoders aren't called: the test puts stores and the party on the map with SQL.
 
-Last run: Dec 12, 2026, 75 checks passed.
+Last run: Dec 12, 2026, 84 checks passed.
