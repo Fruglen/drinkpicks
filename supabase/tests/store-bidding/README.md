@@ -20,3 +20,22 @@ ANON_KEY=... SERVICE_ROLE_KEY=... node e2e.mjs
 The geocoders aren't called: the test puts stores and the party on the map with SQL.
 
 Last run: Dec 12, 2026, 84 checks passed.
+
+## Store portal in a browser
+
+`portal.mjs` drives the real portal (`stores/`) in headless Chrome against the same local stack:
+email-code sign-in (code read from the local mail catcher), the permit check, the checkout-system
+question, approval, a live party list, quoting with the $1 stepper and a bottle barcode, the full-screen
+win, the register scan view, moving the order to picked up, earnings, settings, team, billing, alerts,
+and phone and tablet layouts. Screenshots go to `SHOTS` (default `/tmp/portal-shots`).
+
+The sign-in email must carry the 6-digit code. Point the local `magic_link` and `confirmation`
+templates at `supabase/templates/store-sign-in.html`, then:
+
+```sh
+supabase db reset                       # permit 900001 must be free
+npm i @supabase/supabase-js@2 playwright
+CHROME=/path/to/chrome-headless-shell ANON_KEY=... SERVICE_ROLE_KEY=... node portal.mjs
+```
+
+Last run: Dec 12, 2026, 44 checks passed.

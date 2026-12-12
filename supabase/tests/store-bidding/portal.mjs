@@ -3,6 +3,7 @@
 //   - Playwright and a Chromium build: CHROME=/path/to/chrome-headless-shell
 //   - auth.rate_limit.email_sent raised above 2 in the local config (this test signs in twice by email)
 //   API_URL=... ANON_KEY=... SERVICE_ROLE_KEY=... CHROME=... node portal.mjs
+// Start from a fresh database (supabase db reset): permit 900001 must not be signed up yet.
 // It serves stores/ with a local config.js, signs a store up by email code (read from the local mail
 // catcher), approves it as a Drinkpicks admin, has a host send a party list, quotes it in the browser,
 // has the host pick the store, and walks the order to picked up. Screenshots go to SHOTS (default /tmp/portal-shots).
@@ -35,6 +36,8 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
 }
 
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; " +
+  `connect-src 'self' ${API} ${API.replace(/^http/, 'ws')}; media-src 'self' blob:`;
 // Serve the portal with a config.js that points at the local stack.
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf' };
 const server = createServer((req, res) => {
@@ -48,7 +51,8 @@ const server = createServer((req, res) => {
     res.writeHead(404);
     return res.end();
   }
-  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+  // The same Content-Security-Policy the live site sends (see stores/README.md), so a violation fails the test.
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'content-security-policy': CSP });
   res.end(readFileSync(file));
 });
 await new Promise((r) => server.listen(8091, '127.0.0.1', r));
@@ -92,13 +96,13 @@ const storeCtx = await browser.newContext({ viewport: { width: 1280, height: 860
 const sp = await storeCtx.newPage();
 watch(sp, 'store');
 await signIn(sp, storeEmail);
-await sp.getByText('Your TABC permit').waitFor();
+await sp.getByLabel('TABC permit number').waitFor();
 check('a new login lands on the permit step', true);
 await sp.screenshot({ path: `${SHOTS}/01-permit.png` });
 
 await sp.getByLabel('TABC permit number').fill('900003');
 await sp.getByRole('button', { name: 'Check my permit' }).click();
-await sp.getByText(/isn.t an off-premise|bars|restaurants|package store/i).first().waitFor({ timeout: 8000 }).catch(() => {});
+await sp.waitForFunction(() => document.querySelector('.err')?.textContent.trim().length > 0, null, { timeout: 10000 });
 check('a bar permit is refused on screen', /off-premise|package|retail/i.test(await sp.locator('.err').textContent()), await sp.locator('.err').textContent());
 
 await sp.getByLabel('TABC permit number').fill('900001');
@@ -109,11 +113,17 @@ await sp.screenshot({ path: `${SHOTS}/02-found.png` });
 await sp.getByLabel('Store name hosts see').fill('Legacy Wine & Spirits');
 await sp.getByLabel('Store phone').fill('(972) 555-0101');
 await sp.getByRole('button', { name: 'Send for review' }).click();
+check('sign-up asks for the checkout system first', (await sp.locator('.err').last().textContent()).includes('checkout system'));
+await sp.getByLabel('Checkout system').selectOption('clover');
+await sp.getByLabel('Do you already take orders through a delivery or pickup app?').selectOption('cityhive');
+await sp.screenshot({ path: `${SHOTS}/02b-details.png`, fullPage: true });
+await sp.getByRole('button', { name: 'Send for review' }).click();
 await sp.getByText('Your store is in review').waitFor();
 check('after sign-up the store waits for review', true);
 await sp.screenshot({ path: `${SHOTS}/03-review.png` });
 const storeId = sql(`select id from public.stores where tabc_license_id='900001'`);
 check('the store row exists, pending', sql(`select status from public.stores where id='${storeId}'`) === 'pending');
+check('the checkout answer is saved', sql(`select checkout_system||'|'||order_hub from public.stores where id='${storeId}'`) === 'clover|cityhive');
 // The free geocoders aren't reachable from the test machine; put the store on the map as they would.
 sql(`update public.stores set lat=33.0198, lon=-96.6989 where id='${storeId}'`);
 
@@ -132,7 +142,8 @@ await bp.getByText('Saved').first().waitFor();
 check('admin approves in the portal', sql(`select status from public.stores where id='${storeId}'`) === 'approved');
 
 // The store's open page hears about it live and moves on.
-await sp.getByText('No open lists near you right now').waitFor({ timeout: 15000 });
+// Live alert first; the once-a-minute catch-up covers a missed one.
+await sp.getByText('No open lists near you right now').waitFor({ timeout: 75000 });
 check('the store page updates live when approved', true);
 
 // ------------------------------------------------------------------ a host sends a list
@@ -147,7 +158,7 @@ base.setUTCDate(base.getUTCDate() + 5);
 base.setUTCDate(base.getUTCDate() + ((6 - base.getUTCDay() + 7) % 7));
 const partyAt = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), 19 + 6)).toISOString(); // about 7 PM Central
 const invite = sql(`insert into public.invites (owner, local_party_id, title, host_name, starts_at, place_name, address, lat, lon, geo_query, status, registry_on, time_zone)
-  values ('${hostUser.user.id}', 'portal-${stamp}', 'Birthday', 'Morgan Host', '${partyAt}', 'Home', '1 Host Way, Plano, TX 75093', 33.03, -96.70, '1 Host Way', 'active', true, 'America/Chicago') returning id`).split('\n')[0];
+  values ('${hostUser.user.id}', 'portal-${stamp}', 'Birthday', 'Morgan Host', '${partyAt}', 'Home', '1 Host Way, Plano, TX 75093', 33.03, -96.70, '1 Host Way, Plano, TX 75093', 'active', true, 'America/Chicago') returning id`).split('\n')[0];
 sql(`insert into public.registry_items (invite_id, name, category, qty_needed, qty_host_has, status, position) values
   ('${invite}', 'Tito''s Handmade Vodka 750 ml', 'vodka', 3, 1, 'listed', 0),
   ('${invite}', 'Espolon Blanco 750 ml', 'tequila', 2, 0, 'listed', 1),
@@ -168,7 +179,10 @@ check('the store sees first names nowhere on the list card', !(await sp.locator(
 await sp.locator('a.party').first().click();
 await sp.getByRole('button', { name: 'Send quote' }).waitFor();
 await sp.getByLabel(/Price per bottle for Tito/).fill('24.99');
-await sp.getByLabel(/Price per bottle for Espolon/).fill('27');
+await sp.getByLabel(/Price per bottle for Espolon/).fill('26');
+await sp.getByRole('button', { name: /Raise Espolon/ }).click();
+check('the $1 stepper raises the price', (await sp.getByLabel(/Price per bottle for Espolon/).inputValue()) === '27.00');
+await sp.getByLabel(/Barcode for Tito/).fill('082000727606');
 // Prosecco is out of stock.
 await sp.locator('.line').nth(2).getByLabel('In stock').uncheck();
 await sp.getByRole('button', { name: 'Send quote' }).click();
@@ -179,22 +193,43 @@ check('the total adds up (2 × $24.99 + 2 × $27.00)', shownTotal.trim() === '$1
 await sp.screenshot({ path: `${SHOTS}/06-quote.png`, fullPage: true });
 await sp.getByRole('button', { name: 'Send quote' }).click();
 await sp.locator('.toast').filter({ hasText: 'Quote sent' }).waitFor();
-const bid = sql(`select id||'|'||subtotal_cents||'|'||items_covered||'|'||items_total from public.party_bids where invite_id='${invite}'`).split('|');
-check('the quote is saved: $103.98, 2 of 3 drinks', bid[1] === '10398' && bid[2] === '2' && bid[3] === '3', bid.join('|'));
 await sp.getByRole('button', { name: 'Update quote' }).waitFor();
 check('the page now offers to update the quote', true);
+const bid = sql(`select id||'|'||subtotal_cents||'|'||items_covered||'|'||items_total from public.party_bids where invite_id='${invite}'`).split('|');
+check('the quote is saved: $103.98, 2 of 3 drinks', bid[1] === '10398' && bid[2] === '2' && bid[3] === '3', bid.join('|'));
+check('the bottle barcode is saved with the quote', sql(`select barcode from public.party_bid_items where bid_id='${bid[0]}' and barcode is not null`) === '082000727606');
+await sp.goto(PORTAL + '#sent');
+await sp.locator('.sent').first().waitFor();
+check('Bids sent lists the quote', (await sp.locator('.sent').first().textContent()).includes('$103.98'));
+await sp.screenshot({ path: `${SHOTS}/06b-sent.png` });
 
 // ------------------------------------------------------------------ the host picks this store
 r = await hostCall({ action: 'pick', invite_id: invite, bid_id: bid[0] });
 check('host picks the store', r.status === 200, JSON.stringify(r));
-await sp.locator('.toast').filter({ hasText: /picked|won|order/i }).first().waitFor({ timeout: 15000 });
-check('the store hears it won, live', true);
+await sp.locator('.win').waitFor({ timeout: 15000 });
+check('the store hears it won, live, full screen', (await sp.locator('.win').textContent()).includes('Order won'));
+await sp.waitForTimeout(700);
+await sp.screenshot({ path: `${SHOTS}/06c-win.png` });
 check('the Orders badge counts the new order', (await sp.locator('.nav [data-badge=orders]').textContent()) === '1');
-await sp.goto(PORTAL + '#orders');
+await sp.locator('.win').getByRole('link', { name: 'See the order' }).click();
 await sp.getByText('Morgan’s party').waitFor();
+await sp.locator('.win').waitFor({ state: 'detached' });
+check('See the order opens the order', /#order\//.test(sp.url()));
 check('the order shows the host’s first name only', !(await sp.locator('.order').textContent()).includes('Host'));
-check('the order shows who is coming to buy what', (await sp.locator('.order').textContent()).includes('Coming to buy: Dana'));
+check('the order shows who is coming to buy what', /Guests coming to buy\s*Dana\s*1 × Espolon/.test(await sp.locator('.order').textContent()), await sp.locator('.order').textContent());
 await sp.screenshot({ path: `${SHOTS}/07-order.png`, fullPage: true });
+// The register view shows one bottle at a time with a real barcode.
+await sp.getByRole('button', { name: 'Scan at register' }).click();
+await sp.locator('.reg').waitFor();
+check('the register view starts at bottle 1', (await sp.locator('.reg').textContent()).includes('Bottle 1 of'));
+check('the register view draws a scannable barcode', (await sp.locator('.reg svg rect').count()) > 20);
+await sp.waitForTimeout(500);
+await sp.screenshot({ path: `${SHOTS}/07b-register.png` });
+await sp.keyboard.press('ArrowRight');
+check('the arrow key moves to the next bottle', (await sp.locator('.reg').textContent()).includes('Bottle 2 of'));
+await sp.keyboard.press('Escape');
+await sp.locator('.reg').waitFor({ state: 'detached' });
+check('Esc closes the register view', true);
 for (const [btn, status] of [['Accept order', 'accepted'], ['Mark ready', 'ready'], ['Mark picked up', 'completed']]) {
   await sp.getByRole('button', { name: btn }).click();
   await sp.locator('.toast').last().waitFor();
@@ -204,6 +239,10 @@ for (const [btn, status] of [['Accept order', 'accepted'], ['Mark ready', 'ready
 }
 
 // ------------------------------------------------------------------ the rest of the portal
+await sp.goto(PORTAL + '#earnings');
+await sp.locator('.stat').first().waitFor();
+check('earnings count the picked-up order', (await sp.locator('main').textContent()).includes('$103.98'), await sp.locator('main').textContent());
+await sp.screenshot({ path: `${SHOTS}/07c-earnings.png` });
 await sp.goto(PORTAL + '#settings');
 await sp.getByLabel('How far you serve, in miles').fill('12');
 await sp.getByRole('button', { name: 'Save changes' }).click();
@@ -235,6 +274,22 @@ await pp.screenshot({ path: `${SHOTS}/09-phone-orders.png`, fullPage: true });
 await pp.goto(PORTAL + '#alerts');
 await pp.locator('.alert').first().waitFor();
 await pp.screenshot({ path: `${SHOTS}/10-phone-alerts.png` });
+// Tablet at the counter, both ways round.
+for (const [w, hgt, tag] of [[1024, 768, 'landscape'], [768, 1024, 'portrait']]) {
+  const tab = await browser.newContext({ viewport: { width: w, height: hgt }, deviceScaleFactor: 2, hasTouch: true, storageState: await storeCtx.storageState() });
+  const tp = await tab.newPage();
+  watch(tp, 'tablet-' + tag);
+  await tp.goto(PORTAL + '#orders');
+  await tp.getByText('Morgan’s party').waitFor();
+  await tp.waitForTimeout(400);
+  await tp.screenshot({ path: `${SHOTS}/11-tablet-${tag}-orders.png` });
+  await tp.goto(PORTAL + '#earnings');
+  await tp.locator('.stat').first().waitFor();
+  await tp.waitForTimeout(400);
+  await tp.screenshot({ path: `${SHOTS}/12-tablet-${tag}-earnings.png` });
+  await tab.close();
+}
+check('tablet layouts load without errors', true);
 
 // Signing out returns to the sign-in page.
 await sp.goto(PORTAL + '#team');

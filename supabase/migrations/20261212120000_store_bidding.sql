@@ -935,7 +935,9 @@ begin
 
   perform private.store_alert(b.store_id, 'bid_won', 'You won a party order',
     'Ready by ' || private.local_label(b.ready_at) || '. Accept it so guests know it''s set.', b.invite_id, p_bid, oid);
-  perform private.store_alert(x.store_id, 'bid_lost', 'The host picked another store', 'Thanks for quoting. More lists will come.', b.invite_id, x.id)
+  perform private.store_alert(x.store_id, 'bid_lost', 'The host picked another store',
+    'The picked quote was ' || to_char(b.subtotal_cents / 100.0, 'FM$999,990.00') || ' before tax. Yours was '
+      || to_char(x.subtotal_cents / 100.0, 'FM$999,990.00') || '.', b.invite_id, x.id)
   from public.party_bids x where x.invite_id = b.invite_id and x.status = 'lost' and x.id <> p_bid
     and not exists (select 1 from public.store_alerts a where a.bid_id = x.id and a.kind = 'bid_lost' and a.created_at > now() - interval '1 minute');
 
