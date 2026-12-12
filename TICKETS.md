@@ -290,7 +290,15 @@ Needs Glen before it can be finished:
 - [x] **B20-3 Name plate for bottles with no brand picture.** A brass plate with the bottle's name stands on the shelf instead. Its tap area covers the plate and the space above it. The bottle page shows the glass mark, also when a web photo can't load. Tito's crowd photo (a sample bottle in a hand) was dropped.
 - [x] **B20-5 Share my bar links to the website (Glen, December 9).** Share my bar and Invite a friend now link to https://drinkpicks.vercel.app, which says Drinkpicks is coming soon to the App Store. Party and invite pages stay on the GitHub site.
 - [ ] **B20-6 Switch the share link to the App Store page.** When Drinkpicks is approved, change `INVITE_URL` in `app/src/lib/share.ts` to the App Store link, and the website's "Coming soon" to a download button.
-- [ ] **B20-4 More brand pictures [Glen].** 87 catalog bottles still get a name plate (Tito's, Rémy Martin, Casamigos, Corona and more). List and how to add them: MISSING-BOTTLE-PHOTOS.md. Glen supplies the official photos, or allows downloads.
+- [x] **B20-4 More brand pictures [Glen].** 87 catalog bottles got a name plate. Glen asked on December 11 for real photos from the brands' own websites; build 24 added 51 of them (B24-1, B24-2). The 36 still missing, with the reason for each: MISSING-BOTTLE-PHOTOS.md.
+
+## Build 24 (December 12, 2026): the brands' own bottles for 51 more catalog bottles
+
+Version 1.0 (build 23) stays in App Review untouched. Build 24 goes to TestFlight only.
+
+- [x] **B24-1 35 more real brand bottles.** Each is the brand's own photo from the brand's own website, cut out on this Mac the same way as Don Julio Reposado and Heineken. Cans stand at real can height. A bottle can now carry a word its name must also have (`must`), so Balcones Texas Single Malt does not show for Balcones Bourbon, and Dolin Dry does not show for Dolin Rouge.
+- [x] **B24-2 16 more real brand bottles (second pass).** Tito's, Macallan 12, Glenlivet 12, Lagavulin 16, Martell Blue Swift, Jim Beam, Don Julio Blanco, Beefeater, Captain Morgan Spiced, Malibu, Kahlúa, Cointreau, Budweiser, Sierra Nevada Pale Ale, White Claw and High Noon. 76 of 112 catalog bottles now show their real bottle; 83 brand pictures in all. Every photo address is in design-kit/images/brand-bottles/SOURCES.md. Tests (37 suites, 288 tests), types and lint clean; all 51 checked on the 3D bar.
+- [ ] **B24-3 The last 36 bottles [Glen].** Their brand sites had no single, straight-on photo of that exact bottle, sat behind a birth-date gate, or turned the download away. List and reasons: MISSING-BOTTLE-PHOTOS.md. Glen can supply the official photos (for example from the brand's trade or press pages).
 
 ## Build 23 (December 10, 2026): last fixes before App Store review
 
