@@ -134,3 +134,8 @@ h3{font-size:17px;color:var(--cream);margin:20px 0 6px}
 .link.plain{color:var(--mist);text-decoration:none}
 @media (prefers-reduced-transparency:reduce){.need-bar{background:var(--raised);-webkit-backdrop-filter:none;backdrop-filter:none}}
 body.inv{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.item .price{color:var(--cream);font-variant-numeric:tabular-nums;white-space:nowrap}
+#buy-at h3{margin:4px 0 2px}
+.buy-list{margin-top:6px;border-top:1px solid var(--line)}
+.buy-list .item{min-height:48px;padding:10px 0}
+.buy-list .small{margin-top:8px}
