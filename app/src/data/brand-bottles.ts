@@ -94,6 +94,23 @@ const ENTRIES: Record<string, Entry> = {
   truly: { image: require('../../assets/bottles/truly.webp'), h: 0.156, n: 2, d: 1, names: ['truly hard seltzer', 'truly wild berry', 'truly hard seltzer wild berry'] },
   tullamore: { image: require('../../assets/bottles/tullamore.webp'), h: 0.3, n: 2, d: 1, names: ['tullamore dew', 'tullamore d e w', 'tullamore dew original'] },
   voodooranger: { image: require('../../assets/bottles/voodooranger.webp'), h: 0.122, n: 2, d: 1, names: ['voodoo ranger ipa', 'new belgium voodoo ranger ipa'] },
+  // Added December 12, second pass: again each brand's own photo from the brand's own website, listed in SOURCES.md.
+  beefeater: { image: require('../../assets/bottles/beefeater.webp'), h: 0.27, n: 3, d: 0.9, names: ['beefeater'] },
+  budweiser: { image: require('../../assets/bottles/budweiser.webp'), h: 0.23, n: 2, d: 1, names: ['budweiser'] },
+  captainmorgan: { image: require('../../assets/bottles/captainmorgan.webp'), h: 0.28, n: 2, d: 1, names: ['captain morgan spiced', 'captain morgan original spiced'] },
+  cointreau: { image: require('../../assets/bottles/cointreau.webp'), h: 0.23, n: 5, d: 1, names: ['cointreau'] },
+  'donjulio-blanco': { image: require('../../assets/bottles/donjulio-blanco.webp'), h: 0.25, n: 2.4, d: 0.8, names: ['don julio blanco'] },
+  'glenlivet-12': { image: require('../../assets/bottles/glenlivet-12.webp'), h: 0.3, n: 2, d: 1, names: ['glenlivet 12'] },
+  highnoon: { image: require('../../assets/bottles/highnoon.webp'), h: 0.156, n: 2, d: 1, names: ['high noon sun sips', 'high noon', 'high noon peach', 'high noon vodka seltzer'] },
+  jimbeam: { image: require('../../assets/bottles/jimbeam.webp'), h: 0.3, n: 5, d: 0.9, names: ['jim beam'] },
+  kahlua: { image: require('../../assets/bottles/kahlua.webp'), h: 0.27, n: 2, d: 1, names: ['kahlua', 'kahlua original'] },
+  'lagavulin-16': { image: require('../../assets/bottles/lagavulin-16.webp'), h: 0.3, n: 2, d: 1, names: ['lagavulin 16'] },
+  'macallan-12': { image: require('../../assets/bottles/macallan-12.webp'), h: 0.31, n: 2, d: 1, names: ['macallan 12', 'macallan 12 double cask', 'macallan double cask 12'] },
+  malibu: { image: require('../../assets/bottles/malibu.webp'), h: 0.29, n: 2, d: 1, names: ['malibu', 'malibu original', 'malibu coconut'] },
+  'martell-blueswift': { image: require('../../assets/bottles/martell-blueswift.webp'), h: 0.3, n: 2, d: 0.8, names: ['martell blue swift'] },
+  sierranevada: { image: require('../../assets/bottles/sierranevada.webp'), h: 0.122, n: 2, d: 1, names: ['sierra nevada pale ale'] },
+  titos: { image: require('../../assets/bottles/titos.webp'), h: 0.3, n: 2, d: 1, names: ['titos handmade', 'titos'] },
+  whiteclaw: { image: require('../../assets/bottles/whiteclaw.webp'), h: 0.156, n: 2, d: 1, names: ['white claw hard seltzer', 'white claw', 'white claw black cherry', 'white claw hard seltzer black cherry'] },
 };
 
 // Words that say the kind, size or style, not which bottle it is.

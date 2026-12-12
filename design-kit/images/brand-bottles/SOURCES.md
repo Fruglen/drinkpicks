@@ -1,6 +1,6 @@
 # Where each brand bottle photo came from
 
-Each photo below is the brand's own picture of its real bottle or can, downloaded from the brand's own website on December 11, 2026.
+Each photo below is the brand's own picture of its real bottle or can, downloaded from the brand's own website on December 11, 2026 (the last 16 rows on December 12, 2026).
 Nothing here is drawn, AI-made or a stand-in. The 30 photos not listed came from the Drinkpicks website; Don Julio Reposado came from donjulio.com and Heineken from heineken.com (build 21).
 
 | File | Bottle | Address of the photo |
@@ -40,3 +40,19 @@ Nothing here is drawn, AI-made or a stand-in. The 30 photos not listed came from
 | b-truly.webp | Truly Hard Seltzer | https://edge.sitecorecloud.io/bostonbeerc916d-bostonbeerda77-prod8a10-c798/media/project/boston-beer/truly-hard-seltzer/cards/wild-berry-can-lg.png?h=855 |
 | b-tullamore.webp | Tullamore D.E.W. | https://www.tullamoredew.com/assets/TD-Original-New-Bottle-750ml-US.png |
 | b-voodooranger.webp | Voodoo Ranger IPA | https://www.newbelgium.com/siteassets/beer/voodoo-ranger-ipa/vr-ipa-can-web-page-mobile-720x1390-2025.png |
+| b-donjulio-blanco.webp | Don Julio Blanco | https://images.ctfassets.net/msj5difukazp/2j3MIBzSm3pteb2VTaN6QB/825a7092df434db3d135786006d80eee/Bottle.png |
+| b-lagavulin-16.webp | Lagavulin 16 | https://images.ctfassets.net/glsfy1cpffmh/7E0xed5qcC54Aqs44Whv3n/90103c98c160d7194cd8900cf8af81ad/lagavulin-16yo-70cl-ne-malts-front-grip-digital-render.png |
+| b-captainmorgan.webp | Captain Morgan Spiced | https://images.ctfassets.net/s46nvf89460z/6XeCovidAELYu31oOIJJnh/395ed1428728d6915f86f3236dfbf694/osr_us_new.png |
+| b-whiteclaw.webp | White Claw Hard Seltzer (Black Cherry can) | https://www.whiteclaw.com/wp-content/uploads/2025/02/Black-Cherry_383-x-800_1.png |
+| b-jimbeam.webp | Jim Beam | https://www.jimbeam.com/sites/default/files/2024-09/jim-beam-bottle-bourbon-whiskey-white_0.png |
+| b-budweiser.webp | Budweiser | https://www.budweiser.com/sites/budweisercom/files/BUDWEISER2.png |
+| b-cointreau.webp | Cointreau | https://a.storyblok.com/f/291214126270387/1600x2000/1fa5df3ac3/cointreau-collection-cointreau-l-unique-4x5-1280x1600-01.png |
+| b-titos.webp | Tito's Handmade Vodka | https://www.titosvodka.com/static/img/age-gate-bottle.webp |
+| b-macallan-12.webp | Macallan 12 (Double Cask 12) | https://brand-assets.edrington.com/transform/7020a501-9c82-47e3-b0df-03faaa2e40a2/MAC-2023-Double-Cask-12YO-Bottle--70cl-RGB-WEB-lg?quality=100&io=transform%3Afit%2Cwidth%3A803%2Cheight%3A803 |
+| b-martell-blueswift.webp | Martell Blue Swift | https://ik.imagekit.io/cvygf2xse/martell/wp-content/uploads/2025/01/martell_blueswift_nl_.png |
+| b-kahlua.webp | Kahlúa | https://assets.kahlua.com/wp-content/uploads/2020/12/Kahlua-Original-US-70cl-new.png |
+| b-malibu.webp | Malibu | https://assets.malibudrinks.com/wp-content/uploads/2026/06/Malibu-Original-US-Hero-asset.png |
+| b-highnoon.webp | High Noon Sun Sips (Peach can) | https://staging.highnoonspirits.com/on/demandware.static/-/Sites-highnoon-Library/default/v211cc923eab4502faf8a23c51f11ef0a76cb7f16/Products/Vodka%20Seltzer/FINAL_HNB%20Vodka%20Can_Peach_MD_200px.png |
+| b-beefeater.webp | Beefeater | https://ik.imagekit.io/cvygf2xse/beefeatergin/wp-content/uploads/2023/01/Beefeater-London-Dry-Gin-aspect-ratio-320-540.png |
+| b-sierranevada.webp | Sierra Nevada Pale Ale (can) | https://webadmin.sierranevada.com/wp-content/uploads/2022/10/PaleAle_12ozCan.png |
+| b-glenlivet-12.webp | Glenlivet 12 (cropped to the bottle; the photo also shows a glass) | https://ik.imagekit.io/cvygf2xse/theglenlivet-v2/wp-content/uploads/2026/04/12YO-Product-Page_award_7x9.png |

@@ -16,10 +16,13 @@ describe('brand bottles', () => {
   it('never shows another bottle of the same brand', () => {
     for (const n of [
       'Johnnie Walker Red', 'Absolut Citron', 'Patrón Reposado', 'Grey Goose La Poire', 'Tanqueray No. Ten', 'Jameson Black Barrel',
-      'Moët Rosé Impérial', 'Don Julio Blanco', 'Heineken 0.0', 'Heineken Silver', 'Hennessy Paradis', 'Rémy Martin XO', 'Rémy Martin 1738',
+      'Moët Rosé Impérial', 'Don Julio Añejo', 'Heineken 0.0', 'Heineken Silver', 'Hennessy Paradis', 'Rémy Martin XO', 'Rémy Martin 1738',
       'Bulleit Bourbon', 'Crown Royal Regal Apple', 'Cîroc Peach', 'Ketel One Botanical', 'Espolòn Reposado', 'Herradura Silver', '1800 Reposado',
       'Mount Gay XO', 'Corona Light', 'Modelo Negra', 'Truly Lemonade', 'Lagunitas Little Sumpin', 'Samuel Adams Summer Ale', 'Shiner Light Blonde',
       'Garrison Brothers Cowboy Bourbon', 'Meiomi Chardonnay', 'Busch', 'Natural Ice',
+      'Jim Beam Black', 'Macallan 18', 'Macallan 12 Sherry Oak', 'Glenlivet 18', 'Lagavulin 8', 'Captain Morgan Black Spiced', 'Malibu Pineapple',
+      'Beefeater Pink', 'Kahlúa Salted Caramel', 'Bud Light', 'Budweiser Zero', 'Sierra Nevada Hazy Little Thing', 'White Claw Surge', 'Martell VS',
+      "Tito's Handmade Vodka Pink",
     ])
       expect(brandBottleFor(n)).toBeNull();
   });
@@ -68,6 +71,23 @@ describe('brand bottles', () => {
     ['Truly Hard Seltzer', 'truly'],
     ['Tullamore D.E.W.', 'tullamore'],
     ['Voodoo Ranger IPA', 'voodooranger'],
+    // December 12, second pass.
+    ['Beefeater', 'beefeater'],
+    ['Budweiser', 'budweiser'],
+    ['Captain Morgan Spiced', 'captainmorgan'],
+    ['Cointreau', 'cointreau'],
+    ['Don Julio Blanco', 'donjulio-blanco'],
+    ['Glenlivet 12', 'glenlivet-12'],
+    ['High Noon Sun Sips', 'highnoon'],
+    ['Jim Beam', 'jimbeam'],
+    ['Kahlúa', 'kahlua'],
+    ['Lagavulin 16', 'lagavulin-16'],
+    ['Macallan 12', 'macallan-12'],
+    ['Malibu', 'malibu'],
+    ['Martell Blue Swift', 'martell-blueswift'],
+    ['Sierra Nevada Pale Ale', 'sierranevada'],
+    ["Tito's Handmade Vodka", 'titos'],
+    ['White Claw Hard Seltzer', 'whiteclaw'],
   ];
   it('shows the brand photo for each catalog bottle that has one, and only its own', () => {
     const names = new Set(CATALOG.map((c) => c.name));
