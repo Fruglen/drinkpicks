@@ -13,8 +13,11 @@ writes tables directly. `config.js` holds the public project URL and anon key.
 1. Apply `supabase/migrations/20261212120000_store_bidding.sql` and deploy `store-signup`, `store-api`,
    `party-quotes` and `invite-public`.
 2. Auth email: Supabase's built-in mailer only sends to project team members, so set up custom SMTP
-   (Resend has a free tier). Set the **Magic link** and **Confirm signup** templates to
-   `supabase/templates/store-sign-in.html` so the email shows the 6-digit code.
+   (Resend has a free tier). Set the **Magic link** template to `supabase/templates/store-sign-in.html`
+   (6-digit code). Set **Confirm signup** to `supabase/templates/confirm-signup.html`: it keeps the
+   confirm link the app's email sign-up needs and adds the code for new stores.
+   Store notices and admin alerts are sent by the edge functions, not Auth: set the function secrets
+   `RESEND_API_KEY`, `EMAIL_FROM` and `STORE_ADMIN_EMAIL`.
 3. Add `stores/` to the site on Vercel, for example at `/stores`. The page needs this CSP:
    `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self';
    connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:`
