@@ -155,6 +155,8 @@ ${scripts}
 // copy assets
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'assets'), path.join(out, 'assets'), { recursive: true });
+// store portal (static app, served at /stores)
+fs.cpSync(path.join(root, 'stores'), path.join(out, 'stores'), { recursive: true });
 const version = Date.now().toString(36);
 for (const f of fs.readdirSync(path.join(here, 'pages'))) {
   if (!f.endsWith('.html')) continue;
