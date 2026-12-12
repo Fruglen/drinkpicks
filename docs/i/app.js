@@ -328,6 +328,39 @@
 
   // ------------------------------------------------------------ drink registry (21+ only, never blocks answering)
 
+  // The store the host picked: where guests buy the bottles they claimed, at the store's own prices.
+  function renderStore(st, r) {
+    $('buy-at').hidden = !st;
+    if (!st) return;
+    var STATE = { new: 'The host picked this store for the party.', accepted: 'The store is setting the party bottles aside.', ready: 'The party bottles are ready at the store.', completed: 'The party bottles were picked up.' };
+    var tz = data.invite.time_zone || undefined;
+    var by = '';
+    if (st.pickup_by && st.status !== 'completed') {
+      try { by = ' Buy by ' + new Date(st.pickup_by).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: tz }) + '.'; }
+      catch (e) { by = ' Buy by ' + new Date(st.pickup_by).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.'; }
+    }
+    $('buy-name').textContent = st.name;
+    $('buy-state').textContent = (STATE[st.status] || STATE['new']) + by;
+    var box = $('buy-mine');
+    box.textContent = '';
+    var total = 0;
+    r.items.filter(function (d) { return d.mine > 0; }).forEach(function (d) {
+      var c = st.prices && st.prices[d.id] != null ? Number(st.prices[d.id]) : null;
+      if (c != null) total += c * d.mine;
+      var row = el('div', 'item');
+      row.appendChild(el('div', 'name', d.mine + ' × ' + d.name));
+      row.appendChild(el('span', 'price', c != null ? '$' + ((c * d.mine) / 100).toFixed(2) : 'Not in their quote'));
+      box.appendChild(row);
+    });
+    if (box.childNodes.length) box.appendChild(el('p', 'small', (total ? 'Your bottles: $' + (total / 100).toFixed(2) + ' before tax. ' : '') + 'Store prices. You pay the store at the register.'));
+    var place = [st.address, st.city, st.zip].filter(Boolean).join(', ');
+    $('buy-place').textContent = place + (st.pickup_note ? '. ' + st.pickup_note : '');
+    $('buy-dir').hidden = !place;
+    $('buy-dir').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(st.name + ', ' + place);
+    $('buy-call').hidden = !st.phone;
+    if (st.phone) $('buy-call').href = 'tel:' + String(st.phone).replace(/[^\d+]/g, '');
+  }
+
   function renderDrinks() {
     var r = data.registry;
     var has = !!r && (r.items.length > 0 || r.suggestions.length > 0);
@@ -346,7 +379,10 @@
     $('reg-bar').setAttribute('aria-valuemax', '100');
     $('reg-count').textContent = r.covered + ' of ' + r.total + ' bottles covered';
     var home = r.items.reduce(function (n, i) { return n + Math.min(i.need, i.host_has); }, 0);
-    $('reg-hint').textContent = 'Claim a bottle, then pick it up at a store near you and bring it.' + (home ? ' ' + host + ' already has ' + home + ' at home.' : '');
+    var st = data.store;
+    $('reg-hint').textContent = (st ? 'Claim a bottle, then buy it at ' + st.name + ' and bring it.' : 'Claim a bottle, then pick it up at a store near you and bring it.') + (home ? ' ' + host + ' already has ' + home + ' at home.' : '');
+    $('reg-foot').textContent = (st ? 'Claim a bottle, buy it at ' + st.name + ' and bring it.' : 'Claim a bottle, pick it up at a store near you and bring it.') + ' Drinkpicks does not sell drinks or alcohol.';
+    renderStore(st, r);
     var box = $('drinks');
     box.textContent = '';
     r.items.forEach(function (d) {

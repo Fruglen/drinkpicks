@@ -9,6 +9,7 @@
 // on the map with SQL, the way the geocoder would. Everything else runs through the real edge functions.
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const API = process.env.API_URL ?? 'http://127.0.0.1:54321';
 const ANON = process.env.ANON_KEY;
@@ -242,6 +243,20 @@ await ownerA.client.removeChannel(ch);
 // Guests see where to buy and the prices.
 const ps = await admin.rpc('invite_picked_store', { p_invite: inviteId });
 check('guests get the picked store, its address and prices', !ps.error && ps.data.name === 'Store A' && ps.data.prices[vodka] === 2199 && ps.data.address === '100 TEST ST', ps.error ?? ps.data);
+
+// The host's app reads quotes straight from the database (host_party_quotes).
+const afterPick = await host.client.rpc('host_party_quotes', { p_invite: inviteId });
+const pickedA = afterPick.data?.quotes?.find((q) => q.bid_id === bidA);
+check('the host app sees the pick, the order and the picked store\'s prices', !afterPick.error && afterPick.data.picked_bid_id === bidA && afterPick.data.order?.status === 'new' && !afterPick.data.open && pickedA?.lines.some((l) => l.item_id === vodka && l.unit_price_cents === 2199), afterPick.error ?? afterPick.data);
+
+// A guest who is going sees where to buy on the invite, with the store's price for their bottle.
+const guestEdit = 'e2e-guest-edit-token-0123456789abcdefghijklmnop';
+sql(`insert into public.invite_rsvps (invite_id, edit_token_hash, voter_key, name, answer) values ('${inviteId}', '${createHash('sha256').update(guestEdit).digest('hex')}', 'e2e_voter_key_000001', 'Dana Guest', 'going')`);
+const shareToken = sql(`select share_token from public.invites where id='${inviteId}'`);
+r = await call('invite-public', null, { token: shareToken, edit_token: guestEdit });
+check('a going guest sees the picked store and its prices on the invite', r.status === 200 && r.body.store?.name === 'Store A' && r.body.store.prices[tequila] === 2599 && r.body.registry?.items.find((i) => i.id === tequila)?.mine === 1, r.body.store ?? r);
+r = await call('invite-public', null, { token: shareToken });
+check('someone with only the link does not see the store', r.status === 200 && !r.body.store, r.body.store);
 
 // ------------------------------------------------------------------ cancel and re-pick
 r = await call('party-quotes', host, { action: 'cancel', invite_id: inviteId, reason: 'Changed my mind' });

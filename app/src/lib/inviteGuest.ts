@@ -40,6 +40,21 @@ export type Registry = {
   covered: number;
 };
 
+export type PickedStore = {
+  name: string;
+  address: string | null;
+  city: string | null;
+  zip: string | null;
+  phone: string | null;
+  pickup_note: string | null;
+  lat: number | null;
+  lon: number | null;
+  ready_at: string | null;
+  pickup_by: string | null;
+  status: 'new' | 'accepted' | 'ready' | 'completed';
+  prices: Record<string, number>;
+};
+
 export type GuestView = {
   invite: {
     status: 'active' | 'canceled';
@@ -70,6 +85,8 @@ export type GuestView = {
   counts: { going: number; maybe: number; cant: number };
   guests: { name: string; ini: string; answer: GuestAnswer; note: string | null; plus: number; avatar: string | null }[];
   registry: Registry | null;
+  /** The store the host picked, for guests who are in. Prices are cents per bottle, by registry item. */
+  store?: PickedStore | null;
   notes: { body: string; kind: string; author_name: string; created_at: string }[];
   me: {
     name: string;

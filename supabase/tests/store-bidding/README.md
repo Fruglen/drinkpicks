@@ -19,7 +19,7 @@ ANON_KEY=... SERVICE_ROLE_KEY=... node e2e.mjs
 900001 and 900002 active package stores, 900003 a bar permit, 900004 expired, 900005 in Austin.
 The geocoders aren't called: the test puts stores and the party on the map with SQL.
 
-Last run: Dec 12, 2026, 84 checks passed.
+Last run: Dec 12, 2026, 87 checks passed (adds the host app read and the guest seeing the picked store).
 
 ## Store portal in a browser
 
@@ -39,3 +39,7 @@ CHROME=/path/to/chrome-headless-shell ANON_KEY=... SERVICE_ROLE_KEY=... node por
 ```
 
 Last run: Dec 12, 2026, 44 checks passed.
+
+## Guest invite page
+
+`guest-page.mjs` opens docs/i as the e2e guest after a pick and checks the Where to buy card (store, status, pickup time in the party's time zone, the guest's bottles at the store's prices, directions, call). Last run: Dec 12, 2026, passed with no page errors.
