@@ -1,8 +1,8 @@
-import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { Button } from '@/design/components/Button';
+import { CopyButton } from '@/design/components/CopyButton';
 import { Card } from '@/design/components/Card';
 import { Field } from '@/design/components/Field';
 import { BackLink, Screen } from '@/design/components/Screen';
@@ -100,7 +100,7 @@ export default function Cohost() {
         <Text variant="h3">Invite people</Text>
         <View style={styles.row}>
           <Button small label="Messages" onPress={() => Linking.openURL(`sms:&body=${encodeURIComponent(inviteMessage(inv.draft, link))}`)} />
-          <Button small kind="secondary" label="Copy link" onPress={() => Clipboard.setStringAsync(link).then(() => toast('Link copied'))} />
+          <CopyButton small text={link} />
         </View>
       </Card>
       <Field label="Invite name" value={title} onChangeText={setTitle} maxLength={80} />

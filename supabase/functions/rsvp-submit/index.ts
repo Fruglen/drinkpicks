@@ -94,7 +94,7 @@ async function answer(inv: InviteRow, voter: string, b: Body) {
   const ans = ANSWERS.find((a) => a === b.answer);
   if (!name) return json({ error: 'Add your name.' }, 400);
   if (!ans) return json({ error: 'Pick Going, Maybe or Not going.' }, 400);
-  const email = text(b.email, 200);
+  const email = text(b.email, 200).toLowerCase();
   const out = ans === 'cant';
   const row = {
     name,

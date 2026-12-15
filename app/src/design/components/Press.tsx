@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 type Props = Omit<PressableProps, 'style' | 'children'> & {
   style?: StyleProp<ViewStyle>;
@@ -9,7 +9,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   scaleTo?: number;
 };
 
-/** Pressable with the Drinkpicks press feel: scale 0.97, skipped when Reduce Motion is on. */
+/** Pressable with the Drinkpicks press feel: scale 0.97 on press, a small spring back on release (playbook B11). Skipped when Reduce Motion is on. */
 export function Press({ style, children, scaleTo = 0.97, onPressIn, onPressOut, accessibilityRole = 'button', ...rest }: Props) {
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
@@ -27,7 +27,7 @@ export function Press({ style, children, scaleTo = 0.97, onPressIn, onPressOut, 
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        if (!reduce) scale.set(withTiming(1, { duration: 140 }));
+        if (!reduce) scale.set(withSpring(1, { damping: 12, stiffness: 320, mass: 0.6 }));
         onPressOut?.(e);
       }}
       {...rest}>

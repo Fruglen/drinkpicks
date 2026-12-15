@@ -1,17 +1,17 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { selectHaptic } from '@/lib/feel';
 import { colors } from '../tokens';
 import { Press } from './Press';
 import { Text } from './Text';
 
-/** Row toggle from the prototype: brass track when on, #463538 when off. */
+/** Row toggle from the prototype: emerald track when on, #463538 when off; the knob springs (playbook B9). */
 export function ToggleRow({ label, value, onChange, hint, last }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string; last?: boolean }) {
   const reduce = useReducedMotion();
   const x = useSharedValue(value ? 20 : 0);
   useEffect(() => {
-    x.set(reduce ? (value ? 20 : 0) : withTiming(value ? 20 : 0, { duration: 160 }));
+    x.set(reduce ? (value ? 20 : 0) : withSpring(value ? 20 : 0, { damping: 14, stiffness: 260 }));
   }, [value, reduce, x]);
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
@@ -30,7 +30,7 @@ export function ToggleRow({ label, value, onChange, hint, last }: { label: strin
         <Text variant="bodySm" style={{ color: colors.mist }}>{label}</Text>
         {hint ? <Text variant="caption">{hint}</Text> : null}
       </View>
-      <View style={[styles.track, { backgroundColor: value ? colors.brass : '#463538' }]}>
+      <View style={[styles.track, { backgroundColor: value ? colors.emerald : '#463538' }]}>
         <Animated.View style={[styles.knob, knob]} />
       </View>
     </Press>

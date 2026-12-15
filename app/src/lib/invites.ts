@@ -11,6 +11,7 @@ import { NeedsAccount } from './community';
 import { cleanPrefs, type DrinkPref } from './drink-prefs';
 import { dayDate, time } from './format';
 import { SITE } from './links';
+import { toJpeg } from './photo-jpeg';
 import { supabase } from './supabase';
 
 export const APP_STORE_ID = '6843288485';
@@ -431,7 +432,7 @@ export async function listMyInvites(): Promise<InviteSummary[]> {
 
 async function uploadCover(sb: Sb, inviteId: string, uri: string): Promise<string> {
   const path = `${inviteId}/cover-${Date.now()}.jpg`;
-  const bytes = await new File(uri).bytes();
+  const bytes = await new File(await toJpeg(uri)).bytes();
   const { error } = await sb.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
   if (error) throw error;
   return path;
@@ -865,7 +866,7 @@ export async function listPhotos(inviteId: string): Promise<{ id: string; url: s
 export async function addHostPhoto(inviteId: string, uri: string, hostName: string): Promise<void> {
   const sb = await client();
   const path = `${inviteId}/${Crypto.randomUUID()}.jpg`;
-  const bytes = await new File(uri).bytes();
+  const bytes = await new File(await toJpeg(uri)).bytes();
   const up = await sb.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg' });
   if (up.error) throw up.error;
   const { error } = await sb.from('invite_photos').insert({ invite_id: inviteId, path, by_name: hostName.slice(0, 60), by_host: true });
