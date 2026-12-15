@@ -24,6 +24,7 @@ import { useAuthLinkRedirect } from '@/features/account/useAuthLinkRedirect';
 import { useSignInAlerts } from '@/features/account/useSignInAlerts';
 import { useHouseholdSync } from '@/features/household/useHouseholdSync';
 import { AppLock } from '@/features/lock/AppLock';
+import { UpdateGate } from '@/features/update/UpdateGate';
 import { rescheduleWeekendReminder, scheduleHolidayReminders, scheduleMonthlyRecap, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 import { forgetAllBottlePhotos } from '@/lib/bottle-photos';
@@ -162,6 +163,8 @@ export default function RootLayout() {
         </Stack.Protected>
       </Stack>
       <AppLock enabled={allowed} />
+      {/* "Please update": a card for a newer version, a full screen below the supported minimum. */}
+      <UpdateGate enabled={allowed} />
       <ToastHost />
     </ThemeProvider>
   );
