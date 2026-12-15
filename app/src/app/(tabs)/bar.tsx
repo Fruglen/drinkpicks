@@ -160,7 +160,7 @@ export default function MyBar() {
               <Icon name="gear" size={20} color={colors.cream} />
             </Press>
             <Press onPress={() => router.push('/add-bottle')} accessibilityLabel="Add a bottle" style={styles.add}>
-              <Icon name="plus" size={18} color={colors.cream} strokeWidth={2.6} />
+              <Icon name="plus" size={18} color={colors.onEmerald} strokeWidth={2.6} />
               <Text style={styles.addText}>Add</Text>
             </Press>
           </View>
@@ -371,8 +371,8 @@ const styles = StyleSheet.create({
   header: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   greet: { fontFamily: fonts.regular, fontSize: 15, color: '#EADDD0', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 8 },
   heroTitle: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 44, color: colors.cream, marginTop: 2, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 2 } },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.burgundy, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } },
-  addText: { fontFamily: fonts.bold, fontSize: 15, color: colors.cream },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.emerald, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } },
+  addText: { fontFamily: fonts.bold, fontSize: 15, color: colors.onEmerald },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,9,10,0.6)' },
   counts: { position: 'absolute', left: 20, right: 20, bottom: 14, flexDirection: 'row', gap: 8 },
   pill: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(15,9,10,0.72)', overflow: 'hidden' },

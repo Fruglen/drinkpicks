@@ -20,7 +20,7 @@ type Props = {
 };
 
 export function Button({ label, onPress, kind = 'primary', icon, small, disabled, loading, style, accessibilityLabel, accessibilityHint }: Props) {
-  const fg = kind === 'primary' ? colors.cream : kind === 'danger' ? colors.wineRose : kind === 'ghost' ? colors.heroSub : colors.brass;
+  const fg = kind === 'primary' ? colors.onEmerald : kind === 'danger' ? colors.wineRose : kind === 'ghost' ? colors.heroSub : colors.brass;
   return (
     <Press
       onPress={disabled || loading ? undefined : onPress}
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, borderRadius: radius.pill },
   big: { minHeight: 52 },
   small: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22 },
-  primary: { backgroundColor: colors.burgundy },
+  primary: { backgroundColor: colors.emerald },
   secondary: { borderWidth: 1.5, borderColor: colors.brass },
   danger: { borderWidth: 1.5, borderColor: colors.wineRose },
   disabled: { opacity: 0.45 },
