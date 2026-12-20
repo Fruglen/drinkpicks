@@ -126,16 +126,46 @@ def from_brave(key, name):
     return [(img, page) for _, img, page in sorted(out, key=lambda t: t[0])]
 
 
+def _off_photo(code, photo):
+    m = re.match(r"^([a-z]{2,3})\.(\d+)$", photo or "")
+    if not m or not re.match(r"^\d{8,14}$", code):
+        return None
+    c = code.zfill(13) if len(code) > 8 else code
+    path = f"{c[:3]}/{c[3:6]}/{c[6:9]}/{c[9:]}" if len(code) > 8 else code
+    return f"https://images.openfoodfacts.org/images/products/{path}/front_{m.group(1)}.{m.group(2)}.full.jpg"
+
+
+def from_drinks_library(key, name):
+    """The app's own drinks library (Open Food Facts photos by barcode): no search service needed."""
+    out = []
+    with open(os.path.join(ROOT, "app", "assets", "data", "drinks.tsv"), encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#"):
+                continue
+            c = line.rstrip("\n").split("\t")
+            if len(c) < 7 or not c[5] or not c[6] or not names_this_bottle(key, f"{c[1]} {c[0]}"):
+                continue
+            for code in c[5].split(","):
+                url = _off_photo(code, c[6])
+                if url:
+                    out.append((url, f"https://world.openfoodfacts.org/product/{code}"))
+                    break
+    return out
+
+
 def from_open_food_facts(key, name):
     q = urllib.parse.quote(name)
-    data = json.loads(get(f"https://world.openfoodfacts.org/cgi/search.pl?search_terms={q}&search_simple=1&json=1&page_size=30"
-                          "&fields=code,product_name,brands,image_front_url"))
+    data = json.loads(get(f"https://search.openfoodfacts.org/search?q={q}&page_size=30&fields=code,product_name,brands,image_front_url"))
+    data = {"products": data.get("hits", [])}
     out = []
     if os.environ.get("BOTTLE_ART_DEBUG"):
         for p in data.get("products", [])[:15]:
-            print(f"    off: {p.get('brands')!r} {p.get('product_name')!r} front={bool(p.get('image_front_url'))}", flush=True)
+            brands = p.get("brands")
+            brands = " ".join(brands) if isinstance(brands, list) else brands
+            print(f"    off: {brands!r} {p.get('product_name')!r} front={bool(p.get('image_front_url'))}", flush=True)
     for p in data.get("products", []):
-        title = f"{p.get('brands') or ''} {p.get('product_name') or ''}"
+        brands = p.get("brands") or ""
+        title = f"{' '.join(brands) if isinstance(brands, list) else brands} {p.get('product_name') or ''}"
         img = p.get("image_front_url")
         if img and names_this_bottle(key, title):
             out.append((img.replace(".400.jpg", ".full.jpg"), f"https://world.openfoodfacts.org/product/{p.get('code')}"))
@@ -296,7 +326,7 @@ def height_m(category, size_ml):
 def make(key, name, category=None, size_ml=None):
     """(webp bytes, source page, None) for this bottle, or (None, None, why)."""
     why = "no photo with this exact name"
-    for source in (from_brave, from_open_food_facts, from_commons):
+    for source in (from_brave, from_drinks_library, from_open_food_facts, from_commons):
         try:
             found = source(key, name)
         except Exception as e:  # noqa: BLE001
