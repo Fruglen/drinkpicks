@@ -27,3 +27,5 @@ tools/out/
 
 # Private notes (demo login for App Review)
 *.local.md
+
+__pycache__/

@@ -1,17 +1,20 @@
 // My Bar as a real 3D back bar (Glen, December 6 and 9): every bottle is the brand's own bottle,
 // built in 3D from the brand's cut-out bottle picture, so its real shape and label show. Nothing is
-// drawn and nobody's own photo is used: a bottle with no brand picture yet gets a name plate. The priciest kinds
+// drawn and nobody's own photo is used: a bottle with no brand picture yet gets a name plate, and its
+// 3D bottle is made on request from a real photo (Glen, December 20; data/remote-bottles.ts). The plate
+// says so until the bottle arrives, then the bottle takes its place. The priciest kinds
 // go on the top shelves, with no prices anywhere. The drawing runs in a WebView (WebGL on Metal);
 // each bottle has a native button over it, so taps and VoiceOver work as before. If 3D cannot
 // draw, onFail shows the list.
 import { type ComponentType, type MutableRefObject, type Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, PixelRatio, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, PixelRatio, StyleSheet, View } from 'react-native';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 import { Press } from '@/design/components/Press';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { brandBottleFor } from '@/data/brand-bottles';
+import { artKey, artOnItsWay, remoteArtFor, type RemoteArt } from '@/data/remote-bottles';
 import { bottleA11yLabel, leftOf } from '@/lib/levels';
 import { brandPictureData } from './photos';
 import { barAspect, perShelf, shelvesFor, showsPercent, slotsFor, type ShelfBottle, type Slot } from './plan';
@@ -50,14 +53,47 @@ export function BarShelf3D({ bottles, width, onOpen, onFail, snapshotRef }: Prop
 type Spot = { key: string; x: number; top: number; base: number; kind: 'bottle' | 'plate' };
 type Brand = { id: string; h: number; n: number; d: number };
 
-/** Each slot's brand bottle (picture and real size), for the bottles Drinkpicks has one for. */
-function brandsFor(shelves: Slot[][]) {
-  const out = new Map<string, Brand & { image: number }>();
+/**
+ * Each slot's brand bottle (picture and real size): the brand picture in the app, else the 3D bottle
+ * made on request (its picture is already a data URL).
+ */
+function brandsFor(shelves: Slot[][], remote: Record<string, RemoteArt>) {
+  const out = new Map<string, Brand & { image: number | string }>();
   for (const s of shelves.flat()) {
     const b = brandBottleFor(s.front.name);
-    if (b) out.set(s.key, { id: b.slug, image: b.image, h: b.h, n: b.n, d: b.d });
+    if (b) {
+      out.set(s.key, { id: b.slug, image: b.image, h: b.h, n: b.n, d: b.d });
+      continue;
+    }
+    const k = artKey(s.front.name);
+    const r = k ? remote[k] : undefined;
+    if (k && r?.status === 'done' && r.data) out.set(s.key, { id: `art:${k}`, image: r.data, h: r.h ?? 0.3, n: r.n ?? 2, d: r.d ?? 1 });
   }
   return out;
+}
+
+/** Made-on-request 3D bottles for the bottles on these shelves, checked again every 10 minutes and when the app comes back. */
+function useRemoteArt(shelves: Slot[][]) {
+  const [remote, setRemote] = useState<Record<string, RemoteArt>>({});
+  const asks = useMemo(() => shelves.flat().map((s) => ({ name: s.front.name, category: s.front.category })), [shelves]);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      remoteArtFor(asks).then((r) => {
+        if (live) setRemote(r);
+      });
+    void load();
+    const timer = setInterval(load, 10 * 60 * 1000);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void load();
+    });
+    return () => {
+      live = false;
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [asks]);
+  return remote;
 }
 
 function ShelfView({ shelves, per, width, onOpen, onFail, snapshotRef }: { shelves: Slot[][]; per: number; width: number; onOpen: (id: string) => void; onFail?: () => void; snapshotRef?: MutableRefObject<BarSnapshot | null> }) {
@@ -67,7 +103,8 @@ function ShelfView({ shelves, per, width, onOpen, onFail, snapshotRef }: { shelv
   const [spots, setSpots] = useState<Spot[] | null>(null);
   // Brand bottle per slot, once its picture is handed over (null: none, a name plate). Null until the first pass is done.
   const [photos, setPhotos] = useState<Record<string, Brand | null> | null>(null);
-  const brands = useMemo(() => brandsFor(shelves), [shelves]);
+  const remote = useRemoteArt(shelves);
+  const brands = useMemo(() => brandsFor(shelves, remote), [shelves, remote]);
   const given = useRef(new Set<string>());
   const snapWait = useRef<((d: string | null) => void) | null>(null);
   const drawnRef = useRef(false);
@@ -79,7 +116,7 @@ function ShelfView({ shelves, per, width, onOpen, onFail, snapshotRef }: { shelv
     const out: Record<string, Brand | null> = {};
     for (const s of shelves.flat()) out[s.key] = null;
     const jobs = [...brands].map(async ([key, { image, ...b }]) => {
-      const data = await brandPictureData(b.id, image);
+      const data = typeof image === 'string' ? image : await brandPictureData(b.id, image);
       if (!live || !data) return;
       if (!given.current.has(b.id) && web.current && ready) {
         web.current.injectJavaScript(`window.addPhoto(${JSON.stringify(b.id)}, ${JSON.stringify(data)}); true;`);
@@ -180,7 +217,9 @@ function ShelfView({ shelves, per, width, onOpen, onFail, snapshotRef }: { shelv
       )}
       {(spots ?? []).map((p) => {
         const slot = bySlot.get(p.key);
-        return slot ? <BottleSpot key={p.key} spot={p} slot={slot} w={(width / per) * 0.86} onOpen={onOpen} /> : null;
+        if (!slot) return null;
+        const k = p.kind === 'plate' ? artKey(slot.front.name) : null;
+        return <BottleSpot key={p.key} spot={p} slot={slot} w={(width / per) * 0.86} onOpen={onOpen} coming={!!k && artOnItsWay(remote[k])} />;
       })}
     </View>
   );
@@ -194,12 +233,12 @@ function hitBox(spot: Spot, w: number) {
   return { position: 'absolute' as const, left: spot.x - w / 2, top, width: w, height: Math.max(44, bottom - top) };
 }
 
-function BottleSpot({ spot, slot, w, onOpen }: { spot: Spot; slot: Slot; w: number; onOpen: (id: string) => void }) {
+function BottleSpot({ spot, slot, w, onOpen, coming }: { spot: Spot; slot: Slot; w: number; onOpen: (id: string) => void; coming?: boolean }) {
   const b = slot.front;
   const chip = [slot.count > 1 && !slot.pack ? `×${slot.count}` : '', slot.pack ? `${leftOf(b.level, b.packSize ?? 0)} left` : '', showsPercent(slot) ? `${Math.round(slot.level * 100)}%` : '']
     .filter(Boolean)
     .join(' · ');
-  const label = `${bottleA11yLabel(b.name, b.category, b.level, b.packSize)}${slot.count > 1 ? `. You have ${slot.count}` : ''}`;
+  const label = `${bottleA11yLabel(b.name, b.category, b.level, b.packSize)}${slot.count > 1 ? `. You have ${slot.count}` : ''}${coming ? '. 3D bottle on its way' : ''}`;
   return (
     <>
       <Press
@@ -210,6 +249,14 @@ function BottleSpot({ spot, slot, w, onOpen }: { spot: Spot; slot: Slot; w: numb
       >
         <View style={{ flex: 1 }} />
       </Press>
+      {coming ? (
+        <View pointerEvents="none" style={[styles.coming, { top: Math.max(0, spot.base - 64), left: spot.x - 50 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <ActivityIndicator size="small" color={colors.brass} />
+          <Text style={styles.comingText} numberOfLines={2}>
+            3D bottle on its way
+          </Text>
+        </View>
+      ) : null}
       {chip ? (
         <View pointerEvents="none" style={[styles.chip, { top: spot.base + 6, left: spot.x - 50 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <Text style={styles.chipText} numberOfLines={1}>
@@ -224,6 +271,8 @@ function BottleSpot({ spot, slot, w, onOpen }: { spot: Spot; slot: Slot; w: numb
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   chip: { position: 'absolute', width: 100, alignItems: 'center' },
+  coming: { position: 'absolute', width: 100, alignItems: 'center', gap: 4 },
+  comingText: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 13, color: colors.dust, textAlign: 'center' },
   chipText: {
     fontFamily: fonts.semibold,
     fontSize: 11,

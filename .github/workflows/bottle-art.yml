@@ -1,0 +1,40 @@
+# 3D bottles made on request (Glen, December 20): every hour, makes the bottles phones asked for.
+# See tools/bottle-art/README.md. Free: GitHub Actions on this public repository.
+name: bottle-art
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bottle-art
+  cancel-in-progress: false
+
+jobs:
+  make:
+    name: Make waiting 3D bottles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anything waiting?
+        id: wait
+        run: |
+          pip install --quiet pillow numpy
+          python3 tools/bottle-art/worker.py --waiting | tee -a "$GITHUB_OUTPUT"
+      - name: Install Blender
+        if: steps.wait.outputs.waiting != '0'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends blender > /dev/null
+          blender --version | head -1
+      - name: Make the bottles
+        if: steps.wait.outputs.waiting != '0'
+        env:
+          BOTTLE_ART_TOKEN: ${{ secrets.BOTTLE_ART_TOKEN }}
+          BRAVE_SEARCH_KEY: ${{ secrets.BRAVE_SEARCH_KEY }}
+        run: python3 tools/bottle-art/worker.py --limit 8
