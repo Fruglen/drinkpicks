@@ -131,6 +131,9 @@ def from_open_food_facts(key, name):
     data = json.loads(get(f"https://world.openfoodfacts.org/cgi/search.pl?search_terms={q}&search_simple=1&json=1&page_size=30"
                           "&fields=code,product_name,brands,image_front_url"))
     out = []
+    if os.environ.get("BOTTLE_ART_DEBUG"):
+        for p in data.get("products", [])[:15]:
+            print(f"    off: {p.get('brands')!r} {p.get('product_name')!r} front={bool(p.get('image_front_url'))}", flush=True)
     for p in data.get("products", []):
         title = f"{p.get('brands') or ''} {p.get('product_name') or ''}"
         img = p.get("image_front_url")
@@ -299,6 +302,7 @@ def make(key, name, category=None, size_ml=None):
         except Exception as e:  # noqa: BLE001
             print(f"  {source.__name__}: {e}", flush=True)
             continue
+        print(f"  {source.__name__}: {len(found)} photos named as this bottle", flush=True)
         for img_url, page in found[:12]:
             try:
                 img = Image.open(io.BytesIO(get(img_url)))

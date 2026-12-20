@@ -43,6 +43,7 @@ jobs:
         env:
           TRY_NAME: ${{ inputs.try_name }}
           BRAVE_SEARCH_KEY: ${{ secrets.BRAVE_SEARCH_KEY }}
+          BOTTLE_ART_DEBUG: "1"
         run: python3 tools/bottle-art/worker.py --try "$TRY_NAME"
       - name: Make the bottles
         if: steps.wait.outputs.waiting != '0' && steps.wait.outputs.waiting != 'try'
