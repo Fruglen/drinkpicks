@@ -5,7 +5,11 @@
 // the shelf, never a drawn bottle and never someone's own photo. See MISSING-BOTTLE-PHOTOS.md.
 //
 // A bottle matches only its exact product (Hennessy VS, not Hennessy XO): names are compared after
-// dropping kind words ("vodka", "whisky"), sizes and punctuation.
+// dropping kind words ("vodka", "whisky"), sizes, strength and punctuation. Scanned and library names
+// often carry more words than ours ("Grey Goose Original Vodka", "Irish Whiskey Jameson (40%)"): such a
+// name still matches when every word of one of our names is in it and each word left over only says
+// where it is from or that it is the standard bottle (NEUTRAL). Any other word ("Black Barrel", "18",
+// "Citron") means another product, which gets a name plate.
 
 export type BrandBottle = {
   slug: string;
@@ -127,6 +131,11 @@ export function canonical(name: string): string {
     .replace(/[̀-ͯ]/g, '')
     .replace(/['’]/g, '')
     .replace(/\b\d+(\.\d+)?\s*(ml|cl|l|oz|ltr|liter|litre)\b/g, ' ')
+    // Strength: "40%", "40 % vol", "80 proof", "alc. 40% by vol".
+    // A 0% bottle is another product (Heineken 0.0), so "0%" stays and blocks a match.
+    .replace(/\b(?:[1-9]\d*(\.\d+)?|0\.\d*[1-9]\d*)\s*%(\s*(abv|vol))?/g, ' ')
+    .replace(/\b\d+(\.\d+)?\s*proof\b/g, ' ')
+    .replace(/\b(abv|alc|vol|by)\b/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
   return s
@@ -138,10 +147,46 @@ export function canonical(name: string): string {
 const BY_NAME = new Map<string, string>();
 for (const [slug, e] of Object.entries(ENTRIES)) for (const n of e.names) BY_NAME.set(canonical(n), slug);
 
+// Words a scanned or library name may carry beyond ours without it being another bottle: where it is
+// made, who makes it, and words that only say it is the standard bottle.
+const NEUTRAL = new Set(
+  ('original imported import classic de du la le el des di del product products made in from bottled distilled distillery distillers ' +
+    'company co spirit spirits agave beer bitters aperitif handmade maison house ' +
+    'ireland france french mexico mexican scotland scottish sweden swedish italy italian holland dutch netherlands england english ' +
+    'usa us american america texas canada canadian cuba cuban venezuela jamaica jamaican australia australian japan ' +
+    'diageo pernod ricard davide suntory lvmh').split(' '),
+);
+/** Same word, allowing a dropped "s" ("Tito Handmade" for "Tito's Handmade"). */
+const same = (a: string, b: string) => a === b || a + 's' === b || a === b + 's';
+
+const ENTRY_WORDS: { slug: string; words: string[] }[] = [];
+for (const [slug, e] of Object.entries(ENTRIES)) for (const n of e.names) ENTRY_WORDS.push({ slug, words: canonical(n).split(' ').filter(Boolean) });
+
+/** The slug whose name fits this one with only neutral words left over; the most specific fit wins, a tie is no match. */
+function looseSlug(key: string): string | null {
+  const words = key.split(' ').filter(Boolean);
+  if (!words.length) return null;
+  let best: string | null = null;
+  let bestLen = 0;
+  let tie = false;
+  for (const { slug, words: ours } of ENTRY_WORDS) {
+    if (!ours.length || ours.length < bestLen) continue;
+    if (!ours.every((w) => words.some((x) => same(x, w)))) continue;
+    if (!words.every((x) => ours.some((w) => same(x, w)) || NEUTRAL.has(x))) continue;
+    if (ours.length > bestLen) {
+      best = slug;
+      bestLen = ours.length;
+      tie = false;
+    } else if (slug !== best) tie = true;
+  }
+  return tie ? null : best;
+}
+
 /** The brand's own bottle for this name, or null when Drinkpicks has none (it then gets a name plate). */
 export function brandBottleFor(name: string | null | undefined): BrandBottle | null {
   if (!name) return null;
-  const slug = BY_NAME.get(canonical(name));
+  const key = canonical(name);
+  const slug = BY_NAME.get(key) ?? looseSlug(key);
   if (!slug) return null;
   const { names: _names, must, ...e } = ENTRIES[slug];
   if (must && !must.test(name.toLowerCase())) return null;
