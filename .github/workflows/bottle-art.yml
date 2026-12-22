@@ -10,6 +10,10 @@ on:
       try_name:
         description: "Only look for this bottle and show what was found (nothing is stored)"
         required: false
+      publish_brand:
+        description: "Store the app's own brand pictures in the table (for phones on an older version)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,8 +23,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  publish-brand:
+    name: Store the app's brand pictures
+    if: inputs.publish_brand
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Store them
+        env:
+          BOTTLE_ART_TOKEN: ${{ secrets.BOTTLE_ART_TOKEN }}
+        run: |
+          pip install --quiet pillow numpy
+          python3 tools/bottle-art/publish_brand.py --limit 50
+
   make:
     name: Make waiting 3D bottles
+    if: ${{ !inputs.publish_brand }}
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:

@@ -21,6 +21,10 @@ describe('brand bottles from scanned names', () => {
       ['Moët & Chandon Champagne Impérial Brut 12% vol', 'moet'],
       ['Tanqueray London Dry Gin Imported', 'tanqueray'],
       ['Diageo Tanqueray', 'tanqueray'],
+      // The alcohol-free bottle, never the regular Heineken.
+      ['Heineken 0% beer', 'heineken-00'],
+      ['Heineken 0% Alc', 'heineken-00'],
+      ['Heineken 5% vol', 'heineken'],
     ];
     for (const [name, slug] of cases) expect([name, brandBottleFor(name)?.slug]).toEqual([name, slug]);
   });
@@ -31,7 +35,7 @@ describe('brand bottles from scanned names', () => {
       'Grey Goose le Citron Flavored Vodka', 'Absolut Grapefruit', 'Absolut Blackcurrant Vodka', 'Baileys Chocolate', 'Baileys Salted Caramel',
       'Bacardi Black Rum', 'Bacardi 8 Year Dark Bahamian Rum', 'Moet & Chandon Champagne Rosé Impérial', 'Tanqueray Gin Flor de Sevilla',
       'Tanqueray Blackcurrant Royale Distilled Gin', 'Aperol Spritz', 'Aperol Soda', 'Don julio', 'Hennessy Henny Berry', 'Campari Wild Turkey',
-      'Campari Skyy Vodka', 'Heineken 0.0', 'Heineken 0% beer', 'Heineken 0% Alc', 'Hennessy Fine de Cognac', 'Heineken Silver', 'Corona Light', 'Bacardi Grey Goose Altius',
+      'Campari Skyy Vodka', 'Hennessy Fine de Cognac', 'Heineken Silver', 'Corona Light', 'Bacardi Grey Goose Altius',
     ])
       expect([n, brandBottleFor(n)?.slug ?? null]).toEqual([n, null]);
   });

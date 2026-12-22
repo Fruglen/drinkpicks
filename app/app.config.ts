@@ -16,7 +16,7 @@ const config: ExpoConfig = {
   name: 'Drinkpicks',
   slug: 'drinkpicks',
   scheme: 'drinkpicks',
-  version: '1.0.1',
+  version: '1.0.2',
   orientation: 'portrait',
   icon: './assets/brand/icon.png',
   userInterfaceStyle: 'dark',
