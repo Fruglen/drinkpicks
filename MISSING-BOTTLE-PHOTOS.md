@@ -1,17 +1,17 @@
-# Bottles still missing a brand bottle picture
+# Brand bottle pictures: what the app has
 
-Updated December 12, 2026 (build 24).
+Updated December 21, 2026 (build 27). Every catalog bottle now has its real brand picture.
 
 ## How the bar shows bottles (build 20)
 
 1. Scanning or photographing a bottle only identifies it, for example "Don Julio Reposado". The photo is never saved or used.
 2. The bottle on the shelf is the brand's own bottle picture, made into a clean 3D bottle: the brand's label, the bottle's real outline, no photo background.
-3. The brand pictures are the brands' own official bottle photos: 30 from the Drinkpicks website (drinkpicks.vercel.app), Don Julio Reposado from donjulio.com and Heineken from heineken.com (build 21), and 51 more from each brand's own website (build 24). The app now has 83 built in. The address of every build 24 photo is in `design-kit/images/brand-bottles/SOURCES.md`.
+3. The brand pictures are the brands' own official bottle photos: 30 from the Drinkpicks website (drinkpicks.vercel.app), Don Julio Reposado from donjulio.com and Heineken from heineken.com (build 21), 51 more from each brand's own website (build 24), and the last 36 catalog bottles (build 27: 11 from the brand's own website, 25 the brand's studio photo as shown by a shop, a distributor or Open Food Facts). The app now has 119 built in. The address of every photo from build 24 on is in `design-kit/images/brand-bottles/SOURCES.md`.
 4. A bottle with no brand picture yet stands on the shelf as a brass name plate with its name. Nothing is drawn, and no photo with a background is used.
 
-## Part 1: bottles that have a brand picture (83)
+## Part 1: bottles that have a brand picture (119)
 
-Catalog bottles (76 of 112):
+Catalog bottles (all 112):
 
 - Don Julio Reposado (Tequila)
 - Heineken (Beer)
@@ -94,6 +94,45 @@ Added in build 24, each from the brand's own website:
 - High Noon Sun Sips (Seltzer)
 - Angry Orchard Crisp Apple (Cider)
 
+Added December 21 (build 27):
+
+- Courvoisier VS (Cognac)
+- Wild Turkey 101 (Whiskey)
+- Modelo Negra (Beer)
+- Kona Big Wave (Beer)
+- Topo Chico Hard Seltzer (Seltzer)
+- Rémy Martin 1738 (Cognac)
+- Johnnie Walker Red (Whiskey)
+- Bumbu (Rum)
+- St-Germain (Liqueur)
+- Tecate (Beer)
+- Peroni Nastro Azzurro (Beer)
+- Fireball (Liqueur)
+- Coors Light (Beer)
+- Miller Lite (Beer)
+- Blue Moon Belgian White (Beer)
+- Hendrick's (Gin)
+- Smirnoff No. 21 (Vodka)
+- Suntory Toki (Whiskey)
+- Bulleit Bourbon (Whiskey)
+- Casamigos Blanco (Tequila)
+- Casamigos Reposado (Tequila)
+- Clase Azul Reposado (Tequila)
+- Belvedere (Vodka)
+- Aviation (Gin)
+- Dom Pérignon (Champagne)
+- Josh Cellars Cabernet (Wine)
+- Caymus Cabernet (Wine)
+- Heineken 0.0 (Non-alcoholic)
+- Pacifico (Beer)
+- Dos Equis Lager (Beer)
+- Michelob Ultra (Beer)
+- Bud Light (Beer)
+- Stella Artois (Beer)
+- Guinness Draught (Beer)
+- Yuengling Lager (Beer)
+- Strongbow (Cider)
+
 Also matched when someone adds them (not in the catalog list):
 
 - Havana Club 7 (Rum)
@@ -104,53 +143,11 @@ Also matched when someone adds them (not in the catalog list):
 - Johnnie Walker Gold Label (Whiskey)
 - Johnnie Walker Green Label (Whiskey)
 
-## Part 2: catalog bottles with no brand picture yet (36 of 112)
+## Part 2: catalog bottles with no brand picture
 
-These show a brass name plate on the shelf until a brand picture is added. The reason is what the brand's own website offered on December 11 and 12, 2026.
+None.
 
-1. The site only had photos of a different bottle of the brand:
-   - Courvoisier VS (Cognac): only the Courvoisier Extra bottle.
-   - Wild Turkey 101 (Whiskey): only the plain Wild Turkey bourbon label, not the 101.
-   - Modelo Negra (Beer): only other Modelo cans.
-   - Kona Big Wave (Beer): only the tap handle and other Kona cans.
-   - Topo Chico Hard Seltzer (Seltzer): only the mineral water bottles.
-2. The site only had scene photos, with glasses, food or people in front of the bottle:
-   - Rémy Martin 1738 (Cognac)
-   - Johnnie Walker Red (Whiskey)
-   - Bumbu (Rum)
-   - St-Germain (Liqueur)
-   - Tecate (Beer)
-   - Peroni Nastro Azzurro (Beer)
-3. Fireball (Liqueur): the only bottle picture is a sticker-style drawing outline around the photo, which would look fake on the shelf.
-4. The site sits behind a birth-date gate. It was not filled in:
-   - Coors Light (Beer)
-   - Miller Lite (Beer)
-   - Blue Moon Belgian White (Beer)
-5. The site turned the download away or could not be reached:
-   - Hendrick's (Gin)
-   - Smirnoff No. 21 (Vodka)
-   - Suntory Toki (Whiskey)
-6. No single, straight-on bottle photo was found on the brand's site:
-   - Bulleit Bourbon (Whiskey)
-   - Casamigos Blanco (Tequila)
-   - Casamigos Reposado (Tequila)
-   - Clase Azul Reposado (Tequila)
-   - Belvedere (Vodka)
-   - Aviation (Gin)
-   - Dom Pérignon (Champagne)
-   - Josh Cellars Cabernet (Wine)
-   - Caymus Cabernet (Wine)
-   - Heineken 0.0 (Non-alcoholic)
-   - Pacifico (Beer)
-   - Dos Equis Lager (Beer)
-   - Michelob Ultra (Beer)
-   - Bud Light (Beer)
-   - Stella Artois (Beer)
-   - Guinness Draught (Beer)
-   - Yuengling Lager (Beer)
-   - Strongbow (Cider)
-
-Bottles people type in that are not in the catalog also get a name plate, unless they match one of the 83 brand pictures.
+Bottles people type in that are not in the catalog also get a name plate, unless they match one of the 119 brand pictures.
 
 ## Notes on the pictures we have
 
@@ -161,6 +158,7 @@ Bottles people type in that are not in the catalog also get a name plate, unless
 5. Macallan 12 is the Macallan 12 Double Cask bottle. Meiomi is the Pinot Noir. Martini & Rossi Sweet Vermouth is the Rosso bottle. 1800 Silver shows the current "Blanco" label.
 6. Glenlivet 12: the brand's photo also shows a glass beside the bottle; it was cropped to the bottle only.
 7. Angel's Envy and Budweiser: the brand's photos are small, so their labels look a little soft up close.
+8. Build 27 shows these as the can or label in the photo: Miller Lite (12 oz can), Guinness Draught (440 ml can), Topo Chico Hard Seltzer (Tangy Lemon Lime can), Tecate Original (retro label), Dom Pérignon (Vintage 2006), Caymus Cabernet (2023), Bud Light and Courvoisier VS (an earlier label). Swap in a newer photo when the brand publishes a clean one.
 
 ## How to add more brand pictures
 
