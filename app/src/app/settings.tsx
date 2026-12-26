@@ -222,7 +222,7 @@ export default function Settings() {
 
       <SectionTitle title="You" />
       <Field label="Name" value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} returnKeyType="done" accessibilityLabel="Your name" />
-      <Field label="City (optional)" value={city} onChangeText={setCity} onBlur={saveCity} onSubmitEditing={saveCity} returnKeyType="done" maxLength={60} placeholder="Houston" hint="Used only for Trending near you." />
+      <Field label="City (optional)" value={city} onChangeText={setCity} onBlur={saveCity} onSubmitEditing={saveCity} returnKeyType="done" maxLength={60} placeholder="Houston" hint="For Trending near you. A public crowd list shows it too." />
       <Group>
         <InfoRow label="21 or older" value={profile.ageConfirmedAt ? `Confirmed ${shortDate(profile.ageConfirmedAt)}` : 'Not confirmed'} last />
       </Group>
@@ -381,11 +381,12 @@ export default function Settings() {
       </Sheet>
       <Sheet visible={info === 'privacy'} onClose={() => setInfo(null)} title="Privacy">
         <View style={styles.sheet}>
-          <Text variant="body">Your bar stays on this phone. If you sign in, a backup copy is kept with your account so a new phone can get it back. Only you can read it, and Back up my bar turns it off. Share my bar on the Friends tab sends a list only when you tap it.</Text>
+          <Text variant="body">Your bar is saved on this phone. If you sign in, a backup copy is kept with your account so a new phone can get it back. Other users cannot see it, and Back up my bar turns it off. A household bar is shared with the people in it, but never what you paid. Share my bar on the Friends tab sends it only when you tap it.</Text>
           <Text variant="body">Drinkpicks never sells your data, and it does not sell drinks or alcohol. It helps you know what to get. You buy drinks yourself at a store near you.</Text>
-          <Text variant="body">A party link or public crowd list shows the drink list and your first name. It never shows guest names, your bar or your address. Stop sharing at any time.</Text>
-          <Text variant="body">If Share usage stats is on, the app counts which screens and features are used, under a random id that is not linked to your account. No names, emails, drink names or locations. Turn it off at any time on this screen.</Text>
-          <Text variant="body">You can export your data or delete it at any time on this screen.</Text>
+          <Text variant="body">A party link or public crowd list shows the drink list and your first name. It never shows guest names, your bar or your address. A public list also shows your city if you add it. Stop sharing at any time.</Text>
+          <Text variant="body">A party invite is kept on our server with your guests&apos; answers and photos. People with the link can see it. The full address shows only to guests who answer Going or Maybe.</Text>
+          <Text variant="body">If Share usage stats is on, the app counts which screens and features are used, under a random id that is not linked to your account. No names, emails, drink names or locations. If the app crashes, it sends an error report, saved with your account if you are signed in. The same switch turns both off.</Text>
+          <Text variant="body">On this screen you can export or erase what is on this phone. Delete my account deletes what is saved with it on our server too.</Text>
         </View>
       </Sheet>
       <Sheet visible={info === 'feedback'} onClose={() => setInfo(null)} title="Send feedback">
