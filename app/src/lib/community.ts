@@ -8,6 +8,7 @@ import type { Party, PartyItem } from '@/data/types';
 import type { Crowd } from './crowd';
 import type { PartyKind } from './party-kinds';
 import { randomString } from './random';
+import { firstName } from './share-text';
 import { supabase } from './supabase';
 
 export const REPORT_REASONS = [
@@ -66,7 +67,8 @@ export async function shareParty(party: Party, items: PartyItem[], o: ShareOptio
       {
         local_id: party.id,
         title: party.title.slice(0, 80),
-        host_name: o.hostName.slice(0, 60),
+        // Anyone with the link, or anyone signed in for a public list, sees this. First name only.
+        host_name: firstName(o.hostName).slice(0, 60),
         kind: party.kind,
         kind_label: party.kindLabel,
         crowd: party.crowd,

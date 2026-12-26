@@ -11,7 +11,8 @@ export const THANKS_TONES = ['warm', 'short', 'fun'] as const;
 export type ThanksTone = (typeof THANKS_TONES)[number];
 export const THANKS_TONE_LABEL: Record<ThanksTone, string> = { warm: 'Warm', short: 'Short', fun: 'Fun' };
 
-const first = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+/** "Glen Smith" is "Glen". The only part of a name that goes on anything public. */
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
 
 /** "the Hennessy", "the Hennessy and the tonic", "the Hennessy, the lime and the ice" */
 function broughtList(items: string[]): string {
@@ -25,7 +26,7 @@ function broughtList(items: string[]): string {
  * with a thanks for what they brought. Never about drinking more; it ends with the photos link when there is one.
  */
 export function thanksMessage(o: { tone: ThanksTone; title: string; guest?: string; brought?: string[]; link?: string | null; host?: string }): string {
-  const who = o.guest ? first(o.guest) : '';
+  const who = o.guest ? firstName(o.guest) : '';
   const brought = broughtList(o.brought ?? []);
   const hi = who ? `${who}, thank` : 'Thank';
   let body: string;
@@ -39,7 +40,7 @@ export function thanksMessage(o: { tone: ThanksTone; title: string; guest?: stri
     default:
       body = `${hi} you for coming to ${o.title}. It meant a lot to have you there.${brought ? ` Thank you for bringing ${brought}, too.` : ''} Hope you got home safe.`;
   }
-  const sign = o.host?.trim() ? `\n– ${first(o.host)}` : '';
+  const sign = o.host?.trim() ? `\n– ${firstName(o.host)}` : '';
   const photos = o.link ? `\n\nPhotos from the night: ${o.link}` : '';
   return `${body}${sign}${photos}`;
 }

@@ -75,7 +75,7 @@ export default function Privacy() {
         <InfoRow label="Wishlist" value={String(wishlist.length)} />
         <InfoRow label="Tried out" value={String(local?.tried ?? 0)} last />
       </Group>
-      <Text variant="caption">Your bar, notes, prices and ratings stay on this phone. Label photos are read on the phone and never uploaded.</Text>
+      <Text variant="caption">Saved on this phone. When cloud backup is on, a copy is in your account too. Label photos are read on the phone and never uploaded.</Text>
 
       <SectionTitle title="In your account" />
       {session ? (
@@ -88,18 +88,21 @@ export default function Privacy() {
             <InfoRow label="Party invites you host" value={account ? String(account.invites) : '…'} />
             <InfoRow label="Shared party lists" value={account ? String(account.lists) : '…'} last />
           </Group>
-          <Text variant="caption">Only you can read your backup. Guests see an invite only through its link, until 30 days after the party.</Text>
+          <Text variant="caption">Other users cannot see your backup. An invite and its answers are kept until you delete the invite. Its link stops working 30 days after the party, unless you pick another date.</Text>
         </>
       ) : (
-        <Text variant="secondary">No account. Nothing about you is stored online.</Text>
+        <Text variant="secondary">No account, so your bar is not copied online. If you answer an invite, the host gets your answer and it is kept with the invite.</Text>
       )}
 
       <SectionTitle title="Who sees what" />
       <Group>
         <InfoRow label="Your bar" value="Only you" />
+        <InfoRow label="Household bar" value="People in your household" />
         <InfoRow label="Share my bar" value="People you send it to" />
         <InfoRow label="Party invites" value="People with the link" />
-        <InfoRow label="What guests like to drink" value="Only the host" last />
+        <InfoRow label="Full party address" value="Guests going or maybe" />
+        <InfoRow label="What guests like to drink" value="Host and cohosts" />
+        <InfoRow label="Public crowd lists" value="Other signed-in people" last />
       </Group>
 
       <SectionTitle title="Your switches" />
@@ -107,9 +110,9 @@ export default function Privacy() {
         <InfoRow label="App Lock" value={local ? (local.lock ? 'On' : 'Off') : '…'} valueColor={local?.lock ? colors.sage : undefined} />
         <InfoRow label="Usage and crash stats" value={stats == null ? '…' : stats ? 'On' : 'Off'} last />
       </Group>
-      <Text variant="caption">Usage stats never include your name, email or drink names.</Text>
+      <Text variant="caption">Usage stats never include your name, email or drink names. If you are signed in, crash reports are saved with your account.</Text>
       <Button kind="secondary" label="Change in Settings" onPress={() => router.back()} />
-      <Text variant="caption">{`Export or delete everything any time in Settings, under Your data.${session ? ' Deleting your account removes it all from our servers.' : ''}`}</Text>
+      <Text variant="caption">{`Export or erase what is on this phone in Settings, under Your data.${session ? ' Delete my account also deletes what is saved with your account on our server. Answers you gave on other people\'s invites stay, so leave those invites first.' : ''}`}</Text>
     </Screen>
   );
 }

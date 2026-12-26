@@ -78,7 +78,7 @@ export default function Wishlist() {
         </View>
       )}
       <Text variant="caption" style={styles.center}>
-        Your wishlist stays on this phone.
+        Other people can&apos;t see your wishlist unless you share it.
       </Text>
     </Screen>
   );
