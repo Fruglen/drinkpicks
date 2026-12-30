@@ -24,8 +24,8 @@ Glen, December 30: "All the features for new year should be added." Branch `feat
 - [x] **NY-6 Hunt list (feature 40).** Rare bottles on the wishlist, with your own notes; allocated bottles get a lottery and drop-day tip. Local migration 6.
 - [x] **NY-7 Tasting night score cards (feature 41).** Everyone scores each drink 1 to 5, blind if the host wants; results ranked. Local migration 7.
 - [x] **NY-8 Siri file in git.** The root `.gitignore` line `ios/` also hid `app/plugins/ios/DrinkpicksShortcuts.swift`, so the Siri file was only on the Mac. Now `/ios/`. The Mac commits the file once.
-- [ ] **NY-9 [Glen] Two server changes.** Apply `20261211000000_public_party_requests.sql` (public parties; all 31 checks passed in a rolled-back test on the live project December 30) and `20261215090000_app_versions.sql` (please-update screen). Until then those two screens show their error state.
-- [ ] **NY-10 [Glen] First-name change (PR 17).** `20261226120000_public_first_name.sql` cuts full names on lists already shared to first names. It cannot be undone, so it waits for Glen's word.
+- [x] **NY-9 Two server changes (Glen's yes, December 30).** `20261211000000_public_party_requests.sql` and `20261215090000_app_versions.sql` applied to the live project. Public parties checks: 31 of 31 pass on the live database (rolled back). When 1.1.0 is in the App Store, set `app_versions.latest_version` to 1.1.0 so older phones see the update card.
+- [x] **NY-10 First-name change (PR 17, Glen's yes, December 30).** `20261226120000_public_first_name.sql` applied: the 3 lists already shared now show first names only, and new ones are trimmed by the server. The Mac's `first-name-change.local.sh` is no longer needed.
 - [ ] **NY-11 Native extras.** Home screen widget (32), party-day Live Activity (37), iMessage app (38) and voice add with a bottle name (43) need new iOS targets built and checked in Xcode on the Mac.
 - [ ] **NY-12 TestFlight build 28** on the Mac (`npm run ios:archive && npm run ios:upload`). No App Store review until Glen confirms.
 
