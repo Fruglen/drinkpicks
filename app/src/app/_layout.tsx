@@ -143,6 +143,7 @@ export default function RootLayout() {
           <Stack.Screen name="party/[id]/index" />
           <Stack.Screen name="party/[id]/claim/[itemId]" />
           <Stack.Screen name="party/[id]/extras" />
+          <Stack.Screen name="party/[id]/tasting" />
           <Stack.Screen name="party/[id]/share" />
           <Stack.Screen name="party/[id]/drinks-set" />
           <Stack.Screen name="party/[id]/invite/edit" />

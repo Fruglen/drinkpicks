@@ -120,6 +120,8 @@ export type PartyItem = {
 export type PartySuggestion = { id: string; partyId: string; name: string; imageKey: string | null; suggestedBy: string; votes: number; voted: boolean; added: boolean; createdAt: string };
 export type PartyExtra = { id: string; partyId: string; label: string; amount: number; payeeHandle: string; payeeApp: PayApp; paidBy: { name: string; confirmed: boolean }[] };
 
+export type TastingScore = { id: string; partyId: string; itemId: string; taster: string; score: number; note: string | null; updatedAt: string };
+
 export type RestockItem = { id: string; barItemId: string | null; name: string; category: string | null; qty: number; createdAt: string };
 export type HandoffEntry = { id: string; store: Store; items: { name: string; qty: number; barItemId: string | null }[]; createdAt: string; receivedAt: string | null };
 export type ScanLog = { id: string; createdAt: string; bottlesFound: number; mode: 'demo' | 'live' };

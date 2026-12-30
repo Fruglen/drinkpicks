@@ -342,6 +342,19 @@ export default function PartyPage() {
         </View>
       </Card>
 
+      {host && items.length >= 2 ? (
+        <Card onPress={() => router.push({ pathname: '/party/[id]/tasting', params: { id: party.id } })} accessibilityLabel="Tasting score cards. Everyone scores each drink, blind if you like">
+          <View style={styles.coverRow}>
+            <Icon name="star" size={22} color={colors.brass} />
+            <View style={{ flex: 1 }}>
+              <Text variant="h3">Tasting score cards</Text>
+              <Text variant="caption">Everyone scores each drink, blind if you like</Text>
+            </View>
+            <Icon name="chevronRight" size={18} color={colors.brass} />
+          </View>
+        </Card>
+      ) : null}
+
       {host ? (
         <Button kind="ghost" small icon="trash" label="Delete this party" onPress={confirmDelete} />
       ) : null}

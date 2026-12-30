@@ -237,6 +237,23 @@ ALTER TABLE wishlist_item ADD COLUMN hunting INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE wishlist_item ADD COLUMN hunt_note TEXT;
 `,
   },
+  {
+    // Tasting night score cards: each taster scores each drink on the party list, 1 to 5.
+    version: 7,
+    sql: `
+CREATE TABLE IF NOT EXISTS tasting_score (
+  id TEXT PRIMARY KEY,
+  party_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  taster TEXT NOT NULL,
+  score INTEGER NOT NULL CHECK (score BETWEEN 1 AND 5),
+  note TEXT,
+  updated_at TEXT NOT NULL,
+  UNIQUE (party_id, item_id, taster)
+);
+CREATE INDEX IF NOT EXISTS tasting_score_party ON tasting_score (party_id);
+`,
+  },
 ];
 
 export const LATEST_VERSION = migrations[migrations.length - 1].version;
