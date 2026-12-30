@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds a signed Release archive of Drinkpicks on this Mac. No cloud build service.
-# Needs: Xcode signed in to your Apple ID (Xcode > Settings > Accounts), CocoaPods,
-# and APPLE_TEAM_ID in app/.env.local.
+# Needs: CocoaPods, APPLE_TEAM_ID in app/.env.local, and either the App Store Connect API key there
+# (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH) or Xcode signed in to your Apple ID (Xcode > Settings > Accounts).
 set -euo pipefail
 # CocoaPods needs a UTF-8 locale (it fails with Encoding::CompatibilityError otherwise).
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
@@ -24,6 +24,13 @@ SCHEME=$(basename "$WORKSPACE" .xcworkspace)
 mkdir -p build
 ARCHIVE="build/Drinkpicks-build-$BUILD.xcarchive"
 
+# Use an App Store Connect API key when app/.env.local has one (skips Xcode's Apple ID sign-in).
+AUTH=()
+if [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ] && [ -f "${ASC_KEY_PATH:-}" ]; then
+  AUTH=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+  echo "Using the App Store Connect API key."
+fi
+
 xcodebuild \
   -workspace "$WORKSPACE" \
   -scheme "$SCHEME" \
@@ -31,6 +38,7 @@ xcodebuild \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" \
   -allowProvisioningUpdates \
+  ${AUTH[@]+"${AUTH[@]}"} \
   DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
   CODE_SIGN_STYLE=Automatic \
   archive

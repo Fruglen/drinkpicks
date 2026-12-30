@@ -43,7 +43,7 @@ YOUR BAR
 PARTIES
 - Pick the party type and the crowd. Get a drink list sized for your guest count.
 - Friends claim what they will bring, so nothing doubles up.
-- Share a link: guests see the list and vote in any browser. No app needed.
+- Share a link: friends open the list in Drinkpicks, vote and claim a drink.
 - After the party, rate the drinks and share a "what we drank" card.
 - Chip-in links for food, ice, mixers and cups (Venmo, Cash App, Zelle). No money moves in the app, and never for drinks.
 - Send the drink list to a group chat with the iMessage app. Friends tap "I'll bring it".
@@ -77,6 +77,7 @@ The New Year update.
 - Party-day countdown on your lock screen.
 - Drinkpicks in Messages: send the drink list to the group chat, and friends tap "I'll bring it".
 - Add a bottle by voice with Siri.
+- Bottle suggestions as you type, on every list. One tap adds it.
 - Your year at the bar: a card to share.
 - Batch calculator: turn one recipe into a pitcher for the group.
 - Tasting night score cards, blind if you like.
@@ -153,7 +154,7 @@ Before Picks AI is turned on (`EXPO_PUBLIC_AI_LIVE=1`): add Google Gemini to the
 > Most features work without an account: start empty, then add a bottle by photo, barcode or name (for example search "Hennessy VS" in Add a bottle).
 >
 > To test sharing, crowd lists and trending, sign in with the review account below (Settings, Sign in or make an account). Then:
-> - Share a link: make a party, tap Share a link. The link opens in Safari with no app needed.
+> - Share a link: make a party, tap Share a link. In Safari the link shows the party name and buttons to get or open Drinkpicks. The list and votes open in the app.
 > - Crowd lists: Parties tab, Crowd lists. Tap "•••" on any list to Report, Hide or Block.
 > - Trending: Parties tab, Trending near you. It fills as parties plan and vote, so it may be empty.
 >
@@ -179,7 +180,7 @@ Suggested set, in order:
 3. Restock list
 4. New party: type and crowd
 5. Party drink list with claims and votes
-6. Party link page in Safari (guest view)
+6. Party link opened in the app (guest view)
 7. Recap card
 8. Crowd lists
 
