@@ -13,8 +13,8 @@ let keepColumns: [String: ClosedRange<Int>] = [
 ]
 
 // Pictures that arrive already cut out (see-through background) where the subject masking picks only
-// part of the label art: keep the picture's own outline.
-let ownOutline: Set<String> = ["b-voodooranger"]
+// part of the label art, or eats into a white can or leaves a hole in a dark bottle: keep the picture's own outline.
+let ownOutline: Set<String> = ["b-voodooranger", "b-josh-cabernet", "b-topochico"]
 
 let args = CommandLine.arguments
 let inDir = URL(fileURLWithPath: args[1]), outDir = URL(fileURLWithPath: args[2])

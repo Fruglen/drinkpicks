@@ -47,3 +47,7 @@ python3 tools/bottle-art/worker.py --try "Woodinville Straight Bourbon Whiskey"
 ## Next
 
 - Square and flask bottles (Jack Daniel's style): today every made bottle is built round. A side photo or a known-shape list would give the right cross-section (`n`, `d`).
+
+## The app's own brand pictures
+
+`publish_brand.py` stores the brand pictures that are built into the app (added since build 24) in the table too, so phones on an older version get them. Run it from the Actions page: bottle-art, Run workflow, tick "Store the app's own brand pictures". It skips the ones already stored, and stores at most 50 per run because the table takes 60 new bottles an hour. Bottles whose key also fits the brand's other bottles (for example Johnnie Walker Red) are left out.
