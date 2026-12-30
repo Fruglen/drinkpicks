@@ -12,6 +12,23 @@ Legend: **[Claude]** = Claude can do. **[Glen]** = Needs Glen.
 - **Backend is Supabase** for database, auth and storage.
 - **Sign-in:** Supabase email sign-in for now and in all TestFlight builds. Apple + Google sign-in come before App Store submission (ticket A1).
 
+## Version 1.1.0 (December 30, 2026): the New Year update
+
+Glen, December 30: "All the features for new year should be added." Branch `feat/new-year-build`.
+
+- [x] **NY-1 Open work merged.** PR 15 (Vercel only builds the website branch), 16 (privacy policy), 17 (clean photo uploads, first names in public), 14 and 12 (last 36 brand bottles, build 27), the Expo SDK 58 patch updates (B23-3), the emerald accent and button effects, the please-update screen, store bidding (host quotes in the app), and U1 public parties and in-app party links.
+- [x] **NY-2 Bar Wrapped (feature 48).** "Your 2026 at the bar": bottles added, new kinds, parties hosted, guests welcomed, top rated, as a card to share. On My Bar in December and January, and from Bar stats. Counts only, never amounts drunk.
+- [x] **NY-3 Batch calculator (feature 45).** "Make a batch for a group" on a recipe in What can I make?: standard specs for 70+ drinks, water for the pitcher, the fizzy part for each glass, bottles to have.
+- [x] **NY-4 Host gift helper (feature 34).** From a friend's bar or a friend's party: refills of favorites running low, a step up in the kind they collect, real catalog bottles. Save to the wishlist. No prices or stores.
+- [x] **NY-5 Bar value and insurance list (feature 44).** Bar stats adds up the prices you typed in and exports every bottle as a CSV file.
+- [x] **NY-6 Hunt list (feature 40).** Rare bottles on the wishlist, with your own notes; allocated bottles get a lottery and drop-day tip. Local migration 6.
+- [x] **NY-7 Tasting night score cards (feature 41).** Everyone scores each drink 1 to 5, blind if the host wants; results ranked. Local migration 7.
+- [x] **NY-8 Siri file in git.** The root `.gitignore` line `ios/` also hid `app/plugins/ios/DrinkpicksShortcuts.swift`, so the Siri file was only on the Mac. Now `/ios/`. The Mac commits the file once.
+- [ ] **NY-9 [Glen] Two server changes.** Apply `20261211000000_public_party_requests.sql` (public parties; all 31 checks passed in a rolled-back test on the live project December 30) and `20261215090000_app_versions.sql` (please-update screen). Until then those two screens show their error state.
+- [ ] **NY-10 [Glen] First-name change (PR 17).** `20261226120000_public_first_name.sql` cuts full names on lists already shared to first names. It cannot be undone, so it waits for Glen's word.
+- [ ] **NY-11 Native extras.** Home screen widget (32), party-day Live Activity (37), iMessage app (38) and voice add with a bottle name (43) need new iOS targets built and checked in Xcode on the Mac.
+- [ ] **NY-12 TestFlight build 28** on the Mac (`npm run ios:archive && npm run ios:upload`). No App Store review until Glen confirms.
+
 ## U1: First update after 1.0 (merged into main December 30, 2026)
 
 Glen, December 10: "Guests should need the app. That's the way we'll get the app downloaded." Built on a branch while build 23 waits for Apple. Nothing here is deployed.

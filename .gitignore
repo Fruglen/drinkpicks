@@ -16,7 +16,7 @@ app/build/
 credentials.json
 google-services*
 GoogleService-Info.plist
-ios/
+/ios/
 android/
 .expo/
 supabase/.temp/
