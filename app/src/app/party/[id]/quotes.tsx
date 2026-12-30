@@ -16,6 +16,7 @@ import { fonts } from '@/design/typography';
 import { selectHaptic, successHaptic, tapHaptic, warnHaptic } from '@/lib/feel';
 import { plural, shortDate, time, weekday } from '@/lib/format';
 import { getInvite, type Invite } from '@/lib/invites';
+import { useNow } from '@/lib/useNow';
 import {
   bestQuote,
   cancelPick,
@@ -72,6 +73,7 @@ const ORDER_LINE: Record<string, { title: string; line: string }> = {
 };
 
 export default function StoreQuotes() {
+  const now = useNow(30_000);
   const { id } = useLocalSearchParams<{ id: string }>();
   const [data, setData] = useState<Load>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
@@ -172,7 +174,7 @@ export default function StoreQuotes() {
   const askAgain = closed && others.length === 0;
   const choices = pickupChoices(q.defaultPickupBy);
   const pickupAt = pickup && choices.includes(pickup) ? pickup : choices[0] ?? null;
-  const canPick = !picked && (!!q.pickupBy && new Date(q.pickupBy).getTime() > Date.now());
+  const canPick = !picked && (!!q.pickupBy && new Date(q.pickupBy).getTime() > now);
 
   function confirmPick(x: Quote) {
     tapHaptic();
