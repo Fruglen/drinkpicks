@@ -52,7 +52,7 @@ export async function deviceKey(): Promise<string> {
   return s;
 }
 
-export type ShareOptions = { hostName: string; city: string | null; isPublic: boolean; listTitle: string | null; openToStores?: boolean };
+export type ShareOptions = { hostName: string; city: string | null; isPublic: boolean; listTitle: string | null };
 
 /**
  * Upload the party and its drink list, so the share link shows the current list.
@@ -79,8 +79,6 @@ export async function shareParty(party: Party, items: PartyItem[], o: ShareOptio
         list_title: o.isPublic ? o.listTitle?.trim().slice(0, 60) || null : null,
         // Only people the host accepts see the place (server rule). Private links never show it.
         place: o.isPublic ? party.place?.trim().slice(0, 120) || null : null,
-        // Licensed stores in the same city may see the drink list (never the title, time, place or guests).
-        ...(o.openToStores !== undefined ? { open_to_stores: o.openToStores } : {}),
       },
       { onConflict: 'owner,local_id' },
     )

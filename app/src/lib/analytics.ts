@@ -35,7 +35,6 @@ export type EventName =
   | 'crowd_list_copied'
   | 'party_join_asked'
   | 'party_join_answered'
-  | 'store_offer_sent'
   | 'store_chat_opened'
   | 'chip_in_added'
   | 'chip_in_pay_tapped'

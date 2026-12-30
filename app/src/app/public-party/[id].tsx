@@ -12,7 +12,6 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
-import { StoreOffers } from '@/features/stores/StoreOffers';
 import { SafetySheet } from '@/features/safety/SafetySheet';
 import { track } from '@/lib/analytics';
 import {
@@ -208,7 +207,6 @@ export default function PublicPartyScreen() {
         })}
       </View>
 
-      {!party.is_mine && status && status !== 'declined' && party.upcoming ? <StoreOffers partyId={party.id} who="guest" /> : null}
 
       {!party.is_mine ? <Button small kind="ghost" label="Report this party" onPress={() => setMenu(true)} /> : null}
       <Text variant="caption" style={{ color: colors.dust }}>{NO_SALE_LINE} Please drink responsibly and plan your ride home.</Text>
