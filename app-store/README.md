@@ -49,6 +49,10 @@ PARTIES
 - Send the drink list to a group chat with the iMessage app. Friends tap "I'll bring it".
 - On party day, a countdown on your lock screen.
 
+STORE QUOTES
+- Ask stores near your party to price your drink list, then pick one. You and your guests buy at the store. Not in every area yet.
+- Stores see the date, the pickup time, the distance, about how many guests and the drinks. Never your name or address.
+
 WIDGETS AND SIRI
 - See what is running low and your next party on your home screen or lock screen.
 - Tell Siri to add a bottle, say its name, then check it and add it.
@@ -78,6 +82,7 @@ The New Year update.
 - Drinkpicks in Messages: send the drink list to the group chat, and friends tap "I'll bring it".
 - Add a bottle by voice with Siri.
 - Bottle suggestions as you type, on every list. One tap adds it.
+- Store quotes: ask stores near your party to price your drink list. You buy at the store.
 - Your year at the bar: a card to share.
 - Batch calculator: turn one recipe into a pitcher for the group.
 - Tasting night score cards, blind if you like.
@@ -137,13 +142,15 @@ Before Picks AI is turned on (`EXPO_PUBLIC_AI_LIVE=1`): add Google Gemini to the
 
 > Drinkpicks is for adults 21+. On first launch, enter a birth date 21+ years ago (e.g. 01/01/1990).
 >
-> DRINKPICKS DOES NOT SELL DRINKS OR ALCOHOL. The app has no store, no cart, no checkout, no store prices for drinks and no links to buy drinks. A person can type in what they paid for their own bottle, only for their own records. It tracks the bottles a person already owns, keeps a restock list and plans party drink lists. People buy drinks themselves at a store of their choice, outside the app. This version has no buying features of any kind.
+> DRINKPICKS DOES NOT SELL DRINKS OR ALCOHOL. The app has no store, no cart, no checkout and no links to buy drinks. A person can type in what they paid for their own bottle, only for their own records. It tracks the bottles a person already owns, keeps a restock list and plans party drink lists. People buy drinks themselves at a store of their choice, outside the app. Nothing can be bought in the app.
 >
 > Guests on a party invite can claim a bottle from the host's drink list. Claiming only says "I'll bring this". The guest picks it up at a store themselves.
 >
 > Chip-in buttons open the host's own Venmo, Cash App or Zelle and are only for food, ice, mixers, cups and venue costs, never drinks. No money moves through Drinkpicks.
 >
 > The app has no in-app purchases.
+>
+> STORE QUOTES (new in 1.1.0, needs the review account): a host can ask licensed stores near the party to quote on the drink list. The host sees each store's quote and picks one, and that store sets the bottles aside for pickup. Nothing is bought or paid for in the app: people go to the store, pay there, and the store checks ID. Drinkpicks never takes a share of a sale; stores may pay Drinkpicks a flat fee for the service. To see it: send an invite that has a street address, open the party, then tap "Get store quotes". If no store near that address has joined yet, no quotes come in.
 >
 > New in 1.1.0:
 > - Widget: add "My Bar" from the widget gallery.

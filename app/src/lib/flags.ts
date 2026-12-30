@@ -3,8 +3,7 @@
 export const PURCHASES_ON = false;
 
 /**
- * Store quotes: stores near the host price the party's drink list. The server part is live, but this stays off
- * until the lawyer check is done (ticket U1-7), because the App Store listing says the app has no drink prices.
- * Turning it on also means changing the listing and the review notes in app-store/README.md.
+ * Store quotes: stores near the host price the party's drink list. Glen turned this on for 1.1.0 (December 30).
+ * Turning it off also means changing the App Store listing and review notes (app-store/README.md), the privacy page and the terms.
  */
-export const STORE_QUOTES_ON = false;
+export const STORE_QUOTES_ON = true;
