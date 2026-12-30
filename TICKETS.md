@@ -23,18 +23,20 @@ Glen, December 30: "All the features for new year should be added." Branch `feat
 - [x] **NY-5 Bar value and insurance list (feature 44).** Bar stats adds up the prices you typed in and exports every bottle as a CSV file.
 - [x] **NY-6 Hunt list (feature 40).** Rare bottles on the wishlist, with your own notes; allocated bottles get a lottery and drop-day tip. Local migration 6.
 - [x] **NY-7 Tasting night score cards (feature 41).** Everyone scores each drink 1 to 5, blind if the host wants; results ranked. Local migration 7.
-- [x] **NY-8 Siri file in git.** The root `.gitignore` line `ios/` also hid `app/plugins/ios/DrinkpicksShortcuts.swift`, so the Siri file was only on the Mac. Now `/ios/`. The Mac commits the file once.
+- [x] **NY-8 Siri file in git.** The root `.gitignore` line `ios/` also hid `app/plugins/ios/DrinkpicksShortcuts.swift`, so the Siri file was only on the Mac. Now `/ios/`. The file is committed.
 - [x] **NY-9 Two server changes (Glen's yes, December 30).** `20261211000000_public_party_requests.sql` and `20261215090000_app_versions.sql` applied to the live project. Public parties checks: 31 of 31 pass on the live database (rolled back). When 1.1.0 is in the App Store, set `app_versions.latest_version` to 1.1.0 so older phones see the update card.
 - [x] **NY-10 First-name change (PR 17, Glen's yes, December 30).** `20261226120000_public_first_name.sql` applied: the 3 lists already shared now show first names only, and new ones are trimmed by the server. The Mac's `first-name-change.local.sh` is no longer needed.
-- [ ] **NY-11 Native extras.** Home screen widget (32), party-day Live Activity (37), iMessage app (38) and voice add with a bottle name (43) need new iOS targets built and checked in Xcode on the Mac.
-- [ ] **NY-12 TestFlight build 28** on the Mac (`npm run ios:archive && npm run ios:upload`). No App Store review until Glen confirms.
+- [x] **NY-11 Native extras.** Home screen and lock screen widgets (32), party-day countdown on the lock screen and Dynamic Island (37), iMessage app (38) and voice add with a bottle name (43). Two new iOS targets made by `app/plugins/with-native-extras.js`; Swift files in `app/plugins/extras`; the bridge is `app/modules/drinkpicks-extras`. The extras get only low bottle names, party names and times, and drink lists, never prices, notes or places. With App Lock on, names are hidden. Checked in the Simulator on December 30.
+- [x] **NY-13 Fixes found while testing.** Return could save a drink without its last letter ("Aperol" as "Aper"); fixed in the shared text field. Changing the day on an invite now also changes the party, so the party page, widget and countdown agree.
+- [x] **NY-14 Store quotes off for 1.1.0.** The server part is live, so every host would have seen "Get store quotes". `STORE_QUOTES_ON = false` in `app/src/lib/flags.ts` hides it until the lawyer check (U1-7). The App Store listing says the app has no drink prices.
+- [ ] **NY-12 TestFlight build 28** on the Mac (`npm run ios:archive && npm run ios:upload`). Glen, December 30: test the whole build, then submit it to App Store review as an update.
 
 ## U1: First update after 1.0 (merged into main December 30, 2026)
 
 Glen, December 10: "Guests should need the app. That's the way we'll get the app downloaded." Built on a branch while build 23 waits for Apple. Nothing here is deployed.
 
 - [x] **U1-1 Guests need the app.** The party web page (docs/p) shows only the party name, the 21+ gate, Get Drinkpicks and Open in Drinkpicks. The list, votes and stars are in the app (`p/[token]`). Welcome's Paste button also takes party links. The invite page (docs/i) is unchanged and still shows the registry drinks without the app.
-- [x] **U1-2 App Store switch in one place.** `APP_STORE_LIVE` in `app/src/lib/links.ts` and `live` in `docs/app-store.js`. Flip both once Apple approves 1.0.
+- [x] **U1-2 App Store switch in one place.** `APP_STORE_LIVE` in `app/src/lib/links.ts` and `live` in `docs/app-store.js`. Both on since December 30: 1.0 is in the App Store.
 - [x] **U1-3 Public parties: ask to come, host accepts or declines.** Migration `20261211000000_public_party_requests.sql`. Date and place show only to the host and accepted people. Public lists are no longer readable straight from the table. Tests: `supabase db query --linked -f supabase/tests/public_party_test.sql` (31 checks).
 - [x] **U1-4 Bring a drink from a public party.** Guests tap Bring on a drink; it also asks to come. The host sees who brings what on the Share link page. Declining someone frees their drinks.
 - [x] **U1-5 Store offers: replaced by store bidding (B-SB, December 12).** The first store-offer draft (store_offer, store_chat tables, `STORE_OFFERS_ON`) was never deployed and was removed on December 30 when this branch was merged; store bidding is the live version.
@@ -319,7 +321,7 @@ Needs Glen before it can be finished:
 - [x] **B20-2 A photo only identifies the bottle (Glen, December 9).** Scanning or photographing a bottle names it; the photo is never saved or used. "Add a photo" is gone from the bottle page. Photos kept by older builds are deleted when the app starts.
 - [x] **B20-3 Name plate for bottles with no brand picture.** A brass plate with the bottle's name stands on the shelf instead. Its tap area covers the plate and the space above it. The bottle page shows the glass mark, also when a web photo can't load. Tito's crowd photo (a sample bottle in a hand) was dropped.
 - [x] **B20-5 Share my bar links to the website (Glen, December 9).** Share my bar and Invite a friend now link to https://drinkpicks.vercel.app, which says Drinkpicks is coming soon to the App Store. Party and invite pages stay on the GitHub site.
-- [ ] **B20-6 Switch the share link to the App Store page.** When Drinkpicks is approved, change `INVITE_URL` in `app/src/lib/share.ts` to the App Store link, and the website's "Coming soon" to a download button.
+- [x] **B20-6 Switch the share link to the App Store page.** Done December 30 with `APP_STORE_LIVE`. When Drinkpicks is approved, change `INVITE_URL` in `app/src/lib/share.ts` to the App Store link, and the website's "Coming soon" to a download button.
 - [x] **B20-4 More brand pictures [Glen].** 87 catalog bottles got a name plate. Glen asked on December 11 for real photos from the brands' own websites; build 24 added 51 of them (B24-1, B24-2). The 36 still missing, with the reason for each: MISSING-BOTTLE-PHOTOS.md.
 
 ## Build 24 (December 12, 2026): the brands' own bottles for 51 more catalog bottles

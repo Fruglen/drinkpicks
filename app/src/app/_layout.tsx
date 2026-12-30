@@ -22,6 +22,7 @@ import type { ErrorBoundaryProps } from 'expo-router';
 import { useCloudBackup } from '@/features/backup/useCloudBackup';
 import { useAuthLinkRedirect } from '@/features/account/useAuthLinkRedirect';
 import { useSignInAlerts } from '@/features/account/useSignInAlerts';
+import { useNativeExtras } from '@/features/extras/useNativeExtras';
 import { useHouseholdSync } from '@/features/household/useHouseholdSync';
 import { AppLock } from '@/features/lock/AppLock';
 import { UpdateGate } from '@/features/update/UpdateGate';
@@ -78,6 +79,8 @@ export default function RootLayout() {
   useSignInAlerts(allowed && ready);
   // Shared household bar: swap changes with the people you live with.
   useHouseholdSync(allowed && ready);
+  // Home screen widget, party-day countdown and answers from the iMessage app.
+  useNativeExtras(ready, allowed);
   // Links from "Confirm your email" and "Reset your password" emails.
   useAuthLinkRedirect(ready && !!profile?.ageConfirmedAt);
 

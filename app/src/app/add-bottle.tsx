@@ -55,7 +55,7 @@ async function searchOnline(q: string): Promise<Suggestion[]> {
 const sizeLabel = (ml: number) => (ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`);
 
 export default function AddBottle() {
-  const params = useLocalSearchParams<{ name?: string; category?: string; scan?: string }>();
+  const params = useLocalSearchParams<{ name?: string; category?: string; scan?: string; voice?: string }>();
   const { mutate } = useStore();
   const [query, setQuery] = useState(params.name ?? '');
   const [picked, setPickedRaw] = useState<Picked | null>(params.name ? { name: params.name, category: params.category ?? 'Other', catalogId: null, image: null } : null);
@@ -185,9 +185,13 @@ export default function AddBottle() {
   // The phone read the label. Match the words against our drinks.
   const onShot = async (photo: LabelShot | null) => {
     setShot(photo);
-    setMissedCode(null);
-    const lines = photo?.lines ?? [];
     setSnapping(false);
+    await matchWords(photo?.lines ?? [], 'photo');
+  };
+
+  // Words from a label photo, or the bottle name someone told Siri.
+  const matchWords = async (lines: string[], from: 'photo' | 'voice') => {
+    setMissedCode(null);
     setScanNote(null);
     setCandidates([]);
     if (!lines.length) {
@@ -205,7 +209,7 @@ export default function AddBottle() {
     const world = worldCandidates(searchWords(lines, 8)).map((w) => ({ name: w.name, brand: w.brand, category: w.category, sizeMl: w.sizeMl, image: w.imageUrl, catalogId: null }));
     const m = await matchLabel(lines, [...catalog, ...library, ...world]);
     setLooking(false);
-    track('bottle_scanned', { found: m.candidates.length > 0, from: 'photo' });
+    track('bottle_scanned', { found: m.candidates.length > 0, from });
     const [top, next] = m.candidates;
     if (top && (!next || top.score - next.score >= 1)) {
       pickCandidate(top, m.sizeMl);
@@ -220,11 +224,28 @@ export default function AddBottle() {
     }
     warnHaptic();
     setPicked(null);
+    if (from === 'voice') {
+      // Keep what they said, so it can be fixed or added as it is.
+      setQuery(lines[0]);
+      setScanNote("We don't know that bottle yet. Check the name below.");
+      return;
+    }
     setQuery(m.guess);
     if (m.category !== 'Other') setCategory(m.category);
     applySize(m.sizeMl);
     setScanNote(m.guess ? 'We read the label but don\'t know this bottle yet. Check the name below.' : "We couldn't read that label. Type the name below.");
   };
+
+  // "Add a bottle to Drinkpicks" with Siri opens this screen with ?voice=<what they said>.
+  const heard = useRef<string | null>(null);
+  useEffect(() => {
+    const said = String(params.voice ?? '').trim().slice(0, 80);
+    if (!said || heard.current === said) return;
+    heard.current = said;
+    void matchWords([said], 'voice');
+    // Only when a new name arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.voice]);
 
   const onCode = async (code: string) => {
     setScanning(false);

@@ -46,6 +46,12 @@ PARTIES
 - Share a link: guests see the list and vote in any browser. No app needed.
 - After the party, rate the drinks and share a "what we drank" card.
 - Chip-in links for food, ice, mixers and cups (Venmo, Cash App, Zelle). No money moves in the app, and never for drinks.
+- Send the drink list to a group chat with the iMessage app. Friends tap "I'll bring it".
+- On party day, a countdown on your lock screen.
+
+WIDGETS AND SIRI
+- See what is running low and your next party on your home screen or lock screen.
+- Tell Siri to add a bottle, say its name, then check it and add it.
 
 COMMUNITY
 - Copy drink lists other hosts shared, like "Game night for 12".
@@ -62,6 +68,23 @@ For adults 21 and older. Please drink responsibly and plan your ride home.
 Support: info@futuremk.com
 
 Terms of Use: https://fruglen.github.io/drinkpicks/terms/
+
+## What's New in 1.1.0
+
+The New Year update.
+
+- Home screen and lock screen widgets: bottles running low and your next party.
+- Party-day countdown on your lock screen.
+- Drinkpicks in Messages: send the drink list to the group chat, and friends tap "I'll bring it".
+- Add a bottle by voice with Siri.
+- Your year at the bar: a card to share.
+- Batch calculator: turn one recipe into a pitcher for the group.
+- Tasting night score cards, blind if you like.
+- Gift ideas from a friend's bar, a hunt list for rare bottles, and a bottle list for insurance.
+- Public parties: ask to come, and the host says yes or no.
+- More bottles on the 3D shelf, and fixes.
+
+Drinkpicks does not sell drinks or alcohol. For adults 21+.
 
 ## Keywords (100 max, comma, no spaces)
 
@@ -105,7 +128,7 @@ Not collected: device location (city and party address are typed by the user), c
 
 To decide (Glen): the party "crowd" choice (African, Hispanic and so on) describes the guests, not the user. Check whether to declare it as Sensitive Info.
 
-Updated December 22, 2026 to match the privacy policy. `ios.privacyManifests` in `app/app.config.ts` still has the older, shorter list: add the new types in the next build.
+Updated December 22, 2026 to match the privacy policy. `ios.privacyManifests` in `app/app.config.ts` has the same list since build 28 (1.1.0).
 
 Before Picks AI is turned on (`EXPO_PUBLIC_AI_LIVE=1`): add Google Gemini to the privacy policy and to these answers first.
 
@@ -113,13 +136,19 @@ Before Picks AI is turned on (`EXPO_PUBLIC_AI_LIVE=1`): add Google Gemini to the
 
 > Drinkpicks is for adults 21+. On first launch, enter a birth date 21+ years ago (e.g. 01/01/1990).
 >
-> DRINKPICKS DOES NOT SELL DRINKS OR ALCOHOL. The app has no store, no cart, no checkout, no prices for drinks and no links to buy drinks. It tracks the bottles a person already owns, keeps a restock list and plans party drink lists. People buy drinks themselves at a store of their choice, outside the app. This version has no buying features of any kind.
+> DRINKPICKS DOES NOT SELL DRINKS OR ALCOHOL. The app has no store, no cart, no checkout, no store prices for drinks and no links to buy drinks. A person can type in what they paid for their own bottle, only for their own records. It tracks the bottles a person already owns, keeps a restock list and plans party drink lists. People buy drinks themselves at a store of their choice, outside the app. This version has no buying features of any kind.
 >
 > Guests on a party invite can claim a bottle from the host's drink list. Claiming only says "I'll bring this". The guest picks it up at a store themselves.
 >
 > Chip-in buttons open the host's own Venmo, Cash App or Zelle and are only for food, ice, mixers, cups and venue costs, never drinks. No money moves through Drinkpicks.
 >
-> Version 1.0 has no in-app purchases.
+> The app has no in-app purchases.
+>
+> New in 1.1.0:
+> - Widget: add "My Bar" from the widget gallery.
+> - Party-day countdown: a Live Activity that starts 6 hours before a party on the Parties tab. To see it, make a party for tomorrow, tap Send the invite, set the day to Today and a time within 6 hours, then save.
+> - iMessage app: make a party with drinks, open Messages, tap +, Drinkpicks, pick the party and send. The list travels inside the message, not through our server.
+> - Siri: "Add a bottle in Drinkpicks", then say a bottle name. The app opens with the match for the person to check and add.
 >
 > Most features work without an account: start empty, then add a bottle by photo, barcode or name (for example search "Hennessy VS" in Add a bottle).
 >

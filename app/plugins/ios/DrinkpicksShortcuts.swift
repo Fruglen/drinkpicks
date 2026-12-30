@@ -36,6 +36,26 @@ struct DrinkpicksAddIntent: AppIntent {
   }
 }
 
+/// "Add a bottle to Drinkpicks": Siri asks which bottle, then the app opens with it filled in to check.
+@available(iOS 18.0, *)
+struct DrinkpicksVoiceAddIntent: AppIntent {
+  static let title: LocalizedStringResource = "Add a bottle by voice"
+  static let description = IntentDescription("Say a bottle's name. Drinkpicks opens with it filled in, ready to add.")
+
+  @Parameter(title: "Bottle", requestValueDialog: "Which bottle?")
+  var bottle: String
+
+  static var parameterSummary: some ParameterSummary { Summary("Add \(\.$bottle) to my bar") }
+
+  func perform() async throws -> some IntentResult & OpensIntent {
+    var link = URLComponents()
+    link.scheme = "drinkpicks"
+    link.host = "add-bottle"
+    link.queryItems = [URLQueryItem(name: "voice", value: String(bottle.prefix(80)))]
+    return .result(opensIntent: OpenURLIntent(link.url ?? URL(string: "drinkpicks://add-bottle")!))
+  }
+}
+
 @available(iOS 18.0, *)
 struct DrinkpicksRestockIntent: AppIntent {
   static let title: LocalizedStringResource = "Show my restock list"
@@ -61,10 +81,10 @@ struct DrinkpicksShortcuts: AppShortcutsProvider {
       systemImageName: "wineglass"
     )
     AppShortcut(
-      intent: DrinkpicksAddIntent(),
-      phrases: ["Add a bottle in \(.applicationName)", "Add a bottle to \(.applicationName)"],
-      shortTitle: "Add a bottle",
-      systemImageName: "plus.circle"
+      intent: DrinkpicksVoiceAddIntent(),
+      phrases: ["Add a bottle in \(.applicationName)", "Add a bottle to \(.applicationName)", "Add a bottle by voice in \(.applicationName)"],
+      shortTitle: "Add by voice",
+      systemImageName: "mic"
     )
     AppShortcut(
       intent: DrinkpicksRestockIntent(),

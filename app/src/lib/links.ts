@@ -69,10 +69,9 @@ export function parsePartyLink(text: string): string | null {
 }
 
 // ---------------------------------------------------------------- App Store switch
-// Flip APP_STORE_LIVE to true once Apple approves Drinkpicks. Until then "get the app" links go to
-// the website, which says Drinkpicks is coming soon. The web pages have the same switch in
-// docs/app-store.js: flip both together.
-export const APP_STORE_LIVE = false;
+// On since Drinkpicks went live on the App Store. Off sends "get the app" links to the website instead. The web pages
+// have the same switch in docs/app-store.js: flip both together.
+export const APP_STORE_LIVE = true;
 export const APP_STORE_ID = '6843288485';
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 export const WEBSITE_URL = 'https://drinkpicks.vercel.app';

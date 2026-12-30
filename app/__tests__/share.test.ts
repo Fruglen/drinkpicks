@@ -1,3 +1,4 @@
+import { GET_APP_URL } from '@/lib/links';
 import { inviteFriendText, shareBarText, VISIBILITY_TEXT } from '@/lib/share';
 
 test('visibility lines match the prototype', () => {
@@ -8,14 +9,14 @@ test('visibility lines match the prototype', () => {
 test('invite and share texts say 21+ / drink responsibly and carry no prices', () => {
   const invite = inviteFriendText('Glen');
   expect(invite).toContain('Glen uses Drinkpicks');
-  expect(invite).toContain('https://drinkpicks.vercel.app');
+  expect(invite).toContain(GET_APP_URL);
   expect(invite).toContain('21+');
   const bar = shareBarText('Glen', Array.from({ length: 8 }, (_, n) => ({ name: `Bottle ${n + 1}` })));
   expect(bar).toContain("Glen's bar on Drinkpicks: 8 bottles.");
   expect(bar).toContain('and 2 more');
   expect(bar).toContain('This is my bar.');
   expect(bar).toContain('Build your own bar in Drinkpicks');
-  expect(bar).toContain('https://drinkpicks.vercel.app');
+  expect(bar).toContain(GET_APP_URL);
   expect(bar).toContain('Please drink responsibly.');
   for (const t of [invite, bar]) expect(t).not.toMatch(/\$|price|deal|coupon|order now/i);
 });
