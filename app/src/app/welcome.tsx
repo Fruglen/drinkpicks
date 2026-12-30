@@ -18,6 +18,7 @@ import { colors } from '@/design/tokens';
 import { AGE_BLOCK_KEY, blockedUntil, checkAge, MIN_AGE } from '@/lib/age';
 import { successHaptic, warnHaptic } from '@/lib/feel';
 import { adoptGuest, parseInviteLink, type InviteLink } from '@/lib/inviteGuest';
+import { parsePartyLink } from '@/lib/links';
 import { useStore } from '@/state/store';
 
 type Step = 'hello' | 'age' | 'under' | 'name' | 'start';
@@ -44,11 +45,16 @@ export default function Welcome() {
   const db = useStore((s) => s.db);
   // An invite link that opened the app before setup. It opens right after the last step.
   const [invite, setInvite] = useState<InviteLink | null>(null);
+  // A shared party link (drink list and votes), kept the same way.
+  const [partyToken, setPartyToken] = useState<string | null>(null);
+  const opened = !!invite || !!partyToken;
 
   useEffect(() => {
     const take = (url: string | null | undefined) => {
       const found = url ? parseInviteLink(url) : null;
       if (found) setInvite(found);
+      const party = url && !found ? parsePartyLink(url) : null;
+      if (party) setPartyToken(party);
     };
     Linking.getInitialURL().then(take).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => take(e.url));
@@ -59,13 +65,15 @@ export default function Welcome() {
   // iOS's own Paste button reads it only when the guest taps it (no paste prompt pops up by itself).
   const onPaste = (data: PasteEventPayload) => {
     const found = data.type === 'text' ? parseInviteLink(data.text) : null;
-    if (!found) {
+    const party = data.type === 'text' && !found ? parsePartyLink(data.text) : null;
+    if (!found && !party) {
       warnHaptic();
-      toast('That is not an invite link. Tap the link in your messages again.', 'warn');
+      toast('That is not an invite or party link. Tap the link in your messages again.', 'warn');
       return;
     }
     successHaptic();
-    setInvite(found);
+    if (found) setInvite(found);
+    else setPartyToken(party);
   };
 
   // Someone who said they are under 21 sees the "sorry" screen for a day.
@@ -110,6 +118,10 @@ export default function Welcome() {
       router.replace({ pathname: '/invite/[token]', params: { token: invite.token, welcome: '1', ...(invite.claim ? { claim: invite.claim } : {}) } });
       return;
     }
+    if (partyToken) {
+      router.replace({ pathname: '/p/[token]', params: { token: partyToken } });
+      return;
+    }
     router.replace(start === 'scan' ? { pathname: '/add-bottle', params: { scan: 'photo' } } : '/bar');
   };
 
@@ -144,14 +156,14 @@ export default function Welcome() {
             <Feature icon="bag" title="Stay stocked" body="Get a heads-up before a bottle runs out. Keep a list to take to any store." />
             <Feature icon="glass" title="Plan parties together" body="Picks builds the drink list. Friends say which bottle they will bring." />
           </View>
-          {invite ? (
-            <View style={styles.invite} accessible accessibilityLabel="You opened an invite. Tap Get started. After two quick steps it opens.">
+          {opened ? (
+            <View style={styles.invite} accessible accessibilityLabel={`You opened ${invite ? 'an invite' : 'a party'}. Tap Get started. After two quick steps it opens.`}>
               <Icon name="gift" size={22} color={colors.brass} />
-              <Text variant="bodySm" style={{ flex: 1 }}>You opened an invite. Tap Get started. After two quick steps it opens.</Text>
+              <Text variant="bodySm" style={{ flex: 1 }}>You opened {invite ? 'an invite' : 'a party'}. Tap Get started. After two quick steps it opens.</Text>
             </View>
           ) : (
             <View style={styles.invite}>
-              <Text variant="bodySm" style={{ flex: 1, color: colors.mist }}>Opened an invite? Paste the link, or tap it again in your messages.</Text>
+              <Text variant="bodySm" style={{ flex: 1, color: colors.mist }}>Opened an invite or a party? Paste the link, or tap it again in your messages.</Text>
               <ClipboardPasteButton onPress={onPaste} acceptedContentTypes={['plain-text', 'url']} displayMode="iconAndLabel" cornerStyle="capsule" style={styles.paste} />
             </View>
           )}
@@ -198,7 +210,7 @@ export default function Welcome() {
   if (step === 'name') {
     return (
       <Screen
-        footer={<Button label={invite ? 'Open the invite' : 'Next'} onPress={() => (invite ? finish() : setStep('start'))} loading={busy} disabled={!name.trim()} />}>
+        footer={<Button label={invite ? 'Open the invite' : partyToken ? 'Open the party' : 'Next'} onPress={() => (opened ? finish() : setStep('start'))} loading={busy} disabled={!name.trim()} />}>
         <StepDots at={1} />
         <Text variant="title" accessibilityRole="header">What should we call you?</Text>
         <Text variant="secondary">Your name shows on My Bar and on party lists you share.</Text>
@@ -211,7 +223,7 @@ export default function Welcome() {
           autoCapitalize="words"
           textContentType="givenName"
           returnKeyType="next"
-          onSubmitEditing={() => name.trim() && (invite ? finish() : setStep('start'))}
+          onSubmitEditing={() => name.trim() && (opened ? finish() : setStep('start'))}
         />
       </Screen>
     );

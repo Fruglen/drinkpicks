@@ -11,10 +11,10 @@ import { cleanPhoto } from './clean-photo';
 import { NeedsAccount } from './community';
 import { cleanPrefs, type DrinkPref } from './drink-prefs';
 import { dayDate, time } from './format';
-import { SITE } from './links';
+import { APP_STORE_ID, SITE } from './links';
 import { supabase } from './supabase';
 
-export const APP_STORE_ID = '6843288485';
+export { APP_STORE_ID } from './links';
 export const BUCKET = 'invite-photos';
 
 export type CoverKind = 'party' | 'bar' | 'classic' | 'upload' | 'color' | 'emoji';

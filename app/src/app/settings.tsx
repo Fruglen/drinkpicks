@@ -26,7 +26,7 @@ import { deleteMyAccount, isSupabaseOn, signOut, signOutEverywhere, useSession }
 import { useStore } from '@/state/store';
 import { isAnalyticsOn, setAnalyticsOn } from '@/lib/analytics';
 import { isDemoAI } from '@/lib/ai-client';
-import { PURCHASES_ON } from '@/lib/flags';
+import { PURCHASES_ON, STORE_OFFERS_ON } from '@/lib/flags';
 import { sendFeedback } from '@/lib/crash';
 import { CREDITS_URL, PRIVACY_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '@/lib/links';
 import { amIAdmin, unblockUser } from '@/lib/community';
@@ -234,6 +234,7 @@ export default function Settings() {
             <Group>
               <InfoRow label="Signed in as" value={session.user.email ?? 'Email account'} />
               <InfoRow label="Household bar" value="Share with who you live with" onPress={() => router.push('/household')} />
+              {STORE_OFFERS_ON ? <InfoRow label="For liquor stores" value="Offer to fill party lists" onPress={() => router.push('/stores')} /> : null}
               <InfoRow label="Signed-in devices" onPress={() => router.push('/devices')} last={!admin} />
               {admin ? <InfoRow label="Review reports" value="Team only" onPress={() => router.push('/admin-reports')} last /> : null}
             </Group>
