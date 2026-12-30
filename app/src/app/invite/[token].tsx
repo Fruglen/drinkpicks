@@ -45,6 +45,7 @@ import { cancelClaimReminder, cancelRsvpNudge, scheduleClaimReminder, scheduleRs
 import { pushPermission } from '@/lib/push';
 import { useStore } from '@/state/store';
 import { useNow } from '@/lib/useNow';
+import { PickedStoreCard } from '@/features/party/PickedStoreCard';
 import { RideHome } from '@/features/party/RideHome';
 import { SafetySheet } from '@/features/safety/SafetySheet';
 
@@ -448,6 +449,13 @@ export default function GuestInvite() {
         </>
       ) : null}
 
+      {view.store ? (
+        <PickedStoreCard
+          store={view.store}
+          mine={(reg?.items ?? []).filter((d) => d.mine > 0).map((d) => ({ name: d.name, qty: d.mine, cents: view.store!.prices[d.id] ?? null }))}
+        />
+      ) : null}
+
       {reg && reg.items.length ? (
         <>
           <SectionTitle title="Drinks to bring" />
@@ -456,7 +464,7 @@ export default function GuestInvite() {
             <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: reg.total, now: reg.covered }}>
               <View style={[styles.fill, { width: `${reg.total ? Math.round((reg.covered / reg.total) * 100) : 0}%` }]} />
             </View>
-            <Text variant="caption">{openLeft ? 'Tap Claim to bring one. Pick it up at a store near you and bring it to the party.' : 'Every bottle is covered. Thank you!'}</Text>
+            <Text variant="caption">{openLeft ? (view.store ? `Tap Claim to bring one. Buy it at ${view.store.name} and bring it to the party.` : 'Tap Claim to bring one. Pick it up at a store near you and bring it to the party.') : 'Every bottle is covered. Thank you!'}</Text>
             {reg.items.map((d) => (
               <View key={d.id} style={[styles.item, styles.line]}>
                 <View style={styles.row}>
