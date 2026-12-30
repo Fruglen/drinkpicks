@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottleThumb } from '@/design/components/Bottle';
 import { Card } from '@/design/components/Card';
@@ -12,6 +14,8 @@ import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { barStats, goingOff, goingOffLine, monthReport } from '@/lib/bar-insights';
+import { barValue, inventoryCsv } from '@/lib/bar-inventory';
+import { toast } from '@/design/components/Toast';
 import { hostBadges } from '@/lib/host-badges';
 import { useNow } from '@/lib/useNow';
 import { useQuery } from '@/state/useQuery';
@@ -58,6 +62,23 @@ export default function BarStats() {
   }, [parties, now, zeroProof, stats, bar]);
   const earned = badges.filter((b) => b.earned).length;
   const open = (id: string) => router.push({ pathname: '/bottle/[id]', params: { id } });
+  const value = useMemo(() => barValue(bar), [bar]);
+  const [exporting, setExporting] = useState(false);
+  const exportList = async () => {
+    setExporting(true);
+    try {
+      const file = new File(Paths.cache, `drinkpicks-bar-${new Date().toISOString().slice(0, 10)}.csv`);
+      if (file.exists) file.delete();
+      file.create();
+      await file.write(inventoryCsv(bar));
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'My bar for insurance', UTI: 'public.comma-separated-values-text' });
+      else toast('Saved the list.');
+    } catch {
+      toast('Could not make the list. Try again.', 'warn');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <Screen>
@@ -151,19 +172,32 @@ export default function BarStats() {
             </Group>
           </View>
 
-          {stats.paid != null ? (
-            <View style={{ gap: 10 }}>
-              <SectionTitle title="What you paid" />
-              <Group>
-                <InfoRow label={`${plural(stats.paidCount, 'bottle')} with a price`} value={money(stats.paid)} last />
-              </Group>
-              <Text variant="caption" style={{ color: colors.mist }}>
-                From the prices you typed in. Only you see this.
-              </Text>
-            </View>
-          ) : null}
+          <View style={{ gap: 10 }}>
+            <SectionTitle title="Bar value" />
+            <Group>
+              {stats.paid != null ? <InfoRow label={`${plural(stats.paidCount, 'bottle')} with a price`} value={money(stats.paid)} /> : null}
+              {value.unpriced ? <InfoRow label="No price typed in" value={plural(value.unpriced, 'bottle')} /> : null}
+              <InfoRow label={exporting ? 'Making the list…' : 'Export a list for insurance'} onPress={exporting ? undefined : exportList} last />
+            </Group>
+            <Text variant="caption" style={{ color: colors.mist }}>
+              From the prices you typed in. Only you see this. The list is a spreadsheet file (CSV) of every bottle.
+            </Text>
+          </View>
         </>
       )}
+
+      {bar.length || parties.length ? (
+        <Card tinted onPress={() => router.push('/wrapped')} accessibilityLabel="Wrapped. Your year at the bar as a card to share">
+          <View style={styles.rowInner}>
+            <Icon name="sparkle" size={22} color={colors.brass} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="h3" style={{ fontSize: 15 }}>Wrapped</Text>
+              <Text variant="caption" style={{ color: colors.mist }}>Your year at the bar, as a card to share</Text>
+            </View>
+            <Icon name="chevronRight" size={20} color={colors.brass} strokeWidth={2} />
+          </View>
+        </Card>
+      ) : null}
 
       <View style={{ gap: 10 }}>
         <SectionTitle title={`Badges (${earned} of ${badges.length})`} />

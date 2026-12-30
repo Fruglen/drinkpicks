@@ -7,7 +7,7 @@ import { productPhotoFor } from './product-photos';
 import type {
   BarItem, CatalogBottle, Friend, FriendBottle, FriendGroup, HandoffEntry, HiddenContent, HiddenKind, ItemSource, LevelReading, NewBarItem, Party,
   PartyExtra, PartyGuest, PartyItem, PartySuggestion, PayApp, Profile, ReadingSource, RestockItem, Rsvp, ScanLog, Store,
-  Visibility, WishlistItem,
+  TastingScore, Visibility, WishlistItem,
 } from './types';
 
 type Row = Record<string, any>;
@@ -219,7 +219,7 @@ export async function catalogByBarcode(db: Db, code: string): Promise<CatalogBot
 }
 
 /* ---------------- wishlist ---------------- */
-const toWish = (r: Row): WishlistItem => ({ id: r.id, name: r.name, category: r.category, imageUri: r.image_uri, fromFriendId: r.from_friend_id, createdAt: r.created_at });
+const toWish = (r: Row): WishlistItem => ({ id: r.id, name: r.name, category: r.category, imageUri: r.image_uri, fromFriendId: r.from_friend_id, createdAt: r.created_at, hunting: b(r.hunting), huntNote: r.hunt_note ?? null });
 
 export async function listWishlist(db: Db): Promise<WishlistItem[]> {
   return (await db.all<Row>('SELECT * FROM wishlist_item ORDER BY created_at DESC, rowid DESC')).map(toWish);
@@ -235,6 +235,25 @@ export async function toggleWish(db: Db, w: { name: string; category?: string | 
     newId(), w.name, w.category ?? null, w.imageUri ?? null, w.fromFriendId ?? null, nowIso(),
   ]);
   return true;
+}
+
+/** Marks a wishlist bottle as one to hunt for (hard to find), with the person's own note. */
+export async function setHunt(db: Db, id: string, hunting: boolean, note?: string | null) {
+  if (note === undefined) await db.run('UPDATE wishlist_item SET hunting = ? WHERE id = ?', [hunting ? 1 : 0, id]);
+  else await db.run('UPDATE wishlist_item SET hunting = ?, hunt_note = ? WHERE id = ?', [hunting ? 1 : 0, note?.trim().slice(0, 300) || null, id]);
+}
+
+/** Adds a bottle straight to the hunt list, or marks the one already on the wishlist. */
+export async function addHunt(db: Db, name: string, category: string | null = null): Promise<string> {
+  const clean = name.trim().slice(0, 80);
+  const existing = await db.first<Row>('SELECT id FROM wishlist_item WHERE name = ?', [clean]);
+  if (existing) {
+    await db.run('UPDATE wishlist_item SET hunting = 1 WHERE id = ?', [existing.id]);
+    return existing.id;
+  }
+  const id = newId();
+  await db.run('INSERT INTO wishlist_item (id, name, category, image_uri, from_friend_id, created_at, hunting) VALUES (?, ?, ?, NULL, NULL, ?, 1)', [id, clean, category, nowIso()]);
+  return id;
 }
 
 export async function removeWish(db: Db, id: string) {
@@ -342,7 +361,7 @@ export async function updateParty(db: Db, id: string, patch: PartyPatch) {
   }
 }
 export async function deleteParty(db: Db, id: string) {
-  for (const t of ['party_guest', 'party_item', 'party_suggestion', 'party_extra']) await db.run(`DELETE FROM ${t} WHERE party_id = ?`, [id]);
+  for (const t of ['party_guest', 'party_item', 'party_suggestion', 'party_extra', 'tasting_score']) await db.run(`DELETE FROM ${t} WHERE party_id = ?`, [id]);
   await db.run('DELETE FROM party WHERE id = ?', [id]);
 }
 
@@ -587,10 +606,33 @@ export async function deleteTried(db: Db, id: string) {
   await db.run('DELETE FROM tried_drink WHERE id = ?', [id]);
 }
 
+/* ---------------- tasting night ---------------- */
+const toScore = (r: Row): TastingScore => ({ id: r.id, partyId: r.party_id, itemId: r.item_id, taster: r.taster, score: r.score, note: r.note ?? null, updatedAt: r.updated_at });
+
+export async function listScores(db: Db, partyId: string): Promise<TastingScore[]> {
+  return (await db.all<Row>('SELECT * FROM tasting_score WHERE party_id = ? ORDER BY rowid', [partyId])).map(toScore);
+}
+
+/** Sets one taster's score for one drink (1 to 5). A score of 0 takes it away. */
+export async function setScore(db: Db, partyId: string, itemId: string, taster: string, score: number, note?: string | null) {
+  const who = taster.trim().slice(0, 40);
+  if (!who) return;
+  const n = Math.round(score);
+  if (n < 1) {
+    await db.run('DELETE FROM tasting_score WHERE party_id = ? AND item_id = ? AND taster = ?', [partyId, itemId, who]);
+    return;
+  }
+  await db.run(
+    `INSERT INTO tasting_score (id, party_id, item_id, taster, score, note, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (party_id, item_id, taster) DO UPDATE SET score = excluded.score, note = COALESCE(excluded.note, tasting_score.note), updated_at = excluded.updated_at`,
+    [newId(), partyId, itemId, who, Math.min(5, n), note?.trim().slice(0, 200) || null, nowIso()],
+  );
+}
+
 /* ---------------- export / delete ---------------- */
 const USER_TABLES = [
   'profile', 'bar_item', 'level_reading', 'wishlist_item', 'friend', 'friend_group', 'friend_group_member', 'party', 'party_guest',
-  'party_item', 'party_suggestion', 'party_extra', 'restock_list_item', 'handoff_log', 'scan_log', 'hidden_content', 'kv', 'tried_drink',
+  'party_item', 'party_suggestion', 'party_extra', 'restock_list_item', 'handoff_log', 'scan_log', 'hidden_content', 'kv', 'tried_drink', 'tasting_score',
 ] as const;
 
 export async function exportAll(db: Db): Promise<Record<string, unknown>> {

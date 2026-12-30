@@ -72,7 +72,7 @@ export type LevelReading = { id: string; barItemId: string; level: number; sourc
 
 export type CatalogBottle = { id: string; name: string; brand: string | null; category: string; defaultSizeMl: number | null; barcode: string | null; image: string | null };
 
-export type WishlistItem = { id: string; name: string; category: string | null; imageUri: string | null; fromFriendId: string | null; createdAt: string };
+export type WishlistItem = { id: string; name: string; category: string | null; imageUri: string | null; fromFriendId: string | null; createdAt: string; hunting: boolean; huntNote: string | null };
 
 export type FriendBottle = { name: string; category: string; level: number; imageKey?: string };
 export type Friend = { id: string; name: string; initials: string; color: string | null; bar: FriendBottle[]; partyCount: number; isSample: boolean; createdAt: string };
@@ -119,6 +119,8 @@ export type PartyItem = {
 };
 export type PartySuggestion = { id: string; partyId: string; name: string; imageKey: string | null; suggestedBy: string; votes: number; voted: boolean; added: boolean; createdAt: string };
 export type PartyExtra = { id: string; partyId: string; label: string; amount: number; payeeHandle: string; payeeApp: PayApp; paidBy: { name: string; confirmed: boolean }[] };
+
+export type TastingScore = { id: string; partyId: string; itemId: string; taster: string; score: number; note: string | null; updatedAt: string };
 
 export type RestockItem = { id: string; barItemId: string | null; name: string; category: string | null; qty: number; createdAt: string };
 export type HandoffEntry = { id: string; store: Store; items: { name: string; qty: number; barItemId: string | null }[]; createdAt: string; receivedAt: string | null };

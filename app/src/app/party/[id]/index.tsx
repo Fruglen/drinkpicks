@@ -17,6 +17,7 @@ import { Segmented } from '@/design/components/Segmented';
 import { Sheet } from '@/design/components/Sheet';
 import { Text } from '@/design/components/Text';
 import { InviteEntry } from '@/features/invites/InviteEntry';
+import { StoreQuotesEntry } from '@/features/party/StoreQuotesEntry';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
@@ -39,7 +40,7 @@ type Tab = (typeof TABS)[number];
 
 export default function PartyPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { parties, bar, profile, mutate } = useStore();
+  const { parties, bar, profile, friends, mutate } = useStore();
   const party = parties.find((p) => p.id === id);
   const now = useNow();
   const me = profile?.name || 'You';
@@ -75,6 +76,7 @@ export default function PartyPage() {
   const ideas = data?.ideas ?? [];
   const extras = data?.extras ?? [];
   const host = party.isMine;
+  const hostFriend = !host && party.hostName ? friends.find((f) => f.id === party.hostId || f.name === party.hostName) ?? null : null;
   const { going, waiting } = rsvpCounts(guests);
   const { value } = coverage(items);
   const open = items.filter((i) => !isCovered(i)).length;
@@ -169,6 +171,10 @@ export default function PartyPage() {
         </View>
       ) : party.guestCount ? (
         <Text variant="secondary">{`Planning for about ${plural(party.guestCount, 'guest')}`}</Text>
+      ) : null}
+
+      {hostFriend && hostFriend.bar.length && !isPast(party, now) ? (
+        <Button small kind="ghost" icon="gift" label={`Pick a host gift for ${hostFriend.name}`} onPress={() => router.push({ pathname: '/gift/[id]', params: { id: hostFriend.id } })} style={{ alignSelf: 'flex-start' }} />
       ) : null}
 
       {!isPast(party, now) && !party.isSample ? (
@@ -320,6 +326,7 @@ export default function PartyPage() {
         <>
           <SectionTitle title="Invite" />
           <InviteEntry partyId={party.id} hasDrinks={items.length > 0} over={isPast(party, now)} />
+          {isPast(party, now) ? null : <StoreQuotesEntry partyId={party.id} />}
         </>
       ) : null}
 
@@ -334,6 +341,19 @@ export default function PartyPage() {
           <Icon name="chevronRight" size={18} color={colors.brass} />
         </View>
       </Card>
+
+      {host && items.length >= 2 ? (
+        <Card onPress={() => router.push({ pathname: '/party/[id]/tasting', params: { id: party.id } })} accessibilityLabel="Tasting score cards. Everyone scores each drink, blind if you like">
+          <View style={styles.coverRow}>
+            <Icon name="star" size={22} color={colors.brass} />
+            <View style={{ flex: 1 }}>
+              <Text variant="h3">Tasting score cards</Text>
+              <Text variant="caption">Everyone scores each drink, blind if you like</Text>
+            </View>
+            <Icon name="chevronRight" size={18} color={colors.brass} />
+          </View>
+        </Card>
+      ) : null}
 
       {host ? (
         <Button kind="ghost" small icon="trash" label="Delete this party" onPress={confirmDelete} />

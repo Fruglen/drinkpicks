@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Keyboard, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
@@ -14,6 +15,7 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { askPicks, wait } from '@/lib/ai-client';
+import { canBatch } from '@/lib/batch';
 import { askBarDemo, FILTER_LABELS, FILTERS, restockName, statusLine, tipFor, whatCanIMake, type Filter, type Match } from '@/lib/cocktails';
 import { selectHaptic, tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
@@ -147,6 +149,16 @@ export default function WhatCanIMake() {
                     </Text>
                   ) : null}
                 </Press>
+                {expanded && canBatch(m.recipe.id) ? (
+                  <Button
+                    small
+                    kind="ghost"
+                    icon="friends"
+                    label="Make a batch for a group"
+                    onPress={() => router.push({ pathname: '/batch', params: { recipe: m.recipe.id } })}
+                    style={{ alignSelf: 'flex-start' }}
+                  />
+                ) : null}
                 {need ? (
                   <Button
                     small

@@ -15,6 +15,10 @@ export const colors = {
   dust: '#8E7E77',
   wineRose: '#D98F97',
   sage: '#A9BBA5',
+  // Accent (Glen, Dec 15: Vetreria emerald). Main actions only, about a tenth of a screen.
+  // Text on it is ink: 7:1 contrast. Cream on emerald fails WCAG.
+  emerald: '#23B781',
+  onEmerald: '#140D0F',
   tabBar: '#100A0B',
   tabBarBorder: '#2A1D20',
   selectedChipText: '#1C1012',

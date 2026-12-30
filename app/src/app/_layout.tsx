@@ -24,6 +24,7 @@ import { useAuthLinkRedirect } from '@/features/account/useAuthLinkRedirect';
 import { useSignInAlerts } from '@/features/account/useSignInAlerts';
 import { useHouseholdSync } from '@/features/household/useHouseholdSync';
 import { AppLock } from '@/features/lock/AppLock';
+import { UpdateGate } from '@/features/update/UpdateGate';
 import { rescheduleWeekendReminder, scheduleHolidayReminders, scheduleMonthlyRecap, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 import { forgetAllBottlePhotos } from '@/lib/bottle-photos';
@@ -133,12 +134,16 @@ export default function RootLayout() {
           <Stack.Screen name="add-bottle" />
           <Stack.Screen name="weekend-check" />
           <Stack.Screen name="cocktails" />
+          <Stack.Screen name="wrapped" />
+          <Stack.Screen name="batch" />
+          <Stack.Screen name="gift/[id]" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="party/new" />
           <Stack.Screen name="party/plan-ai" />
           <Stack.Screen name="party/[id]/index" />
           <Stack.Screen name="party/[id]/claim/[itemId]" />
           <Stack.Screen name="party/[id]/extras" />
+          <Stack.Screen name="party/[id]/tasting" />
           <Stack.Screen name="party/[id]/share" />
           <Stack.Screen name="party/[id]/drinks-set" />
           <Stack.Screen name="party/[id]/invite/edit" />
@@ -146,8 +151,11 @@ export default function RootLayout() {
           <Stack.Screen name="party/[id]/invite/guests" />
           <Stack.Screen name="party/[id]/invite/after" />
           <Stack.Screen name="invite/[token]" />
+          <Stack.Screen name="p/[token]" />
           <Stack.Screen name="cohost/[code]" />
           <Stack.Screen name="lists" />
+          <Stack.Screen name="public-party/[id]" />
+          <Stack.Screen name="my-requests" />
           <Stack.Screen name="trending" />
           <Stack.Screen name="admin-reports" />
           <Stack.Screen name="party/past/[id]" />
@@ -162,6 +170,8 @@ export default function RootLayout() {
         </Stack.Protected>
       </Stack>
       <AppLock enabled={allowed} />
+      {/* "Please update": a card for a newer version, a full screen below the supported minimum. */}
+      <UpdateGate enabled={allowed} />
       <ToastHost />
     </ThemeProvider>
   );

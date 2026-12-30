@@ -1,9 +1,11 @@
-// Party link page. Guests see the drink list, vote and rate without the app.
+// Party link page. Guests see the party name and how to get Drinkpicks. The drink list, votes and
+// stars are only in the app (Glen, December 10: guests need the app, so sharing brings downloads).
 // All text from the server is set with textContent (never innerHTML).
 (function () {
   'use strict';
   var cfg = window.DRINKPICKS || {};
-  var token = new URLSearchParams(location.search).get('t') || '';
+  var app = window.DRINKPICKS_APP || {};
+  var token = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
   var $ = function (id) { return document.getElementById(id); };
   var show = function (id) { ['age', 'under', 'msg', 'party'].forEach(function (s) { $(s).hidden = s !== id; }); };
   var store = {
@@ -13,10 +15,12 @@
   function randomKey(len) {
     var a = new Uint8Array(len);
     crypto.getRandomValues(a);
-    return Array.from(a, function (b) { return ('0' + (b & 63).toString(36)).slice(-1); }).join('') + Array.from(a.slice(0, 8), function (b) { return b.toString(16); }).join('');
+    var abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    return Array.from(a, function (b) { return abc[b & 63]; }).join('');
   }
+  // One random key per browser, shared with the invite page. Used only for reports.
   var key = store.get('dp_key');
-  if (!key || !/^[A-Za-z0-9_-]{16,64}$/.test(key)) { key = randomKey(24).slice(0, 40); store.set('dp_key', key); }
+  if (!key || !/^[A-Za-z0-9_-]{16,64}$/.test(key)) { key = randomKey(30); store.set('dp_key', key); }
 
   function rpc(name, body) {
     return fetch(cfg.url + '/rest/v1/rpc/' + name, {
@@ -30,78 +34,52 @@
   }
   function message(title, body) { $('msg-title').textContent = title; $('msg-body').textContent = body; show('msg'); }
 
-  var data = null;
   function kindName(p) {
     if (p.kind_label) return p.kind_label;
     var k = String(p.kind || '').replace(/_/g, ' ');
     return k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Party';
   }
-  function isPast(p) {
-    if (!p.party_date) return false;
-    return new Date(p.party_date).getTime() < Date.now() - 3 * 3600 * 1000;
-  }
-  function render() {
-    var p = data;
+
+  var appLink = 'drinkpicks://p/' + encodeURIComponent(token);
+  var pageLink = location.origin + location.pathname + '?t=' + encodeURIComponent(token);
+
+  function render(p) {
+    // Only the party's name and who hosts it. The drink list stays in the app.
     document.title = p.title + ' · Drinkpicks';
     $('title').textContent = p.title;
     var bits = [kindName(p)];
     if (p.party_date) bits.push(new Date(p.party_date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }));
-    if (p.guest_count) bits.push(p.guest_count + ' guests');
     if (p.host_name) bits.push('Hosted by ' + p.host_name);
     $('sub').textContent = bits.join(' · ');
-    var past = isPast(p);
-    $('hint').textContent = past ? 'Tap the stars to rate what you drank.' : 'Vote for the drinks you want. The host sees the votes.';
-    var box = $('items');
-    box.textContent = '';
-    if (!p.items.length) { var e = document.createElement('p'); e.className = 'muted'; e.textContent = 'No drinks on the list yet.'; box.appendChild(e); }
-    p.items.forEach(function (it) {
-      var row = document.createElement('div'); row.className = 'item';
-      var name = document.createElement('div'); name.className = 'name';
-      var n = document.createElement('div'); n.textContent = it.name;
-      var s = document.createElement('div'); s.className = 'small';
-      s.textContent = (it.qty ? it.qty + ' ' + (it.unit || (it.qty === 1 ? 'bottle' : 'bottles')) : '') + (it.covered ? ' · Covered' : '') + (it.stars ? ' · ' + it.stars + '★' : '');
-      name.appendChild(n); name.appendChild(s); row.appendChild(name);
-      if (past) {
-        var stars = document.createElement('div'); stars.className = 'stars';
-        stars.setAttribute('role', 'group'); stars.setAttribute('aria-label', 'Rate ' + it.name);
-        for (var i = 1; i <= 5; i++) (function (v) {
-          var b = document.createElement('button'); b.type = 'button'; b.textContent = '★';
-          b.setAttribute('aria-label', v + ' star' + (v > 1 ? 's' : '') + ' for ' + it.name);
-          if (it.my_stars && v <= it.my_stars) b.className = 'on';
-          b.onclick = function () { rpc('rate_shared_item', { token: token, item: it.id, rater_key: key, stars: v }).then(function (avg) { it.my_stars = v; it.stars = avg; render(); }).catch(failed); };
-          stars.appendChild(b);
-        })(i);
-        row.appendChild(stars);
-      } else {
-        var b = document.createElement('button'); b.type = 'button';
-        b.className = 'btn vote' + (it.my_vote ? ' on' : ' ghost');
-        b.textContent = (it.my_vote ? 'Voted ' : 'Vote ') + (it.votes || 0);
-        b.setAttribute('aria-pressed', it.my_vote ? 'true' : 'false');
-        b.setAttribute('aria-label', (it.my_vote ? 'Remove vote for ' : 'Vote for ') + it.name + ', ' + (it.votes || 0) + ' votes');
-        b.onclick = function () {
-          b.disabled = true;
-          rpc('vote_shared_item', { token: token, item: it.id, voter_key: key, up: !it.my_vote }).then(function (count) { it.my_vote = !it.my_vote; it.votes = count; render(); }).catch(failed);
-        };
-        row.appendChild(b);
-      }
-      box.appendChild(row);
-    });
+
+    var get = $('get-app');
+    if (app.live && app.appStoreUrl) {
+      get.href = app.appStoreUrl;
+      get.textContent = 'Get Drinkpicks';
+      $('get-line').textContent = 'Get Drinkpicks for iPhone. It is free.';
+    } else {
+      get.href = app.websiteUrl || '../';
+      get.textContent = 'See Drinkpicks';
+      $('get-line').textContent = 'Drinkpicks is coming soon to the App Store.';
+    }
+    // A fresh install can't see this link. Copy it, so the app's Paste button can open the party.
+    get.onclick = function () { try { navigator.clipboard.writeText(pageLink); } catch (e) {} };
+    $('open-app').href = appLink;
     show('party');
   }
-  function failed() { alert('That did not work. Check your connection and try again.'); load(); }
 
   function logJoin() {
     // One anonymous count per browser per link. The id is random, made for this page only.
     if (store.get('dp_joined_' + token)) return;
     store.set('dp_joined_' + token, '1');
-    rpc('log_events', { events: [{ install_id: 'web_' + key.slice(0, 30), session_id: randomKey(12).slice(0, 16), name: 'guest_joined', screen: 'web/party', os: 'web', app_version: 'web' }] }).catch(function () {});
+    rpc('log_events', { events: [{ install_id: 'web_' + key.slice(0, 30), session_id: randomKey(12), name: 'guest_joined', screen: 'web/party', os: 'web', app_version: 'web' }] }).catch(function () {});
   }
 
   function load() {
     rpc('get_shared_party', { token: token, viewer_key: key })
       .then(function (p) {
         if (!p) return message('This link does not work', 'The host may have stopped sharing it. Ask them for a new link.');
-        data = p; render(); logJoin();
+        render(p); logJoin();
       })
       .catch(function () { message('Could not load the party', 'Check your connection and reload the page.'); });
   }

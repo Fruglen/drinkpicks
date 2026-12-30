@@ -56,7 +56,28 @@ export const TERMS_URL = `${SITE}/terms/`;
 export const SUPPORT_URL = `${SITE}/support/`;
 export const CREDITS_URL = `${SITE}/credits/`;
 export const SUPPORT_EMAIL = 'info@futuremk.com';
+/** The party link guests get. It opens a small page with the party name and a button to get the app. */
 export const partyLink = (token: string) => `${SITE}/p/?t=${encodeURIComponent(token)}`;
+/** The app's own link for a shared party. The drink list, votes and stars are only in the app. */
+export const partyAppLink = (token: string) => `drinkpicks://p/${encodeURIComponent(token)}`;
+export const PARTY_TOKEN_RE = /^[0-9a-f]{24}$/;
+
+/** Reads a party link (the web page's or the app's) and gives back its token. */
+export function parsePartyLink(text: string): string | null {
+  const m = text.match(/(?:\/p\/?\?(?:[^\s#]*&)?t=|drinkpicks:\/\/p\/)([0-9a-f]{24})(?![0-9a-f])/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+// ---------------------------------------------------------------- App Store switch
+// Flip APP_STORE_LIVE to true once Apple approves Drinkpicks. Until then "get the app" links go to
+// the website, which says Drinkpicks is coming soon. The web pages have the same switch in
+// docs/app-store.js: flip both together.
+export const APP_STORE_LIVE = false;
+export const APP_STORE_ID = '6843288485';
+export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+export const WEBSITE_URL = 'https://drinkpicks.vercel.app';
+/** Where "get Drinkpicks" goes: the App Store once live, the website before that. */
+export const GET_APP_URL = APP_STORE_LIVE ? APP_STORE_URL : WEBSITE_URL;
 
 // "Get home safe": opens Uber or Lyft (their app when installed, else their site) with pickup at
 // where you are. Drinkpicks takes nothing from the ride; it is only a shortcut.

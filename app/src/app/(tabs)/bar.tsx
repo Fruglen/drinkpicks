@@ -32,6 +32,7 @@ import { isEmpty, isLow, statusText } from '@/lib/levels';
 import { runOutWarnings } from '@/lib/runout';
 import { goingOff, goingOffLine } from '@/lib/bar-insights';
 import { useNow } from '@/lib/useNow';
+import { wrappedSeason, wrappedYear } from '@/lib/bar-wrapped';
 import { useStore } from '@/state/store';
 import { toast } from '@/design/components/Toast';
 import { askReminderPermission } from '@/lib/notifications';
@@ -162,7 +163,7 @@ export default function MyBar() {
               <Icon name="gear" size={20} color={colors.cream} />
             </Press>
             <Press onPress={() => router.push('/add-bottle')} accessibilityLabel="Add a bottle" style={styles.add}>
-              <Icon name="plus" size={18} color={colors.cream} strokeWidth={2.6} />
+              <Icon name="plus" size={18} color={colors.onEmerald} strokeWidth={2.6} />
               <Text style={styles.addText}>Add</Text>
             </Press>
           </View>
@@ -283,6 +284,19 @@ export default function MyBar() {
         <Tile icon="glass" title="What can I make?" body="Drinks from your bar" onPress={() => router.push('/cocktails')} />
       </View>
 
+      {wrappedSeason(new Date(now)) && (bar.length || parties.length) ? (
+        <Card tinted onPress={() => router.push('/wrapped')} accessibilityLabel={`Your ${wrappedYear(new Date(now))} Wrapped. Your year at the bar, ready to share`}>
+          <View style={styles.rowCenter}>
+            <Icon name="sparkle" size={24} color={colors.brass} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="h3" style={{ fontSize: 15 }}>{`Your ${wrappedYear(new Date(now))} Wrapped`}</Text>
+              <Text variant="caption" style={{ color: colors.mist }}>Your year at the bar, ready to share</Text>
+            </View>
+            <Icon name="chevronRight" size={20} color={colors.brass} strokeWidth={2} />
+          </View>
+        </Card>
+      ) : null}
+
       {bar.length ? (
         <Card onPress={() => router.push('/bar-stats')} accessibilityLabel={`Bar stats. ${plural(bar.length, 'bottle')}, what you pour the most`}>
           <View style={styles.rowCenter}>
@@ -373,8 +387,8 @@ const styles = StyleSheet.create({
   header: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   greet: { fontFamily: fonts.regular, fontSize: 15, color: '#EADDD0', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 8 },
   heroTitle: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 44, color: colors.cream, marginTop: 2, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 2 } },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.burgundy, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } },
-  addText: { fontFamily: fonts.bold, fontSize: 15, color: colors.cream },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.emerald, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } },
+  addText: { fontFamily: fonts.bold, fontSize: 15, color: colors.onEmerald },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,9,10,0.6)' },
   counts: { position: 'absolute', left: 20, right: 20, bottom: 14, flexDirection: 'row', gap: 8 },
   pill: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: 'rgba(15,9,10,0.72)', overflow: 'hidden' },
