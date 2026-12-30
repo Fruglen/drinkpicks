@@ -176,7 +176,7 @@ export async function answerInvite(token: string, a: AnswerInput): Promise<void>
     bringing: out ? 'none' : a.bringing,
     drinks: out ? [] : a.drinks,
     note: a.note.trim(),
-    email: a.email.trim(),
+    email: a.email.trim().toLowerCase(),
     // Already allowed on this phone: the host's notes and changes reach this guest too.
     push_token: (await currentPushToken()) ?? undefined,
   });

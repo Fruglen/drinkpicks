@@ -5,6 +5,7 @@ import { Alert, Linking, RefreshControl, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import { Avatar } from '@/design/components/Avatar';
 import { Button } from '@/design/components/Button';
+import { CopyButton } from '@/design/components/CopyButton';
 import { Card } from '@/design/components/Card';
 import { Field } from '@/design/components/Field';
 import { Press } from '@/design/components/Press';
@@ -430,7 +431,7 @@ export default function Guests() {
                   <Text variant="body">{c.name}</Text>
                   <Text variant="caption">{c.joined ? 'Can edit details and invite people' : 'Has not opened the cohost link yet'}</Text>
                 </View>
-                {!c.joined ? <Button small kind="secondary" label="Copy link" onPress={() => Clipboard.setStringAsync(cohostLink(c.claimCode)).then(() => toast('Cohost link copied. Send it to them.'))} /> : null}
+                {!c.joined ? <CopyButton small text={cohostLink(c.claimCode)} onCopied={() => toast('Cohost link copied. Send it to them.')} /> : null}
                 <Button small kind="ghost" label="Remove" onPress={() => run(() => removeCohost(c.id))} />
               </View>
             ))}

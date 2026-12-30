@@ -40,6 +40,7 @@ export default function HouseholdScreen() {
   const [state, setState] = useState<'loading' | 'signed-out' | 'none' | 'in' | 'error'>('loading');
   const [hh, setHh] = useState<Household | null>(null);
   const [name, setName] = useState('');
+  const [shake, setShake] = useState(0);
   const [code, setCode] = useState(params.code ? normalizeCode(params.code) : '');
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -93,6 +94,7 @@ export default function HouseholdScreen() {
       await load();
     } catch (e) {
       warnHaptic();
+      setShake((n) => n + 1);
       setNote(e instanceof Error ? joinErrorText(e.message) : 'Could not join. Try again.');
     } finally {
       setBusy(null);
@@ -225,6 +227,7 @@ export default function HouseholdScreen() {
           maxLength={11}
           hint={bottles === 1 ? 'Your bottle joins the shared bar too.' : bottles ? `Your ${plural(bottles, 'bottle')} join the shared bar too.` : undefined}
           onSubmitEditing={join}
+          shakeKey={shake}
         />
         <Button label="Join" onPress={join} loading={busy === 'join'} disabled={!codeOk || !!busy} kind={codeOk ? 'primary' : 'secondary'} />
 
