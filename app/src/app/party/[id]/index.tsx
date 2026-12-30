@@ -40,7 +40,7 @@ type Tab = (typeof TABS)[number];
 
 export default function PartyPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { parties, bar, profile, mutate } = useStore();
+  const { parties, bar, profile, friends, mutate } = useStore();
   const party = parties.find((p) => p.id === id);
   const now = useNow();
   const me = profile?.name || 'You';
@@ -76,6 +76,7 @@ export default function PartyPage() {
   const ideas = data?.ideas ?? [];
   const extras = data?.extras ?? [];
   const host = party.isMine;
+  const hostFriend = !host && party.hostName ? friends.find((f) => f.id === party.hostId || f.name === party.hostName) ?? null : null;
   const { going, waiting } = rsvpCounts(guests);
   const { value } = coverage(items);
   const open = items.filter((i) => !isCovered(i)).length;
@@ -170,6 +171,10 @@ export default function PartyPage() {
         </View>
       ) : party.guestCount ? (
         <Text variant="secondary">{`Planning for about ${plural(party.guestCount, 'guest')}`}</Text>
+      ) : null}
+
+      {hostFriend && hostFriend.bar.length && !isPast(party, now) ? (
+        <Button small kind="ghost" icon="gift" label={`Pick a host gift for ${hostFriend.name}`} onPress={() => router.push({ pathname: '/gift/[id]', params: { id: hostFriend.id } })} style={{ alignSelf: 'flex-start' }} />
       ) : null}
 
       {!isPast(party, now) && !party.isSample ? (

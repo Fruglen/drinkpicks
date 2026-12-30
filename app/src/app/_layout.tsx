@@ -136,6 +136,7 @@ export default function RootLayout() {
           <Stack.Screen name="cocktails" />
           <Stack.Screen name="wrapped" />
           <Stack.Screen name="batch" />
+          <Stack.Screen name="gift/[id]" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="party/new" />
           <Stack.Screen name="party/plan-ai" />

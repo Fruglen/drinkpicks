@@ -93,6 +93,19 @@ export default function FriendBar() {
         <EmptyShelf icon="bottle" title={`${friend.name} hasn't shared a bar yet`} body="Ask them to tap Share my bar in Drinkpicks and send you the list." />
       )}
 
+      {bottles.length ? (
+        <Card tinted onPress={() => router.push({ pathname: '/gift/[id]', params: { id: friend.id } })} accessibilityLabel={`Pick a host gift for ${friend.name}`}>
+          <View style={styles.row}>
+            <Icon name="gift" size={22} color={colors.brass} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="h3" style={{ fontSize: 15 }}>Going to {friend.name}&apos;s?</Text>
+              <Text variant="caption" style={{ color: colors.mist }}>Pick a host gift from what they like</Text>
+            </View>
+            <Icon name="chevronRight" size={18} color={colors.brass} />
+          </View>
+        </Card>
+      ) : null}
+
       {past.length ? (
         <>
           <SectionTitle title={`${friend.name}'s past parties`} />
