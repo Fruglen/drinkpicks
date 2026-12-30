@@ -30,6 +30,7 @@ export type EventName =
   | 'drink_voted'
   | 'recap_rated'
   | 'recap_shared'
+  | 'wrapped_shared'
   | 'party_link_shared'
   | 'crowd_list_published'
   | 'crowd_list_copied'

@@ -165,6 +165,19 @@ export default function BarStats() {
         </>
       )}
 
+      {bar.length || parties.length ? (
+        <Card tinted onPress={() => router.push('/wrapped')} accessibilityLabel="Wrapped. Your year at the bar as a card to share">
+          <View style={styles.rowInner}>
+            <Icon name="sparkle" size={22} color={colors.brass} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="h3" style={{ fontSize: 15 }}>Wrapped</Text>
+              <Text variant="caption" style={{ color: colors.mist }}>Your year at the bar, as a card to share</Text>
+            </View>
+            <Icon name="chevronRight" size={20} color={colors.brass} strokeWidth={2} />
+          </View>
+        </Card>
+      ) : null}
+
       <View style={{ gap: 10 }}>
         <SectionTitle title={`Badges (${earned} of ${badges.length})`} />
         <View style={styles.badges}>

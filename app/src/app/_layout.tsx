@@ -134,6 +134,7 @@ export default function RootLayout() {
           <Stack.Screen name="add-bottle" />
           <Stack.Screen name="weekend-check" />
           <Stack.Screen name="cocktails" />
+          <Stack.Screen name="wrapped" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="party/new" />
           <Stack.Screen name="party/plan-ai" />

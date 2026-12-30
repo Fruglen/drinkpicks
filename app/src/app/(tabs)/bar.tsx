@@ -32,6 +32,7 @@ import { isEmpty, isLow, statusText } from '@/lib/levels';
 import { runOutWarnings } from '@/lib/runout';
 import { goingOff, goingOffLine } from '@/lib/bar-insights';
 import { useNow } from '@/lib/useNow';
+import { wrappedSeason, wrappedYear } from '@/lib/bar-wrapped';
 import { useStore } from '@/state/store';
 import { toast } from '@/design/components/Toast';
 import { askReminderPermission } from '@/lib/notifications';
@@ -282,6 +283,19 @@ export default function MyBar() {
         <Tile icon="camera" title="Snap a bottle" body="Add it from a photo" onPress={() => router.push({ pathname: '/add-bottle', params: { scan: 'photo' } })} />
         <Tile icon="glass" title="What can I make?" body="Drinks from your bar" onPress={() => router.push('/cocktails')} />
       </View>
+
+      {wrappedSeason(new Date(now)) && (bar.length || parties.length) ? (
+        <Card tinted onPress={() => router.push('/wrapped')} accessibilityLabel={`Your ${wrappedYear(new Date(now))} Wrapped. Your year at the bar, ready to share`}>
+          <View style={styles.rowCenter}>
+            <Icon name="sparkle" size={24} color={colors.brass} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="h3" style={{ fontSize: 15 }}>{`Your ${wrappedYear(new Date(now))} Wrapped`}</Text>
+              <Text variant="caption" style={{ color: colors.mist }}>Your year at the bar, ready to share</Text>
+            </View>
+            <Icon name="chevronRight" size={20} color={colors.brass} strokeWidth={2} />
+          </View>
+        </Card>
+      ) : null}
 
       {bar.length ? (
         <Card onPress={() => router.push('/bar-stats')} accessibilityLabel={`Bar stats. ${plural(bar.length, 'bottle')}, what you pour the most`}>
