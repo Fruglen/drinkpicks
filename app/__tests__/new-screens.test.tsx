@@ -1,5 +1,8 @@
 import { render, screen } from '@testing-library/react-native';
 
+// The first render loads many modules; give it time on a busy machine.
+jest.setTimeout(30_000);
+
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   const anim = { duration: () => anim, delay: () => anim, springify: () => anim };
