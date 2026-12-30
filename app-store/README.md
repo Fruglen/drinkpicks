@@ -53,7 +53,7 @@ COMMUNITY
 - Report, hide and block tools on everything people share.
 
 PRIVACY
-- Your bar stays on your phone.
+- Your bar is kept on your phone. If you sign in, a backup copy goes to your account. You can turn that off.
 - No ads. No tracking. Usage stats can be turned off.
 - Export or delete your data at any time.
 
@@ -89,15 +89,25 @@ Tracking: **No**. No data is used to track people across other companies' apps o
 
 | Data type | Collected | Linked to the user | Used for tracking | Purpose |
 | --- | --- | --- | --- | --- |
-| Contact Info: Email Address | Yes (only if signed in) | Yes | No | App Functionality |
-| User Content: Other User Content (shared party and list names, drink lists, reports, and the bar backup of signed-in users) | Yes (only when shared, or when signed in with backup on) | Yes | No | App Functionality |
-| User Content: Customer Support (feedback note, optional reply email) | Yes | No | No | App Functionality |
+| Contact Info: Name | Yes (account, invites, guest answers, shared lists, household) | Yes | No | App Functionality |
+| Contact Info: Email Address | Yes (if signed in, or if a guest adds or confirms one) | Yes | No | App Functionality |
+| Contact Info: Physical Address | Yes (the party address on an invite) | Yes | No | App Functionality |
+| Contact Info: Other User Contact Info | Yes (a host's Venmo, Cash App or Zelle details for chip-in) | Yes | No | App Functionality |
+| User Content: Photos or Videos | Yes (invite covers, album photos, guest profile photos) | Yes | No | App Functionality |
+| User Content: Other User Content (invites and guest answers, shared party and list names, drink lists, household bar, reports, and the bar backup of signed-in users) | Yes (only when shared or answered, or when signed in with backup on) | Yes | No | App Functionality |
+| User Content: Customer Support (feedback note, optional reply email) | Yes | Yes (saved with the account when signed in) | No | App Functionality |
+| Identifiers: User ID | Yes (the account id) | Yes | No | App Functionality |
+| Identifiers: Device ID | Yes (Apple push token, if notifications are allowed) | Yes | No | App Functionality |
 | Usage Data: Product Interaction | Yes (user can turn off) | No | No | Analytics |
-| Diagnostics: Crash Data | Yes (user can turn off) | No | No | App Functionality |
+| Diagnostics: Crash Data | Yes (user can turn off) | Yes (saved with the account when signed in) | No | App Functionality |
 
-Not collected: location (city is typed by the user and only stored with a shared list), contacts, photos (the phone reads the label or barcode itself, then deletes the photo; it is never saved or uploaded), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
+Not collected: device location (city and party address are typed by the user), contacts, bottle label photos (the phone reads the label or barcode itself, then deletes the photo; it is never uploaded), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
 
-This matches `ios.privacyManifests` in `app/app.config.ts`.
+To decide (Glen): the party "crowd" choice (African, Hispanic and so on) describes the guests, not the user. Check whether to declare it as Sensitive Info.
+
+Updated December 22, 2026 to match the privacy policy. `ios.privacyManifests` in `app/app.config.ts` still has the older, shorter list: add the new types in the next build.
+
+Before Picks AI is turned on (`EXPO_PUBLIC_AI_LIVE=1`): add Google Gemini to the privacy policy and to these answers first.
 
 ## Review notes (paste into "Notes" in App Review Information)
 
