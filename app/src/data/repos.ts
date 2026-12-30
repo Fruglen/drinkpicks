@@ -219,7 +219,7 @@ export async function catalogByBarcode(db: Db, code: string): Promise<CatalogBot
 }
 
 /* ---------------- wishlist ---------------- */
-const toWish = (r: Row): WishlistItem => ({ id: r.id, name: r.name, category: r.category, imageUri: r.image_uri, fromFriendId: r.from_friend_id, createdAt: r.created_at });
+const toWish = (r: Row): WishlistItem => ({ id: r.id, name: r.name, category: r.category, imageUri: r.image_uri, fromFriendId: r.from_friend_id, createdAt: r.created_at, hunting: b(r.hunting), huntNote: r.hunt_note ?? null });
 
 export async function listWishlist(db: Db): Promise<WishlistItem[]> {
   return (await db.all<Row>('SELECT * FROM wishlist_item ORDER BY created_at DESC, rowid DESC')).map(toWish);
@@ -235,6 +235,25 @@ export async function toggleWish(db: Db, w: { name: string; category?: string | 
     newId(), w.name, w.category ?? null, w.imageUri ?? null, w.fromFriendId ?? null, nowIso(),
   ]);
   return true;
+}
+
+/** Marks a wishlist bottle as one to hunt for (hard to find), with the person's own note. */
+export async function setHunt(db: Db, id: string, hunting: boolean, note?: string | null) {
+  if (note === undefined) await db.run('UPDATE wishlist_item SET hunting = ? WHERE id = ?', [hunting ? 1 : 0, id]);
+  else await db.run('UPDATE wishlist_item SET hunting = ?, hunt_note = ? WHERE id = ?', [hunting ? 1 : 0, note?.trim().slice(0, 300) || null, id]);
+}
+
+/** Adds a bottle straight to the hunt list, or marks the one already on the wishlist. */
+export async function addHunt(db: Db, name: string, category: string | null = null): Promise<string> {
+  const clean = name.trim().slice(0, 80);
+  const existing = await db.first<Row>('SELECT id FROM wishlist_item WHERE name = ?', [clean]);
+  if (existing) {
+    await db.run('UPDATE wishlist_item SET hunting = 1 WHERE id = ?', [existing.id]);
+    return existing.id;
+  }
+  const id = newId();
+  await db.run('INSERT INTO wishlist_item (id, name, category, image_uri, from_friend_id, created_at, hunting) VALUES (?, ?, ?, NULL, NULL, ?, 1)', [id, clean, category, nowIso()]);
+  return id;
 }
 
 export async function removeWish(db: Db, id: string) {

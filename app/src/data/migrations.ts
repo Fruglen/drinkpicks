@@ -229,6 +229,14 @@ CREATE TABLE IF NOT EXISTS household_sync (
 );
 `,
   },
+  {
+    // Hunt list: wishlist bottles that are hard to find, with the person's own notes (where they looked, drop days).
+    version: 6,
+    sql: `
+ALTER TABLE wishlist_item ADD COLUMN hunting INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE wishlist_item ADD COLUMN hunt_note TEXT;
+`,
+  },
 ];
 
 export const LATEST_VERSION = migrations[migrations.length - 1].version;

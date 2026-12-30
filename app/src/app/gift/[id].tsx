@@ -35,7 +35,7 @@ export default function HostGift() {
     if (saved.has(g.name.toLowerCase())) return;
     await mutate((db) => repo.toggleWish(db, { name: g.name, category: g.category, imageUri: null, fromFriendId: friend.id }));
     successHaptic();
-    toast(`${g.name} is on your Want to buy list`);
+    toast(`${g.name} is on your wishlist`);
   };
 
   return (
@@ -56,7 +56,7 @@ export default function HostGift() {
           {ideas.map((g, i) => {
             const on = saved.has(g.name.toLowerCase());
             return (
-              <Animated.View key={g.name} entering={FadeInDown.delay(i * 50).duration(320)} style={styles.card} accessible accessibilityLabel={`${g.name}. ${g.why}.${on ? ' On your Want to buy list.' : ''}`}>
+              <Animated.View key={g.name} entering={FadeInDown.delay(i * 50).duration(320)} style={styles.card} accessible accessibilityLabel={`${g.name}. ${g.why}.${on ? ' On your wishlist.' : ''}`}>
                 <BottleThumb name={g.name} level={1} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text variant="h3" style={{ fontSize: 15 }}>{g.name}</Text>

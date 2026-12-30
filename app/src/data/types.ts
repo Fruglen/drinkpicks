@@ -72,7 +72,7 @@ export type LevelReading = { id: string; barItemId: string; level: number; sourc
 
 export type CatalogBottle = { id: string; name: string; brand: string | null; category: string; defaultSizeMl: number | null; barcode: string | null; image: string | null };
 
-export type WishlistItem = { id: string; name: string; category: string | null; imageUri: string | null; fromFriendId: string | null; createdAt: string };
+export type WishlistItem = { id: string; name: string; category: string | null; imageUri: string | null; fromFriendId: string | null; createdAt: string; hunting: boolean; huntNote: string | null };
 
 export type FriendBottle = { name: string; category: string; level: number; imageKey?: string };
 export type Friend = { id: string; name: string; initials: string; color: string | null; bar: FriendBottle[]; partyCount: number; isSample: boolean; createdAt: string };
