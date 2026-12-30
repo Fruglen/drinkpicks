@@ -1,5 +1,5 @@
-import { Ref, useEffect } from 'react';
-import { StyleSheet, TextInput, TextInputProps } from 'react-native';
+import { Ref, useEffect, useReducer, useRef } from 'react';
+import { StyleSheet, TextInput, TextInputProps, type TextInputSubmitEditingEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { colors } from '../tokens';
 import { fonts, MAX_FONT_SCALE } from '../typography';
@@ -13,7 +13,24 @@ type Props = TextInputProps & {
   shakeKey?: number;
 };
 
-export function Field({ label, hint, style, inputRef, shakeKey, ...rest }: Props) {
+export function Field({ label, hint, style, inputRef, shakeKey, onSubmitEditing, ...rest }: Props) {
+  // Return can arrive before the last letters (or an autocorrection) reach the screen's state. Then the
+  // screen gets the full text first, and the submit runs after it has rendered with that text.
+  const late = useRef<TextInputSubmitEditingEvent | null>(null);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const e = late.current;
+    if (!e) return;
+    late.current = null;
+    onSubmitEditing?.(e);
+  });
+  function submit(e: TextInputSubmitEditingEvent) {
+    const text = e.nativeEvent.text;
+    if (rest.value === undefined || typeof text !== 'string' || text === rest.value) return onSubmitEditing?.(e);
+    late.current = e;
+    rest.onChangeText?.(text);
+    rerender();
+  }
   const reduce = useReducedMotion();
   const x = useSharedValue(0);
   useEffect(() => {
@@ -36,6 +53,7 @@ export function Field({ label, hint, style, inputRef, shakeKey, ...rest }: Props
         maxFontSizeMultiplier={MAX_FONT_SCALE}
         style={[styles.input, style]}
         {...rest}
+        onSubmitEditing={onSubmitEditing ? submit : undefined}
       />
       {hint ? <Text variant="caption">{hint}</Text> : null}
     </Animated.View>

@@ -21,10 +21,10 @@ describe('party links need the app', () => {
     expect(parsePartyLink('hello')).toBeNull();
   });
 
-  it('has one App Store switch, off until Apple approves', () => {
-    expect(APP_STORE_LIVE).toBe(false);
+  it('has one App Store switch, on since Apple approved 1.0', () => {
+    expect(APP_STORE_LIVE).toBe(true);
     expect(APP_STORE_URL).toBe(`https://apps.apple.com/app/id${APP_STORE_ID}`);
-    expect(GET_APP_URL).toBe(WEBSITE_URL);
+    expect(GET_APP_URL).toBe(APP_STORE_URL);
     expect(INVITE_URL).toBe(GET_APP_URL);
   });
 

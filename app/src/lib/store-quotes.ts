@@ -2,6 +2,7 @@
 // and guests buy their bottles at that store. Drinkpicks never sells alcohol.
 // Server: public.host_party_quotes, public.host_rate_store and the party-quotes edge function.
 import { NeedsAccount } from './community';
+import { STORE_QUOTES_ON } from './flags';
 import { supabase } from './supabase';
 
 export type QuoteLine = { itemId: string; name: string; qty: number; unitCents: number | null; available: boolean; swapName: string | null };
@@ -132,8 +133,9 @@ function parse(d: any): PartyQuotes {
 const missing = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(e.message ?? ''));
 
-/** Where quotes stand for this invite. Throws QuotesOff when the server has no store quotes. */
+/** Where quotes stand for this invite. Throws QuotesOff when quotes are switched off or the server has none. */
 export async function getPartyQuotes(inviteId: string): Promise<PartyQuotes> {
+  if (!STORE_QUOTES_ON) throw new QuotesOff();
   const sb = await client();
   const { data, error } = await sb.rpc('host_party_quotes', { p_invite: inviteId });
   if (missing(error)) throw new QuotesOff();

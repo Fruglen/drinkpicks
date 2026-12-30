@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { ReactNode, useEffect, useRef } from 'react';
-import { Keyboard, KeyboardAvoidingView, RefreshControlProps, ScrollView, StyleProp, StyleSheet, TextInput, View, ViewStyle, type ScrollViewInstance } from 'react-native';
+import { createContext, ReactNode, useCallback, useEffect, useRef } from 'react';
+import { Keyboard, KeyboardAvoidingView, RefreshControlProps, ScrollView, StyleProp, StyleSheet, TextInput, View, ViewStyle, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { READABLE, useLayout } from '../layout';
 import { colors } from '../tokens';
@@ -22,6 +22,9 @@ type Props = {
   /** Lets a screen scroll itself, e.g. to lift a search box above the keyboard. */
   scrollRef?: React.RefObject<ScrollViewInstance | null>;
 };
+
+/** Scrolls the screen up until this view (a search box and its list) is clear of the keyboard, but never past its own top. */
+export const LiftContext = createContext<((view: ViewInstance | null) => void) | null>(null);
 
 export function Screen({ children, footer, bleedTop, scroll = true, contentStyle, refreshControl, inTabs, scrollRef }: Props) {
   const insets = useSafeAreaInsets();
@@ -50,6 +53,16 @@ export function Screen({ children, footer, bleedTop, scroll = true, contentStyle
     return () => sub.remove();
   }, [scroll, inner]);
 
+  const top = insets.top + 8;
+  const lift = useCallback((view: ViewInstance | null) => {
+    const keyboard = Keyboard.metrics();
+    if (!view || !keyboard) return;
+    view.measureInWindow((_x, y, _w, h) => {
+      const by = Math.min(y + h - (keyboard.screenY - footerH.current - 8), y - top);
+      if (by > 0) inner.current?.scrollTo({ y: scrollY.current + by, animated: true });
+    });
+  }, [inner, top]);
+
   const body = scroll ? (
     <ScrollView
       ref={inner}
@@ -61,7 +74,7 @@ export function Screen({ children, footer, bleedTop, scroll = true, contentStyle
       keyboardDismissMode="interactive"
       refreshControl={refreshControl}
       showsVerticalScrollIndicator={false}>
-      {children}
+      <LiftContext.Provider value={lift}>{children}</LiftContext.Provider>
     </ScrollView>
   ) : (
     <View style={[styles.fill, styles.content, column, pad, contentStyle]}>{children}</View>

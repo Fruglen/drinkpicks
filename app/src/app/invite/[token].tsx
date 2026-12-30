@@ -45,6 +45,7 @@ import { cancelClaimReminder, cancelRsvpNudge, scheduleClaimReminder, scheduleRs
 import { pushPermission } from '@/lib/push';
 import { useStore } from '@/state/store';
 import { useNow } from '@/lib/useNow';
+import { DrinkField } from '@/features/search/DrinkField';
 import { PickedStoreCard } from '@/features/party/PickedStoreCard';
 import { RideHome } from '@/features/party/RideHome';
 import { SafetySheet } from '@/features/safety/SafetySheet';
@@ -307,14 +308,14 @@ export default function GuestInvite() {
     }
   }
 
-  async function onSuggest() {
-    if (!view || !idea.trim()) return;
-    if (hasPromo(idea)) {
+  async function onSuggest(name: string) {
+    if (!view) return;
+    if (hasPromo(name)) {
       toast(PROMO_NOTE, 'warn');
       return;
     }
     try {
-      applyRegistry(await suggestDrink(t, idea.trim()), view);
+      applyRegistry(await suggestDrink(t, name), view);
       setIdea('');
       successHaptic();
       toast('Sent to the host.');
@@ -503,9 +504,7 @@ export default function GuestInvite() {
             </>
           ) : null}
           {!closed ? (
-            <View style={styles.row}>
-              <Field label="Suggest a drink" value={idea} onChangeText={setIdea} maxLength={80} placeholder="Like a rosé or a mezcal" style={{ flex: 1 }} returnKeyType="send" onSubmitEditing={onSuggest} />
-            </View>
+            <DrinkField label="Suggest a drink" value={idea} onChangeText={setIdea} placeholder="Like a rosé or a mezcal" returnKeyType="send" onAdd={onSuggest} />
           ) : null}
           <Text variant="caption">{`${NO_SALE_LINE} Please drink responsibly.`}</Text>
         </>

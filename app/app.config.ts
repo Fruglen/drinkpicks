@@ -31,6 +31,8 @@ const config: ExpoConfig = {
     supportsTablet: true,
     requireFullScreen: false,
     usesAppleSignIn: true,
+    // Shared with the widget and the iMessage app (plugins/with-native-extras.js).
+    entitlements: { 'com.apple.security.application-groups': ['group.com.futuremk.drinkpicks'] },
     config: { usesNonExemptEncryption: false },
     // Apple privacy manifest: what the app collects (matches the App Privacy answers in docs/app-store)
     // and why it uses "required reason" APIs. No tracking.
@@ -38,20 +40,28 @@ const config: ExpoConfig = {
       NSPrivacyTracking: false,
       NSPrivacyTrackingDomains: [],
       NSPrivacyCollectedDataTypes: [
+        collected('NSPrivacyCollectedDataTypeName', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypePhysicalAddress', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypeOtherUserContactInfo', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypePhotosorVideos', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypeUserID', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypeDeviceID', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
         collected('NSPrivacyCollectedDataTypeEmailAddress', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
         collected('NSPrivacyCollectedDataTypeOtherUserContent', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
-        collected('NSPrivacyCollectedDataTypeCustomerSupport', false, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypeCustomerSupport', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
         collected('NSPrivacyCollectedDataTypeProductInteraction', false, ['NSPrivacyCollectedDataTypePurposeAnalytics']),
-        collected('NSPrivacyCollectedDataTypeCrashData', false, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
+        collected('NSPrivacyCollectedDataTypeCrashData', true, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']),
       ],
       NSPrivacyAccessedAPITypes: [
-        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1', '1C8F.1'] },
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
         { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
       ],
     },
     infoPlist: {
+      // Party-day countdown on the lock screen.
+      NSSupportsLiveActivities: true,
       NSCameraUsageDescription: CAMERA_TEXT,
       // iPhone stays portrait. iPad turns every way, which multitasking (Split View) needs.
       UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'],
@@ -99,6 +109,8 @@ const config: ExpoConfig = {
     'expo-font',
     // Siri and Shortcuts (round 3, item 27).
     './plugins/with-siri-shortcuts.js',
+    // Home screen widget, party-day countdown and the iMessage app (NY-11).
+    './plugins/with-native-extras.js',
   ],
   experiments: {
     typedRoutes: true,

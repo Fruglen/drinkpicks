@@ -74,6 +74,7 @@ export default function MakeInvite() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const party = useStore((s) => s.parties.find((p) => p.id === id));
   const profile = useStore((s) => s.profile);
+  const mutate = useStore((s) => s.mutate);
   const data = useQuery(async (db) => ({ items: await repo.listItems(db, id), extras: await repo.listExtras(db, id) }), [id]);
   const items = useMemo(() => data?.items ?? [], [data]);
   const extras = useMemo(() => data?.extras ?? [], [data]);
@@ -176,12 +177,18 @@ export default function MakeInvite() {
     set({ chipInLinks: handle ? [...rest, { app, handle }] : rest });
   }
 
+  /** The party follows the invite's day and time, so the party page, the widget and the countdown agree with it. */
+  async function keepTime(startsAt: string) {
+    if (Date.parse(startsAt) !== Date.parse(party!.dateTime)) await mutate((db) => repo.updateParty(db, party!.id, { dateTime: new Date(startsAt).toISOString() }));
+  }
+
   /** Leaving: a new invite is kept as a draft on the server, so it shows under Drafts. */
   async function exit() {
     const back = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/party/[id]', params: { id: party!.id } }));
     if (status || !d!.title.trim() || !(await isSignedIn().catch(() => false))) return back();
     try {
       await saveInvite(party!, items, extras, d!, profile?.name ?? '', false);
+      await keepTime(d!.startsAt);
       toast('Saved as a draft.');
     } catch {
       // Not saved on the server: the draft stays on this phone until the app closes.
@@ -206,6 +213,7 @@ export default function MakeInvite() {
       const saved = await saveInvite(party!, items, extras, d!, profile?.name ?? '', sent);
       setD(saved.draft);
       setStatus(saved.status);
+      await keepTime(saved.draft.startsAt);
       if (sent) toast('Saved. Guests see the changes.');
       router.push({ pathname: '/party/[id]/invite/send', params: { id: party!.id } });
     } catch (e) {

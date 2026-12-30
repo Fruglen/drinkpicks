@@ -14,6 +14,7 @@ import { BackLink, Screen } from '@/design/components/Screen';
 import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
+import { DrinkField } from '@/features/search/DrinkField';
 import { selectHaptic, successHaptic, tapHaptic } from '@/lib/feel';
 import { huntTip, isAllocated, splitHunt } from '@/lib/hunt';
 import { plural } from '@/lib/format';
@@ -27,10 +28,8 @@ export default function Wishlist() {
   const [huntName, setHuntName] = useState('');
   const [notes, setNotes] = useState<Record<string, string>>({});
 
-  const addHunt = async () => {
-    const name = huntName.trim();
-    if (!name) return;
-    await mutate((db) => repo.addHunt(db, name));
+  const addHunt = async (name: string, category?: string) => {
+    await mutate((db) => repo.addHunt(db, name, category));
     setHuntName('');
     successHaptic();
     toast(isAllocated(name) ? `${name} is on your hunt list. Stores often sell it by lottery.` : `${name} is on your hunt list`);
@@ -69,12 +68,7 @@ export default function Wishlist() {
       <View style={{ gap: 10 }}>
         <SectionTitle title={hunting.length ? `Hunting (${hunting.length})` : 'Hunt list'} />
         <Text variant="caption">Rare bottles you are looking for, with your own notes on where you looked.</Text>
-        <View style={styles.huntRow}>
-          <View style={{ flex: 1 }}>
-            <Field placeholder="A bottle to hunt for, like Weller 12" value={huntName} onChangeText={setHuntName} onSubmitEditing={addHunt} returnKeyType="done" maxLength={80} accessibilityLabel="A bottle to hunt for" />
-          </View>
-          <Button small kind="secondary" icon="search" label="Hunt" onPress={addHunt} disabled={!huntName.trim()} />
-        </View>
+        <DrinkField placeholder="A bottle to hunt for, like Weller 12" value={huntName} onChangeText={setHuntName} onAdd={addHunt} returnKeyType="done" accessibilityLabel="A bottle to hunt for" button={{ label: 'Hunt', icon: 'search' }} />
         {hunting.map((w) => (
           <Card key={w.id}>
             <View style={{ gap: 8 }}>
@@ -152,7 +146,6 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   list: { gap: 10 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  huntRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   remove: { minWidth: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
 });

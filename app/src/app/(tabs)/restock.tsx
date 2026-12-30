@@ -6,7 +6,6 @@ import type { BarItem, RestockItem } from '@/data/types';
 import { BottleThumb } from '@/design/components/Bottle';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
-import { Field } from '@/design/components/Field';
 import { Icon } from '@/design/components/Icon';
 import { Press } from '@/design/components/Press';
 import { SectionTitle } from '@/design/components/Rows';
@@ -16,6 +15,7 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
+import { DrinkField } from '@/features/search/DrinkField';
 import { successHaptic, tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
 import { isLow, statusText } from '@/lib/levels';
@@ -36,10 +36,8 @@ export default function Restock() {
   const { bar, restock, mutate } = useStore();
   const [newName, setNewName] = useState('');
 
-  async function addItem() {
-    const name = newName.trim();
-    if (!name) return;
-    await mutate((db) => repo.addRestock(db, { name }));
+  async function addItem(name: string, category?: string) {
+    await mutate((db) => repo.addRestock(db, { name, category }));
     setNewName('');
     tapHaptic();
   }
@@ -110,19 +108,15 @@ export default function Restock() {
           })}
         </View>
       )}
-      <View style={styles.addRow}>
-        <View style={{ flex: 1 }}>
-          <Field
-            placeholder="Add something, like tonic or limes"
-            value={newName}
-            onChangeText={setNewName}
-            onSubmitEditing={addItem}
-            returnKeyType="done"
-            accessibilityLabel="Add an item to the restock list"
-          />
-        </View>
-        <Button small kind="secondary" icon="plus" label="Add" onPress={addItem} disabled={!newName.trim()} />
-      </View>
+      <DrinkField
+        placeholder="Add something, like tonic or limes"
+        value={newName}
+        onChangeText={setNewName}
+        onAdd={addItem}
+        returnKeyType="done"
+        accessibilityLabel="Add an item to the restock list"
+        button={{ label: 'Add', icon: 'plus' }}
+      />
 
       {restock.length ? <Button kind="secondary" icon="share" label="Share the list" onPress={shareList} /> : null}
       <Text variant="caption" style={styles.center}>
@@ -144,7 +138,6 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 2 },
   rowSide: { alignItems: 'flex-end', gap: 6 },
   remove: { minWidth: 44, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   store: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   mono: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.iconTile, borderWidth: 1, borderColor: colors.oxblood, alignItems: 'center', justifyContent: 'center' },
   monoText: { fontFamily: fonts.serif, fontSize: 20, color: colors.brass },

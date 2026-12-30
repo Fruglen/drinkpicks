@@ -6,7 +6,6 @@ import { AvatarStack } from '@/design/components/Avatar';
 import { Button } from '@/design/components/Button';
 import { Card } from '@/design/components/Card';
 import { EmptyShelf } from '@/design/components/Empty';
-import { Field } from '@/design/components/Field';
 import { Icon } from '@/design/components/Icon';
 import { CoveredTag, DateBlock, DrinkLine } from '@/design/components/PartyBits';
 import { Press } from '@/design/components/Press';
@@ -16,6 +15,7 @@ import { BackLink, Screen } from '@/design/components/Screen';
 import { Segmented } from '@/design/components/Segmented';
 import { Sheet } from '@/design/components/Sheet';
 import { Text } from '@/design/components/Text';
+import { DrinkField } from '@/features/search/DrinkField';
 import { InviteEntry } from '@/features/invites/InviteEntry';
 import { StoreQuotesEntry } from '@/features/party/StoreQuotesEntry';
 import { toast } from '@/design/components/Toast';
@@ -83,10 +83,8 @@ export default function PartyPage() {
   const pastParties = parties.filter((p) => p.id !== party.id && isPast(p, now));
   const onList = new Set(items.map((i) => i.name.toLowerCase()));
 
-  async function addDrink() {
-    const name = newDrink.trim();
-    if (!name) return;
-    await mutate((db) => repo.addItem(db, party!.id, { name, source: 'needed' }));
+  async function addDrink(name: string, category?: string) {
+    await mutate((db) => repo.addItem(db, party!.id, { name, category, source: 'needed' }));
     setNewDrink('');
     tapHaptic();
   }
@@ -104,9 +102,7 @@ export default function PartyPage() {
     const mine = add.filter((x) => x.source === 'from_bar').length;
     toast(`Added ${plural(add.length, 'drink')}${mine ? `. ${mine} from your bar` : ''}`);
   }
-  async function suggest() {
-    const name = idea.trim();
-    if (!name) return;
+  async function suggest(name: string) {
     await mutate((db) => repo.addSuggestion(db, party!.id, name, me));
     setIdea('');
     toast('Suggestion sent');
@@ -257,12 +253,7 @@ export default function PartyPage() {
           </View>
           {host ? (
             <>
-              <View style={styles.addRow}>
-                <View style={{ flex: 1 }}>
-                  <Field placeholder="Add a drink, like Aperol" value={newDrink} onChangeText={setNewDrink} onSubmitEditing={addDrink} returnKeyType="done" accessibilityLabel="Add a drink to the list" />
-                </View>
-                <Button small kind="secondary" icon="plus" label="Add" onPress={addDrink} disabled={!newDrink.trim()} />
-              </View>
+              <DrinkField placeholder="Add a drink, like Aperol" value={newDrink} onChangeText={setNewDrink} onAdd={addDrink} returnKeyType="done" accessibilityLabel="Add a drink to the list" button={{ label: 'Add', icon: 'plus' }} />
               <View style={styles.wrap}>
                 <Button small kind="ghost" icon="sparkle" label="Plan the drinks" onPress={() => router.push({ pathname: '/party/plan-ai', params: { party: party.id } })} />
                 <Button small kind="ghost" icon="share" label={party.shareToken ? 'Party link' : 'Share a link'} onPress={() => router.push({ pathname: '/party/[id]/share', params: { id: party.id } })} />
@@ -313,12 +304,7 @@ export default function PartyPage() {
               />
             ))}
           </View>
-          <View style={styles.addRow}>
-            <View style={{ flex: 1 }}>
-              <Field placeholder="Suggest a drink" value={idea} onChangeText={setIdea} onSubmitEditing={suggest} returnKeyType="send" accessibilityLabel="Suggest a drink" />
-            </View>
-            <Button small kind="secondary" label="Suggest" onPress={suggest} disabled={!idea.trim()} />
-          </View>
+          <DrinkField placeholder="Suggest a drink" value={idea} onChangeText={setIdea} onAdd={suggest} returnKeyType="send" accessibilityLabel="Suggest a drink" button={{ label: 'Suggest' }} />
         </>
       )}
 
@@ -438,7 +424,6 @@ const styles = StyleSheet.create({
   list: { gap: 10 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   remove: { minWidth: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   vote: { minWidth: 52, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   voted: { backgroundColor: colors.oxbloodDark, borderColor: colors.oxblood },
