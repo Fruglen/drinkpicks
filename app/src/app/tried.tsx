@@ -95,7 +95,7 @@ export default function Tried() {
           </Press>
         ))}
       </View>
-      {list?.length ? <Text variant="caption" style={{ textAlign: 'center' }}>{plural(list.length, 'drink')} · only on this phone</Text> : null}
+      {list?.length ? <Text variant="caption" style={{ textAlign: 'center' }}>{plural(list.length, 'drink')} · only you can see this</Text> : null}
       <Text variant="captionSm" style={{ textAlign: 'center' }}>Please drink responsibly. Plan a ride home.</Text>
 
       <Sheet visible={!!draft} onClose={() => setDraft(null)} title={draft?.id ? 'Your drink' : 'Add a drink you tried'}>

@@ -27,6 +27,7 @@ import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { greeting, plural, shortDate } from '@/lib/format';
+import { myHouseholdId } from '@/lib/household';
 import { isEmpty, isLow, statusText } from '@/lib/levels';
 import { runOutWarnings } from '@/lib/runout';
 import { goingOff, goingOffLine } from '@/lib/bar-insights';
@@ -102,6 +103,7 @@ export default function MyBar() {
   const refill = bar.filter((b) => isLow(b.level));
 
   const dismissed = useQuery((db) => repo.kvGet(db, 'runout-dismissed'), []);
+  const shared = !!useQuery(myHouseholdId, []);
 
   // Weekend reminder soft ask: once the bar has bottles, offer it here (not on first launch).
   const askHidden = useQuery((db) => repo.kvGet(db, 'weekend-ask-hidden'), []);
@@ -178,9 +180,9 @@ export default function MyBar() {
         <SectionTitle
           title="My shelf"
           right={
-            <View accessible accessibilityLabel="Only you can see your bar. It stays on this phone." style={styles.badge}>
+            <View accessible accessibilityLabel={shared ? 'People in your household can see your bar.' : 'Only you can see your bar.'} style={styles.badge}>
               <Icon name="lock" size={16} color={colors.brass} strokeWidth={2} />
-              <Text style={styles.badgeText}>Only you</Text>
+              <Text style={styles.badgeText}>{shared ? 'Your household' : 'Only you'}</Text>
             </View>
           }
         />

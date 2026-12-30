@@ -132,7 +132,7 @@ export function BottlePhotoScanner({
           <View style={styles.ask}>
             <Icon name="camera" size={48} color={colors.brass} />
             <Text variant="h2" style={{ textAlign: 'center' }}>Snap the bottle</Text>
-            <Text variant="secondary" style={{ textAlign: 'center' }}>Take one photo of the front label. Drinkpicks reads it on your phone and keeps it as the bottle&apos;s picture. The photo never leaves your phone.</Text>
+            <Text variant="secondary" style={{ textAlign: 'center' }}>Take one photo of the front label. Drinkpicks reads it on your phone, then deletes the photo. It is never saved or uploaded.</Text>
             {permission && !permission.canAskAgain ? (
               <Button label="Open Settings" onPress={() => Linking.openSettings()} />
             ) : (

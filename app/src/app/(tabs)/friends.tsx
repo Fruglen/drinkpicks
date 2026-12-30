@@ -67,7 +67,7 @@ export default function FriendsTab() {
 
       <SectionTitle title="My bar" />
       <Text variant="secondary" style={{ marginTop: -6 }}>
-        Your bar stays on this phone. Share my bar sends a picture of your shelf, with an invite to build their own bar, in a message you choose.
+        Nobody sees your bar unless you share it. Share my bar sends a picture of your shelf, with an invite to build their own bar, in a message you choose.
       </Text>
       <Button small kind="secondary" icon="share" label="Share my bar" onPress={shareBar} disabled={!bar.length} />
 
@@ -131,7 +131,7 @@ export default function FriendsTab() {
         <Button small kind="secondary" icon="plus" label="Add" onPress={addFriend} disabled={!name.trim()} />
       </View>
       <Button icon="share" label="Send an invite" onPress={invite} />
-      <Text variant="caption">Friends you add live on this phone.</Text>
+      <Text variant="caption">Friends you add are saved on this phone, and in your backup when it is on.</Text>
 
       <Sheet visible={!!group} onClose={() => setOpenGroup(null)} title={group?.name}>
         {group ? (

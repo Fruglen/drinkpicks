@@ -7,6 +7,7 @@
 import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import type { Party, PartyExtra, PartyGuest, PartyItem, PayApp } from '@/data/types';
+import { cleanPhoto } from './clean-photo';
 import { NeedsAccount } from './community';
 import { cleanPrefs, type DrinkPref } from './drink-prefs';
 import { dayDate, time } from './format';
@@ -429,9 +430,21 @@ export async function listMyInvites(): Promise<InviteSummary[]> {
   return (data ?? []).map((r) => ({ id: r.id, localPartyId: r.local_party_id, token: r.share_token, title: r.title, startsAt: r.starts_at, status: r.status as InviteStatus, isHost: r.owner === u.user?.id }));
 }
 
+/** The bytes of a photo to upload, without hidden details like where it was taken. */
+async function photoBytes(uri: string): Promise<Uint8Array<ArrayBuffer>> {
+  const copy = new File(await cleanPhoto(uri));
+  const bytes = await copy.bytes();
+  try {
+    copy.delete();
+  } catch {
+    // It is in the cache folder, which the phone clears by itself.
+  }
+  return bytes;
+}
+
 async function uploadCover(sb: Sb, inviteId: string, uri: string): Promise<string> {
   const path = `${inviteId}/cover-${Date.now()}.jpg`;
-  const bytes = await new File(uri).bytes();
+  const bytes = await photoBytes(uri);
   const { error } = await sb.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
   if (error) throw error;
   return path;
@@ -865,7 +878,7 @@ export async function listPhotos(inviteId: string): Promise<{ id: string; url: s
 export async function addHostPhoto(inviteId: string, uri: string, hostName: string): Promise<void> {
   const sb = await client();
   const path = `${inviteId}/${Crypto.randomUUID()}.jpg`;
-  const bytes = await new File(uri).bytes();
+  const bytes = await photoBytes(uri);
   const up = await sb.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg' });
   if (up.error) throw up.error;
   const { error } = await sb.from('invite_photos').insert({ invite_id: inviteId, path, by_name: hostName.slice(0, 60), by_host: true });
