@@ -104,5 +104,8 @@
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"
     }
+  },
+  "overrides": {
+    "domutils": "^4.1.2"
   }
 }

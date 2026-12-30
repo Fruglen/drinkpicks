@@ -30,6 +30,7 @@ Glen, December 30: "All the features for new year should be added." Branch `feat
 - [x] **NY-13 Fixes found while testing.** Return could save a drink without its last letter ("Aperol" as "Aper"); fixed in the shared text field. Changing the day on an invite now also changes the party, so the party page, widget and countdown agree.
 - [x] **NY-14 Store quotes on for 1.1.0 (Glen, December 30).** `STORE_QUOTES_ON = true` in `app/src/lib/flags.ts`. The listing, review notes, privacy page and terms now describe it. The lawyer check (U1-7) is still open. The privacy page and terms go live when this is merged, so merge before the App Store submission.
 - [x] **NY-15 Bottle suggestions while you type, everywhere (Glen, December 30).** On Add a bottle the suggestions loaded behind the button and the keyboard; now the search box moves to the top. Restock, Hunt list, party drinks and both "Suggest a drink" boxes had none; now one tap on a suggestion adds it. Close misspellings work too ("Hennesy"). Shared code: `app/src/features/search`.
+- [x] **NY-16 Package audit clean again.** New reports against `node-forge` and `domutils` failed the audit on main. `node-forge` updated; `domutils` pinned to 4.1.2 in `overrides` (`app/package.json`) until `react-native-svg` ships it.
 - [ ] **NY-12 TestFlight build 28** on the Mac (`npm run ios:archive && npm run ios:upload`). Glen, December 30: test the whole build, then submit it to App Store review as an update.
 
 ## U1: First update after 1.0 (merged into main December 30, 2026)
