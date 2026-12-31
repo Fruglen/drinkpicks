@@ -40,7 +40,8 @@ import {
 import { inviteLink, type Answer, type Bringing } from '@/lib/invites';
 import { cleanPrefs, DRINK_PREFS, type DrinkPref } from '@/lib/drink-prefs';
 import { addPartyToCalendar } from '@/lib/calendar';
-import { FIND_ON_INSTACART, openInstacart } from '@/lib/instacart';
+import { FindAtStoreSheet } from '@/features/store/FindAtStoreSheet';
+import { FIND_AT_A_STORE } from '@/lib/findAtStore';
 import { ID_LINE, NO_SALE_LINE } from '@/lib/links';
 import { cancelClaimReminder, cancelRsvpNudge, scheduleClaimReminder, scheduleRsvpNudge } from '@/lib/notifications';
 import { pushPermission } from '@/lib/push';
@@ -89,6 +90,7 @@ export default function GuestInvite() {
   const [problem, setProblem] = useState<string | null>(TOKEN_RE.test(t) ? null : 'This link is not complete. Ask the host to send it again.');
   const [welcome, setWelcome] = useState(!!params.claim || params.welcome === '1');
   const [sheet, setSheet] = useState(false);
+  const [finding, setFinding] = useState<string | null>(null);
   const [answer, setAnswer] = useState<Answer>('going');
   const [name, setName] = useState('');
   const [plus, setPlus] = useState(0);
@@ -483,7 +485,7 @@ export default function GuestInvite() {
                 {d.mine > 0 ? (
                   <View style={styles.mine}>
                     <Text variant="label" style={{ color: colors.brass }}>{d.mine > 1 ? `You're bringing ${d.mine}` : "You're bringing 1"}</Text>
-                    {view.store ? null : <Button small kind="ghost" label={FIND_ON_INSTACART} onPress={() => openInstacart(d.name, 'invite')} accessibilityLabel={`Find ${d.name} on Instacart`} />}
+                    {view.store ? null : <Button small kind="ghost" label={FIND_AT_A_STORE} onPress={() => setFinding(d.name)} accessibilityLabel={`Find ${d.name} at a store`} />}
                     <Button small kind="ghost" label="Give 1 back" loading={busyItem === d.id} onPress={() => onUnclaim(d)} accessibilityLabel={`Give one ${d.name} back`} />
                   </View>
                 ) : null}
@@ -522,6 +524,8 @@ export default function GuestInvite() {
       <Button kind="ghost" label="See the full invite (album, polls, links)" onPress={() => Linking.openURL(inviteLink(t))} />
       <Button kind="ghost" small icon="info" label="Report this invite" onPress={() => setSafety(true)} accessibilityHint="Tell the Drinkpicks team about spam or abuse" />
       <SafetySheet visible={safety} onClose={() => setSafety(false)} what={inv.title || 'This invite'} onReport={(reason, note) => reportInvite(t, reason, note)} />
+
+      <FindAtStoreSheet name={finding} where="invite" onClose={() => setFinding(null)} />
 
       <Sheet visible={sheet} onClose={() => setSheet(false)} title={replied ? 'Change your answer' : 'Your answer'}>
         {pendingItem && answer !== 'cant' ? <Text variant="caption">{`After you send this, your ${pendingItem.name} is held for you.`}</Text> : null}

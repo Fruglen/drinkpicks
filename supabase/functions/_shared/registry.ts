@@ -72,6 +72,6 @@ export async function loadRegistry(inviteId: string, voter: string | null, showN
 /** Store search links. Same stores and links as the app's restock hand-off (src/lib/links.ts). */
 export const STORE_LINKS = {
   totalwine: (q: string) => `https://www.totalwine.com/search/all?text=${encodeURIComponent(q.trim())}`,
-  specs: (q: string) => `https://specsonline.com/search/?q=${encodeURIComponent(q.trim())}`,
+  specs: (q: string) => `https://specsonline.com/search-results/?q=${encodeURIComponent(q.trim())}`,
 } as const;
 export type StoreId = keyof typeof STORE_LINKS;

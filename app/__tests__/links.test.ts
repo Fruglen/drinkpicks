@@ -1,3 +1,5 @@
+import { Linking } from 'react-native';
+import { FIND_STORES, findAtStore } from '@/lib/findAtStore';
 import { ID_LINE, instacartUrl, SITE, needsListNote, STORES, storeUrl } from '@/lib/links';
 
 const items = [
@@ -43,4 +45,21 @@ test('one bottle opens an Instacart search for its name, and nothing else about 
 
 test('public links use the Drinkpicks website, not GitHub', () => {
   expect(SITE).toBe('https://drinkpicks.vercel.app');
+});
+
+test("Find at a store: Total Wine, Spec's and Instacart, each a search for the bottle name only", () => {
+  expect(FIND_STORES.map((s) => s.id)).toEqual(['totalwine', 'specs', 'instacart']);
+  const one = [{ name: 'Lalo Tequila Blanco', qty: 1, barItemId: null }];
+  expect(FIND_STORES.map((s) => storeUrl(s.id, one))).toEqual([
+    'https://www.totalwine.com/search/all?text=Lalo%20Tequila%20Blanco',
+    'https://specsonline.com/search-results/?q=Lalo%20Tequila%20Blanco',
+    'https://www.instacart.com/store/s?k=Lalo%20Tequila%20Blanco',
+  ]);
+});
+
+test('Find at a store says when the store could not open', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('no'));
+  await expect(findAtStore('specs', 'Grey Goose', 'restock')).resolves.toBe(true);
+  expect(open).toHaveBeenLastCalledWith('https://specsonline.com/search-results/?q=Grey%20Goose');
+  await expect(findAtStore('totalwine', 'Grey Goose', 'invite')).resolves.toBe(false);
 });

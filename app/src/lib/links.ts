@@ -41,7 +41,7 @@ export function storeUrl(store: Store, items: HandoffItem[], _opts: { totalWineA
     case 'totalwine':
       return `https://www.totalwine.com/search/all?text=${q(first)}`;
     case 'specs':
-      return `https://specsonline.com/search/?q=${q(first)}`;
+      return `https://specsonline.com/search-results/?q=${q(first)}`;
   }
 }
 

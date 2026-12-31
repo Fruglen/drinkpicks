@@ -35,7 +35,7 @@ Legend: FIXED = changed in this pass. OK = already met. GLEN = needs Glen (accou
 | Guideline | Status | Notes |
 | --- | --- | --- |
 | 3.1.1 In-app purchase | OK | No purchases in 1.0 (`PURCHASES_ON = false`). If Pro is turned on later it must use StoreKit (RevenueCat). |
-| 3.1.4 / 3.2.2 Alcohol sales | OK | No sales or checkout in the app. Find on Instacart opens an Instacart search outside the app; the store sells, takes payment and checks ID. |
+| 3.1.4 / 3.2.2 Alcohol sales | OK | No sales or checkout in the app. Find at a store opens a search on Total Wine, Spec's or Instacart outside the app; the store sells, takes payment and checks ID. |
 | 3.2.1 Person-to-person payments | OK | Chip-in opens Venmo, Cash App or Zelle. No money moves in the app. Food, ice, mixers, cups and venue only (Texas TABC). |
 
 ## 4. Design
