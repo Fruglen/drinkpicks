@@ -24,6 +24,11 @@ async function sql(query) {
     });
     if (r.ok) return r.json();
     const text = (await r.text()).slice(0, 300);
+    // The API limits how many calls it takes per minute. Wait for the next minute, then carry on.
+    if (r.status === 429 && attempt <= 8) {
+      await new Promise((res) => setTimeout(res, 30_000));
+      continue;
+    }
     if (attempt >= 4 || r.status < 500) throw new Error(`SQL failed (${r.status}): ${text}`);
     await new Promise((res) => setTimeout(res, 1500 * attempt));
   }
@@ -66,6 +71,7 @@ for (let i = 0; i < rows.length; i += BATCH) {
   const bc = [];
   for (const r of part) for (const c of r.codes) bc.push(`(${q(c)},${q(r.name)},${q(r.brand)},${q(r.category)},${r.size})`);
   if (bc.length) await sql(`insert into public.barcode_product (barcode, name, brand, category, size_ml) values ${bc.join(',')} on conflict (barcode) do nothing;`);
+  await new Promise((res) => setTimeout(res, 500)); // stay under the limit
   process.stdout.write(`\r${Math.min(i + BATCH, rows.length)} / ${rows.length}`);
 }
 await sql(`delete from public.drink_library where updated_at < ${q(started)}::timestamptz;`);
