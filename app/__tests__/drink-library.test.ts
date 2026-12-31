@@ -1,4 +1,5 @@
 import { CATALOG } from '@/data/catalog';
+import cognacs from '@/data/cognacs.json';
 import data from '@/data/drink-library.json';
 import { libraryBottles, searchLibrary } from '@/lib/drink-library';
 import { rankBottles } from '@/lib/label-match';
@@ -46,5 +47,22 @@ describe('drinks library', () => {
     const [top, next] = rankBottles(["JACK DANIEL'S", 'Old No.7', 'BRAND', 'TENNESSEE', 'SOUR MASH', 'WHISKEY', '40% alc./vol.'], [...cat, ...lib]);
     expect(top?.name).toBe("Jack Daniel's Old No. 7");
     expect(top!.score - (next?.score ?? 0)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('finds the cognac houses the Oregon list leaves out (Glen, December 31)', () => {
+    expect(names('hine')).toContain('Hine Rare VSOP');
+    expect(names('pierre ferrand')).toContain('Pierre Ferrand Ambre');
+    expect(names('remy martin louis')).toContain('Rémy Martin Louis XIII');
+    expect(names('dusse')).toContain("D'USSÉ XO");
+    expect(names('branson')).toContain('Branson VSOP Royal');
+    expect(names('lalo')).toContain('Lalo Tequila Blanco');
+  });
+
+  it('lists every cognac once', () => {
+    const all = cognacs.items.map((c) => c.n);
+    expect(new Set(all).size).toBe(all.length);
+    expect(cognacs.items.every((c) => c.k === 'Cognac' && c.n.includes(c.b))).toBe(true);
+    const lib = libraryBottles().map((b) => b.name);
+    expect(new Set(lib).size).toBe(lib.length);
   });
 });

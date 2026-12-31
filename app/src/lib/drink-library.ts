@@ -2,6 +2,9 @@
 // while you type (even offline) and the photo scan has real bottles to match a label against.
 // Built by tools/build-drink-library.mjs from the Oregon Liquor & Cannabis Commission's public list
 // of every spirit sold in Oregon. Names, kinds, sizes and proof only; no prices.
+// That list has few cognacs, so data/cognacs.json adds the main houses. It is kept by hand and is
+// not touched when the library is rebuilt.
+import cognacs from '@/data/cognacs.json';
 import data from '@/data/drink-library.json';
 import { normalize } from './label-match';
 
@@ -15,7 +18,9 @@ let cache: { bottle: LibraryBottle; key: string; words: string[] }[] | null = nu
 
 function all() {
   if (!cache) {
-    cache = (data.items as Raw[]).map((r) => {
+    const listed = new Set((data.items as Raw[]).map((r) => normalize(r.n)));
+    const extra = (cognacs.items as Raw[]).filter((r) => !listed.has(normalize(r.n)));
+    cache = [...(data.items as Raw[]), ...extra].map((r) => {
       const bottle: LibraryBottle = { name: r.n, brand: r.b ?? null, category: r.k, sizeMl: r.s ?? 750, proof: r.p ?? null };
       const key = normalize(r.n);
       return { bottle, key, words: key.split(' ') };
