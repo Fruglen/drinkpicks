@@ -39,6 +39,9 @@ Glen, December 30: "All the features for new year should be added." Branch `feat
 - [ ] **NY-22 Instacart.** Each bottle on Restock, and each bottle a guest is bringing, has "Find on Instacart". The whole-list button and the `instacart-list` function are built and stay hidden until Instacart gives a key. **[Glen]** apply when Instacart takes applications again (closed on December 31).
 - [ ] **NY-23 Invites on the main website.** `/i` and `/p` on drinkpicks.vercel.app, redesigned (branch `feat/invites-on-website`). **Publish it before the update goes out**: the app now makes links to it. The GitHub pages stay for older invites.
 - [ ] **NY-24 Privacy, terms and support pages on the main website** must match `docs/` before the update: the app now opens them there.
+- [ ] **NY-25 Public party alerts.** The host is told when someone asks to come or brings a drink; a guest is told when accepted. Built. Left: apply `20261231140000_public_party_alerts.sql`, deploy `public-party-notify`, try it with two signed-in phones. Tapping a store quote alert now opens the quotes too.
+- [x] **NY-26 Beer top-ups.** +1, +6, +12 and +24 add to what is left (4 left and a 12-pack is 16). "New pack" used to throw the 4 away.
+- [x] **NY-27 Save a drink you liked at a party.** On the invite and the shared party after it starts. Goes on the Tried out list.
 
 ## U1: First update after 1.0 (merged into main December 30, 2026)
 

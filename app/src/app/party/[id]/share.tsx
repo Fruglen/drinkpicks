@@ -13,6 +13,8 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { ToggleRow } from '@/design/components/Toggle';
 import { colors } from '@/design/tokens';
+import { offerPush } from '@/lib/push';
+import { savePushDevice } from '@/lib/push-device';
 import { JoinRequests } from '@/features/party/JoinRequests';
 import { track } from '@/lib/analytics';
 import { getSharedParty, isSignedIn, recordPlanned, shareParty, stopSharing, type SharedParty } from '@/lib/community';
@@ -79,6 +81,7 @@ export default function ShareParty() {
       void recordPlanned(items.map((i) => i.name), party!.kind, party!.crowd, city || null, party!.guestCount);
       setLive(await getSharedParty(r.token));
       toast(link ? 'Link updated with the latest list' : 'Your party link is ready');
+      if (isPublic) void offerPush('Know when people ask to come?', "We'll tell you when someone asks to come or offers a drink.").then(savePushDevice);
     } catch (e) {
       toast(e instanceof PromoError ? e.message : 'Could not share. Check your connection and try again.', 'warn');
     } finally {

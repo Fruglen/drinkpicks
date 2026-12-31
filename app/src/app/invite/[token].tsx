@@ -49,6 +49,7 @@ import { useNow } from '@/lib/useNow';
 import { DrinkField } from '@/features/search/DrinkField';
 import { PickedStoreCard } from '@/features/party/PickedStoreCard';
 import { RideHome } from '@/features/party/RideHome';
+import { LikedDrinks } from '@/features/party/LikedDrinks';
 import { SafetySheet } from '@/features/safety/SafetySheet';
 
 const ANSWERS = ['going', 'maybe', 'cant'] as const;
@@ -510,6 +511,10 @@ export default function GuestInvite() {
           ) : null}
           <Text variant="caption">{`${NO_SALE_LINE} ${ID_LINE} Please drink responsibly.`}</Text>
         </>
+      ) : null}
+
+      {inv.status !== 'canceled' && me?.answer === 'going' && Date.parse(inv.starts_at) < now ? (
+        <LikedDrinks drinks={[...new Set((reg?.items ?? []).map((d) => d.name))]} party={inv.title} date={inv.starts_at} />
       ) : null}
 
       {inv.chip_in_links.length ? <Text variant="caption">The host added Chip in links for extras like ice and snacks. Open the full invite to see them.</Text> : null}

@@ -210,6 +210,11 @@ export function joinProblem(e: unknown): string {
   return 'That did not work. Check your connection and try again.';
 }
 
+/** Ask the server to send the notification for what just happened. A missed one is fine: it all shows in the app. */
+function tell(body: { party_id: string } | { request_id: string }): void {
+  void supabase()?.functions.invoke('public-party-notify', { body }).catch(() => {});
+}
+
 export async function getPublicParty(id: string): Promise<PublicParty | null> {
   const { sb } = await client();
   const { data, error } = await sb.rpc('public_party', { list: id });
@@ -221,6 +226,7 @@ export async function askToJoin(id: string, name: string): Promise<JoinStatus> {
   const { sb } = await client();
   const { data, error } = await sb.rpc('ask_to_join', { list: id, my_name: name.trim().slice(0, 60) });
   if (error) throw error;
+  tell({ party_id: id });
   return data as JoinStatus;
 }
 
@@ -235,6 +241,7 @@ export async function bringDrink(id: string, drink: string, name: string, howMan
   const { sb } = await client();
   const { data, error } = await sb.rpc('claim_public_drink', { list: id, drink, my_name: name.trim().slice(0, 60), how_many: Math.max(0, Math.min(20, Math.round(howMany))) });
   if (error) throw error;
+  if (Number(data ?? 0) > 0) tell({ party_id: id });
   return Number(data ?? 0);
 }
 
@@ -251,6 +258,7 @@ export async function answerRequest(requestId: string, accept: boolean): Promise
   const { sb } = await client();
   const { data, error } = await sb.rpc('answer_join_request', { req: requestId, accept });
   if (error) throw error;
+  if (accept) tell({ request_id: requestId });
   return data as JoinStatus;
 }
 

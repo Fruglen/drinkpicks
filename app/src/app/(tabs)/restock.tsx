@@ -98,29 +98,32 @@ export default function Restock() {
             const have = alreadyHave(r, bar);
             return (
               <View key={r.id} style={styles.row}>
-                <Press
-                  onPress={linked ? () => router.push(`/bottle/${linked.id}`) : undefined}
-                  accessibilityLabel={linked ? `Open ${r.name}` : r.name}
-                  style={styles.rowMain}>
-                  <BottleThumb imageUri={linked?.imageUri} name={linked?.name ?? r.name} level={linked?.level ?? 1} w={40} h={54} />
-                  <View style={styles.rowText}>
-                    <Text variant="h3" numberOfLines={2}>
-                      {r.name}
-                    </Text>
-                    {linked ? (
-                      <Text variant="caption" style={{ color: colors.wineRose }}>
-                        {statusText(linked.level, linked.packSize)}
+                <View style={styles.rowWrap}>
+                  <Press
+                    onPress={linked ? () => router.push(`/bottle/${linked.id}`) : undefined}
+                    accessibilityLabel={linked ? `Open ${r.name}` : r.name}
+                    style={styles.rowMain}>
+                    <BottleThumb imageUri={linked?.imageUri} name={linked?.name ?? r.name} level={linked?.level ?? 1} w={40} h={54} />
+                    <View style={styles.rowText}>
+                      <Text variant="h3" numberOfLines={2}>
+                        {r.name}
                       </Text>
-                    ) : have ? (
-                      <Text variant="caption" style={{ color: colors.sage }}>
-                        Already in My Bar: {statusText(have.level, have.packSize).toLowerCase()}
-                      </Text>
-                    ) : null}
-                    <Press onPress={() => find(r.name)} accessibilityRole="link" accessibilityLabel={`Find ${r.name} on Instacart`} accessibilityHint="Opens Instacart" style={styles.find}>
-                      <Text style={styles.findText}>{FIND_ON_INSTACART}</Text>
-                    </Press>
-                  </View>
-                </Press>
+                      {linked ? (
+                        <Text variant="caption" style={{ color: colors.wineRose }}>
+                          {statusText(linked.level, linked.packSize)}
+                        </Text>
+                      ) : have ? (
+                        <Text variant="caption" style={{ color: colors.sage }}>
+                          Already in My Bar: {statusText(have.level, have.packSize).toLowerCase()}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Press>
+                  {/* Beside the row's button, not inside it, so VoiceOver can reach it. */}
+                  <Press onPress={() => find(r.name)} accessibilityRole="link" accessibilityLabel={`Find ${r.name} on Instacart`} accessibilityHint="Opens Instacart" style={styles.find}>
+                    <Text style={styles.findText}>{FIND_ON_INSTACART}</Text>
+                  </Press>
+                </View>
                 <View style={styles.rowSide}>
                   <Stepper value={r.qty} min={1} max={24} label={`How many ${r.name}`} onChange={(v) => mutate((db) => repo.setRestockQty(db, r.id, v))} />
                   <Button small kind="secondary" label="Got it" onPress={() => got(r)} accessibilityLabel={`Got ${r.name}. Mark it full in My Bar`} />
@@ -160,9 +163,10 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   list: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  rowWrap: { flex: 1 },
+  rowMain: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   rowText: { flex: 1, gap: 2 },
-  find: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  find: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginLeft: 52 },
   findText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.brass, textDecorationLine: 'underline' },
   rowSide: { alignItems: 'flex-end', gap: 6 },
   remove: { minWidth: 44, minHeight: 32, alignItems: 'center', justifyContent: 'center' },

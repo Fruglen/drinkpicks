@@ -246,3 +246,14 @@ describe('shelves and tried drinks', () => {
     expect((await repo.exportAll(db)).tried_drink).toHaveLength(1);
   });
 });
+
+describe('beer by the pack', () => {
+  it('adds a new pack to what is left', async () => {
+    const db = await memoryDb();
+    await migrate(db);
+    await db.run("INSERT INTO bar_item (id, name, category, pack_size, level, status, added_at, updated_at) VALUES ('beer', 'Star Lager', 'Beer', 12, ?, 'low', '2026-12-31', '2026-12-31')", [4 / 12]);
+    await repo.addToPack(db, 'beer', 12);
+    const [b] = await repo.listBar(db);
+    expect(b).toMatchObject({ packSize: 16, level: 1 });
+  });
+});

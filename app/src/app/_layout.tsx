@@ -26,6 +26,8 @@ import { useNativeExtras } from '@/features/extras/useNativeExtras';
 import { useHouseholdSync } from '@/features/household/useHouseholdSync';
 import { AppLock } from '@/features/lock/AppLock';
 import { UpdateGate } from '@/features/update/UpdateGate';
+import { savePushDevice } from '@/lib/push-device';
+import { useSession } from '@/lib/supabase';
 import { rescheduleWeekendReminder, scheduleHolidayReminders, scheduleMonthlyRecap, useReminderRouting } from '@/lib/notifications';
 import { useStore } from '@/state/store';
 import { forgetAllBottlePhotos } from '@/lib/bottle-photos';
@@ -73,6 +75,11 @@ export default function RootLayout() {
     if (allowed) scheduleMonthlyRecap().catch(() => {});
   }, [allowed]);
   useReminderRouting(allowed && ready);
+  // Public party alerts reach this phone once someone is signed in and allowed notifications.
+  const signedInAs = useSession()?.user.id;
+  useEffect(() => {
+    if (allowed && signedInAs) void savePushDevice();
+  }, [allowed, signedInAs]);
   // Cloud backup for signed-in people (Settings can turn it off).
   useCloudBackup(allowed && ready);
   // A heads-up when the account was signed in somewhere new.

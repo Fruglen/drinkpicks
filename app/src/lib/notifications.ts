@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import type { Db } from '@/data/db';
 import * as repo from '@/data/repos';
 import { holidayReminders } from './bar-insights';
+import { opensScreen } from './notification-links';
 import { claimReminderAt, nextRecapAt, nextReminderAt, REMINDER_ID, rsvpNudgeAt, weekendBody } from './reminder';
 
 Notifications.setNotificationHandler({
@@ -45,11 +46,8 @@ export function useReminderRouting(enabled: boolean) {
     if (!enabled || !response) return;
     const data = response.notification.request.content.data as { url?: unknown; body?: { url?: unknown } } | undefined;
     const url = data?.url ?? data?.body?.url;
-    if (typeof url === 'string' && (/^\/party\/[A-Za-z0-9_-]{1,64}\/invite\/guests$/.test(url) || url === '/parties')) {
+    if (opensScreen(url)) {
       router.push(url as '/parties');
-      Notifications.clearLastNotificationResponse();
-    } else if (url === '/weekend-check' || url === '/party/new' || url === '/bar-stats') {
-      router.push(url);
       Notifications.clearLastNotificationResponse();
     } else if (typeof url === 'string' && /^\/invite\/[0-9a-f]{32}$/.test(url)) {
       // Going / Maybe / Can't on the reminder open the invite with that answer ready to send.

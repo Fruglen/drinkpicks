@@ -89,6 +89,11 @@ export default function BottleDetail() {
     return mutate((db) => repo.setLevel(db, item.id, l, 'tap'));
   };
 
+  const addMore = (n: number) => {
+    track('level_updated', { where: 'bottle' });
+    return mutate((db) => repo.addToPack(db, item.id, n));
+  };
+
   const remove = () =>
     Alert.alert(`Delete ${item.name}?`, 'It leaves My Bar and your restock list.', [
       { text: 'Cancel', style: 'cancel' },
@@ -162,9 +167,13 @@ export default function BottleDetail() {
           <SectionTitle title="How many are left?" />
           <View style={styles.countRow}>
             <Stepper value={left} onChange={(v) => saveLevel(levelOf(v, pack))} min={0} max={pack} label="Cans or bottles left" suffix={`of ${pack}`} />
-            <Button kind="secondary" label="New pack" onPress={() => saveLevel(1)} />
           </View>
-          <Text variant="caption">Tap minus each time one is gone.</Text>
+          <Text variant="caption">Tap minus each time one is gone. Bought more? Add them to what is left.</Text>
+          <View style={styles.more}>
+            {[1, 6, 12, 24].map((n) => (
+              <Button key={n} small kind="secondary" label={`+${n}`} accessibilityLabel={n === 1 ? 'Add 1 more' : `Add a ${n}-pack`} onPress={() => addMore(n)} />
+            ))}
+          </View>
         </View>
       ) : (
         <View style={{ gap: 10 }}>
@@ -343,6 +352,7 @@ export default function BottleDetail() {
 }
 
 const styles = StyleSheet.create({
+  more: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   stage: { marginHorizontal: -20, height: 300, justifyContent: 'flex-end', borderBottomWidth: 1, borderBottomColor: '#25191B' },
   photo: { height: 260, paddingHorizontal: 80, justifyContent: 'flex-end' },
