@@ -157,6 +157,9 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'assets'), path.join(out, 'assets'), { recursive: true });
 // store portal (static app, served at /stores)
 fs.cpSync(path.join(root, 'stores'), path.join(out, 'stores'), { recursive: true });
+// guest invite and party pages (static, served at /i and /p; links look like /i?t=<token>)
+fs.cpSync(path.join(root, 'invites/i'), path.join(out, 'i'), { recursive: true });
+fs.cpSync(path.join(root, 'invites/p'), path.join(out, 'p'), { recursive: true });
 const version = Date.now().toString(36);
 for (const f of fs.readdirSync(path.join(here, 'pages'))) {
   if (!f.endsWith('.html')) continue;
