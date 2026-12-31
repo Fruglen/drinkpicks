@@ -1,13 +1,15 @@
-// The world drinks library: about 64,000 beers, wines, spirits, ciders and mixers from many countries,
+// The world drinks library: about 90,000 beers, wines, spirits, ciders and mixers from many countries,
 // about 33,000 of them with barcodes. It ships inside the app (assets/data/drinks.tsv), so search and
 // barcode scans work offline and cost nothing.
 // Built by tools/build-world-drinks.mjs from free, open data:
-// Open Food Facts (ODbL, photos CC BY-SA), Wikidata (CC0) and the Oregon Liquor & Cannabis Commission list.
+// Open Food Facts (ODbL, photos CC BY-SA), Wikidata (CC0) and the Oregon Liquor & Cannabis Commission list;
+// tools/add-official-registers.mjs adds the drinks US states have approved. About 156,000 more, mostly wine
+// and beer, are only on the server (search_drinks).
 // Names, makers, kinds, sizes, ABV, barcodes and a photo id only. No prices.
 import { codeVariants } from './barcode';
 import { normalize } from './label-match';
 
-export const WORLD_ATTRIBUTION = 'Drinks from Open Food Facts (ODbL, photos CC BY-SA), Wikidata (CC0) and the Oregon Liquor & Cannabis Commission.';
+export const WORLD_ATTRIBUTION = 'Drinks from Open Food Facts (ODbL, photos CC BY-SA), Wikidata (CC0) and public records of Oregon, Connecticut, Texas and Montgomery County, Maryland.';
 
 export type WorldDrink = {
   name: string;
@@ -198,7 +200,7 @@ export function worldByBarcode(code: string): WorldDrink | null {
 
 /**
  * For the photo scan: drinks with a word that matches one of these label words (whole word, 3 letters or more).
- * Keeps the label matcher fast with 64,000 drinks.
+ * Keeps the label matcher fast with 90,000 drinks.
  */
 export function worldCandidates(labelWords: string[], max = 4000): WorldDrink[] {
   if (!lib) return [];

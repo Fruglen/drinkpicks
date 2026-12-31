@@ -6,7 +6,7 @@ import { libraryBottles, searchLibrary } from '@/lib/drink-library';
 import { matchLabel, normalize } from '@/lib/label-match';
 import { supabase } from '@/lib/supabase';
 import { mergeSuggestions, type Suggestion } from '@/lib/suggestions';
-import { loadWorldDrinks, onWorldDrinksReady, searchWorld, worldDrinksReady } from '@/lib/world-drinks';
+import { loadWorldDrinks, onWorldDrinksReady, photoUrl, searchWorld, worldDrinksReady } from '@/lib/world-drinks';
 import { useStore } from '@/state/store';
 import { useQuery } from '@/state/useQuery';
 
@@ -25,6 +25,23 @@ async function searchOnline(q: string): Promise<Suggestion[]> {
     const { data } = await req.limit(8);
     return ((data ?? []) as { name: string; category: string; size_ml: number | null; image_url: string | null }[]).map((r) => ({
       key: `online-${r.name}`, name: stripPrice(r.name) || r.name, category: r.category, catalogId: null, image: r.image_url, sizeMl: r.size_ml,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+type LibraryRow = { name: string; category: string; size_ml: number | null; barcodes: string[] | null; photo: string | null };
+
+/** The full drinks library on our server: about 245,000 drinks, with the wines and beers that are too many to keep on the phone. */
+async function searchFullLibrary(q: string): Promise<Suggestion[]> {
+  const sb = supabase();
+  const typed = normalize(q);
+  if (!sb || typed.length < 3) return [];
+  try {
+    const { data } = await sb.rpc('search_drinks', { q: typed, max_rows: 12 });
+    return ((data ?? []) as LibraryRow[]).map((r) => ({
+      key: `full-${r.name}`, name: r.name, category: r.category, catalogId: null, image: r.barcodes?.[0] && r.photo ? photoUrl(r.barcodes[0], r.photo) : null, sizeMl: r.size_ml,
     }));
   } catch {
     return [];
@@ -74,7 +91,7 @@ export function useDrinkSuggestions(query: string, { limit = 12, paused = false 
     if (q.length < 3 || paused) return;
     let live = true;
     const t = setTimeout(() => {
-      searchOnline(q).then((rows) => live && setOnline({ q, rows }));
+      Promise.all([searchFullLibrary(q), searchOnline(q)]).then((found) => live && setOnline({ q, rows: found.flat() }));
       if (nothing && q.length >= 4) searchClose(q).then((rows) => live && setClose({ q, rows })).catch(() => {});
     }, 300);
     return () => {
