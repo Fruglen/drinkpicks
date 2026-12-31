@@ -28,11 +28,11 @@ type Library = {
   /** First two letters of every word in a key, to the drinks that have such a word. */
   byStart: Map<string, number[]>;
   byCode: Map<string, number>;
+  /** Same-bottle key to its product photo. */
+  photoByKey: Map<string, string>;
 };
 
 let lib: Library | null = null;
-/** Same-bottle key to its product photo, made the first time it is asked for. */
-let photoByKey: Map<string, string> | null = null;
 let loading: Promise<boolean> | null = null;
 const listeners = new Set<() => void>();
 
@@ -46,11 +46,33 @@ export function photoUrl(code: string, photo: string): string | null {
 
 /** Turns the library file into memory. Lines starting with # are notes. */
 export function parseWorldDrinks(text: string): Library {
-  const drinks: WorldDrink[] = [];
-  const keys: string[] = [];
-  const byStart = new Map<string, number[]>();
-  const byCode = new Map<string, number>();
-  for (const line of text.split('\n')) {
+  const lib = emptyLibrary();
+  addLines(lib, text.split('\n'));
+  return lib;
+}
+
+/** The same, a slice at a time with a pause between slices, so typing never freezes while 92,000 drinks load. */
+export async function parseWorldDrinksSlowly(text: string, sliceMs = 8): Promise<Library> {
+  const lib = emptyLibrary();
+  let from = 0;
+  while (from < text.length) {
+    const start = Date.now();
+    while (from < text.length && Date.now() - start < sliceMs) {
+      // About 200 lines, cut at a line end.
+      let to = from + 16_000 < text.length ? text.indexOf('\n', from + 16_000) : text.length;
+      if (to < 0) to = text.length;
+      addLines(lib, text.slice(from, to).split('\n'));
+      from = to + 1;
+    }
+    await new Promise((next) => setTimeout(next, 0));
+  }
+  return lib;
+}
+
+const emptyLibrary = (): Library => ({ drinks: [], keys: [], byStart: new Map(), byCode: new Map(), photoByKey: new Map() });
+
+function addLines({ drinks, keys, byStart, byCode, photoByKey }: Library, lines: string[]): void {
+  for (const line of lines) {
     if (!line || line.startsWith('#')) continue;
     const f = line.split('\t');
     if (f.length < 10 || !f[0]) continue;
@@ -78,14 +100,15 @@ export function parseWorldDrinks(text: string): Library {
       else byStart.set(s, [i]);
     }
     for (const c of codes) if (!byCode.has(c)) byCode.set(c, i);
+    const photo = drinks[i].imageUrl;
+    const same = photo ? sameBottleKey(f[0]) : '';
+    if (photo && same && !photoByKey.has(same)) photoByKey.set(same, photo);
   }
-  return { drinks, keys, byStart, byCode };
 }
 
 /** For tests and tools: use this text as the library. */
 export function setWorldDrinksText(text: string | null) {
   lib = text == null ? null : parseWorldDrinks(text);
-  photoByKey = null;
   loading = null;
   listeners.forEach((l) => l());
 }
@@ -104,8 +127,7 @@ export function loadWorldDrinks(): Promise<boolean> {
         await asset.downloadAsync();
         if (!asset.localUri) return false;
         const text = await new File(asset.localUri).text();
-        lib = parseWorldDrinks(text);
-        photoByKey = null;
+        lib = await parseWorldDrinksSlowly(text);
         listeners.forEach((l) => l());
         return true;
       } catch {
@@ -133,16 +155,8 @@ export function onWorldDrinksReady(fn: () => void): () => void {
  */
 export function worldPhotoFor(name: string): string | null {
   if (!lib) return null;
-  if (!photoByKey) {
-    photoByKey = new Map();
-    for (const d of lib.drinks) {
-      if (!d.imageUrl) continue;
-      const k = sameBottleKey(d.name);
-      if (k && !photoByKey.has(k)) photoByKey.set(k, d.imageUrl);
-    }
-  }
   const key = sameBottleKey(name);
-  return key ? (photoByKey.get(key) ?? null) : null;
+  return key ? (lib.photoByKey.get(key) ?? null) : null;
 }
 
 export function worldDrinkCount(): number {
