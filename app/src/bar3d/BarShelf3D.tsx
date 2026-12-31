@@ -252,7 +252,7 @@ function BottleSpot({ spot, slot, w, onOpen, coming, offer }: { spot: Spot; slot
         <View style={{ flex: 1 }} />
       </Press>
       {coming ? (
-        <View pointerEvents="none" style={[styles.coming, { top: Math.max(0, spot.base - 64), left: spot.x - 50 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <View pointerEvents="none" style={[styles.coming, { top: Math.max(0, spot.base - 68), left: spot.x - 50 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <ActivityIndicator size="small" color={colors.brass} />
           <Text style={styles.comingText} numberOfLines={2}>
             3D bottle on its way
@@ -262,7 +262,7 @@ function BottleSpot({ spot, slot, w, onOpen, coming, offer }: { spot: Spot; slot
       {offer ? (
         <View pointerEvents="none" style={[styles.coming, { top: Math.max(0, spot.base - 64), left: spot.x - 50 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <Icon name="camera" size={20} color={colors.brass} />
-          <Text style={styles.comingText} numberOfLines={2}>
+          <Text style={[styles.comingText, styles.offerText]} numberOfLines={2}>
             Tap to make it 3D
           </Text>
         </View>
@@ -282,6 +282,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   chip: { position: 'absolute', width: 100, alignItems: 'center' },
   coming: { position: 'absolute', width: 100, alignItems: 'center', gap: 4 },
+  offerText: { color: colors.cream },
   comingText: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 13, color: colors.dust, textAlign: 'center' },
   chipText: {
     fontFamily: fonts.semibold,

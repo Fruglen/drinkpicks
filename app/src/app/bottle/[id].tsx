@@ -162,6 +162,8 @@ export default function BottleDetail() {
         {fresh ? <Text variant="caption" style={{ color: colors.mist }}>{fresh}</Text> : null}
       </View>
 
+      <MakeIt3D bottle={item} art={art} refresh={refresh} />
+
       {pack ? (
         <View style={{ gap: 10 }}>
           <SectionTitle title="How many are left?" />
@@ -250,8 +252,6 @@ export default function BottleDetail() {
           ))}
         </View>
       </View>
-
-      <MakeIt3D bottle={item} art={art} refresh={refresh} />
 
       <View style={{ gap: 10 }}>
         <Button
