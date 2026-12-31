@@ -5,7 +5,7 @@ import { appStoreLink, changeSummary, chipInFromExtras, cleanHandle, cleanLink, 
 const party = { id: 'p1', title: 'Game night', dateTime: '2026-12-12T20:00:00.000Z', place: 'Your place', hostName: 'Glen' } as unknown as Party;
 
 test('one link per invite, on the site, with the token', () => {
-  expect(inviteLink('ab12')).toBe('https://fruglen.github.io/drinkpicks/i/?t=ab12');
+  expect(inviteLink('ab12')).toBe('https://drinkpicks.vercel.app/i?t=ab12');
   expect(inviteAppLink('ab12')).toBe('drinkpicks://invite/ab12');
 });
 
@@ -89,7 +89,7 @@ test('a changed time or place gives one line for the guests; other edits give no
 });
 
 test('personal link, pay handles and the Picks AI cover idea', () => {
-  expect(personalLink('ab12', 'xyz')).toBe('https://fruglen.github.io/drinkpicks/i/?t=ab12&g=xyz');
+  expect(personalLink('ab12', 'xyz')).toBe('https://drinkpicks.vercel.app/i?t=ab12&g=xyz');
   expect(cleanHandle(' @glen t ')).toBe('glent');
   const extras = [
     { id: 'e1', partyId: 'p1', label: 'Ice', amount: 5, payeeHandle: 'glen', payeeApp: 'venmo', paidBy: [] },

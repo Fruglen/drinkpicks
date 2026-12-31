@@ -5,6 +5,7 @@ export type Countdown = { partyId: string; title: string; startsAt: number; show
 type Extras = {
   setShared(json: string | null): void;
   chatClaims(): Record<string, string>;
+  cutOutBottle?(photo: string): Promise<string | null>;
   setCountdown(next: Countdown | null): Promise<void>;
 };
 

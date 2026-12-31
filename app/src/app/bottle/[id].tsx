@@ -35,6 +35,7 @@ import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
 import { goingOff, goingOffLine, openedAt, pairingsFor, shelfLifeDays } from '@/lib/bar-insights';
+import { MakeIt3D, useBottleArt } from '@/features/bottle/MakeIt3D';
 import { cleanShelf, shelfOptions } from '@/lib/shelves';
 
 export default function BottleDetail() {
@@ -43,6 +44,7 @@ export default function BottleDetail() {
   const { bar, parties, readings, mutate } = useStore();
   const item = bar.find((b) => b.id === id);
   const now = useNow();
+  const { art, refresh } = useBottleArt(item);
   const [drag, setDrag] = useState<number | null>(null);
   const level = drag ?? item?.level ?? 0;
   const [notes, setNotes] = useState(item?.notes ?? '');
@@ -78,7 +80,8 @@ export default function BottleDetail() {
   const pack = item.packSize && item.packSize > 0 ? item.packSize : null;
   const left = pack ? leftOf(level, pack) : 0;
   const pct = pack ? `${left}/${pack}` : `${Math.round(clampLevel(level) * 100)}%`;
-  const src = bottlePhoto(item.imageUri, item.name);
+  // A 3D bottle made for it is the real one; else the product photo.
+  const src = art?.status === 'done' && art.data ? { uri: art.data } : bottlePhoto(item.imageUri, item.name);
   const myParties = parties.filter((p) => p.isMine && Date.parse(p.dateTime) > now - 86_400_000);
 
   const saveLevel = (l: number) => {
@@ -238,6 +241,8 @@ export default function BottleDetail() {
           ))}
         </View>
       </View>
+
+      <MakeIt3D bottle={item} art={art} refresh={refresh} />
 
       <View style={{ gap: 10 }}>
         <Button

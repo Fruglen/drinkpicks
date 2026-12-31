@@ -1,4 +1,4 @@
-import { ID_LINE, needsListNote, STORES, storeUrl } from '@/lib/links';
+import { ID_LINE, instacartUrl, SITE, needsListNote, STORES, storeUrl } from '@/lib/links';
 
 const items = [
   { name: 'Rémy Martin 1738', qty: 1, barItemId: 'a' },
@@ -35,4 +35,12 @@ describe('store hand-off links', () => {
     }
     expect(ID_LINE).toBe('The store checks ID. Someone 21+ shows it at pickup or at the door.');
   });
+});
+
+test('one bottle opens an Instacart search for its name, and nothing else about the person', () => {
+  expect(instacartUrl("Tito's Handmade Vodka & Lime")).toBe("https://www.instacart.com/store/s?k=Tito's%20Handmade%20Vodka%20%26%20Lime");
+});
+
+test('public links use the Drinkpicks website, not GitHub', () => {
+  expect(SITE).toBe('https://drinkpicks.vercel.app');
 });

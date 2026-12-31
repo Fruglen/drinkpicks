@@ -2,8 +2,8 @@
 
 A phone whose bar has a bottle with no 3D bottle asks for one (public.request_bottle_art). This worker:
   1. takes the waiting bottles from Supabase (bottle_art_claim, with the worker key);
-  2. looks for a real front photo of that exact bottle: the web image search when a key is set
-     (brand sites first, then shops), then Open Food Facts, then Wikimedia Commons;
+  2. looks for a real front photo of that exact bottle: the app's own drinks library, then
+     Open Food Facts, then Wikimedia Commons (all free);
   3. keeps a photo only if its name is that bottle and the bottle stands alone on a plain light
      background, upright and whole (so it cuts out cleanly);
   4. cuts it out, renders it in 3D with Blender (bottle3d.py, round bottles), trims it to the app's
@@ -12,12 +12,17 @@ A bottle with no clean photo is marked not_found and stays a name plate: never a
 
 Free tools only: Python, Pillow, NumPy, Blender, GitHub Actions.
 
+A photo a person sent with "Make it 3D" is tried first: the phone has already cut the bottle out, and it is
+used only when the name can be read on the label (Tesseract).
+
+  python3 worker.py --fill 8       asks for the next popular bottles nobody has asked for yet (no key needed)
   python3 worker.py --waiting      prints waiting=<n> (no key needed)
   python3 worker.py                makes the waiting bottles (needs BOTTLE_ART_TOKEN)
   python3 worker.py --try "Name"   looks for one bottle and writes the picture to ./out, nothing sent
 """
 import argparse
 import base64
+import difflib
 import io
 import json
 import os
@@ -105,26 +110,6 @@ def rpc(name, args):
 
 
 # ---------- finding photos ----------
-
-def from_brave(key, name):
-    token = os.environ.get("BRAVE_SEARCH_KEY")
-    if not token:
-        return []
-    q = urllib.parse.quote(f"{name} bottle")
-    data = json.loads(get(f"https://api.search.brave.com/res/v1/images/search?q={q}&count=40&safesearch=strict",
-                          headers={"X-Subscription-Token": token, "Accept": "application/json"}))
-    out = []
-    brand = key.split()[0]
-    for r in data.get("results", []):
-        img = (r.get("properties") or {}).get("url")
-        page = r.get("url") or ""
-        title = r.get("title") or ""
-        if not img or not names_this_bottle(key, title, web=True):
-            continue
-        host = urllib.parse.urlparse(page).netloc.lower()
-        out.append((0 if brand in host else 1, img, page))  # the brand's own site first
-    return [(img, page) for _, img, page in sorted(out, key=lambda t: t[0])]
-
 
 def _off_photo(code, photo):
     m = re.match(r"^([a-z]{2,3})\.(\d+)$", photo or "")
@@ -326,7 +311,7 @@ def height_m(category, size_ml):
 def make(key, name, category=None, size_ml=None):
     """(webp bytes, source page, None) for this bottle, or (None, None, why)."""
     why = "no photo with this exact name"
-    for source in (from_brave, from_drinks_library, from_open_food_facts, from_commons):
+    for source in (from_drinks_library, from_open_food_facts, from_commons):
         try:
             found = source(key, name)
         except Exception as e:  # noqa: BLE001
@@ -347,12 +332,137 @@ def make(key, name, category=None, size_ml=None):
     return None, None, why
 
 
+# ---------- a person's own photo ----------
+
+def label_words(img):
+    """The words Tesseract reads on a bottle, or None when Tesseract is missing."""
+    if not shutil.which("tesseract"):
+        return None
+    flat = Image.new("RGB", img.size, (255, 255, 255))
+    flat.paste(img, mask=img.getchannel("A"))
+    flat = flat.convert("L").resize((round(img.width * 1800 / img.height), 1800), Image.LANCZOS)
+    png = io.BytesIO()
+    flat.save(png, "PNG")
+    words = set()
+    for mode in ("11", "6"):
+        r = subprocess.run(["tesseract", "stdin", "stdout", "--psm", mode], input=png.getvalue(), capture_output=True, timeout=120)
+        words |= set(re.findall(r"[a-z0-9]{3,}", canonical(r.stdout.decode("utf-8", "replace"))))
+    return words
+
+
+def label_names_it(key, words):
+    """True when a telling word of the bottle's name is on the label. Label lettering reads badly, so close is enough."""
+    telling = [w for w in key.split() if len(w) >= 4 and w not in NEUTRAL] or [w for w in key.split() if len(w) >= 3]
+    return any(difflib.SequenceMatcher(None, w, x).ratio() >= 0.8 for w in telling for x in words)
+
+
+def make_from_photo(key, photo):
+    """(webp bytes, None) from a photo a person sent, or (None, why)."""
+    try:
+        img = Image.open(io.BytesIO(base64.b64decode(photo)))
+        if img.format != "PNG":
+            return None, "photo: not a PNG"
+        img = img.convert("RGBA")
+    except Exception:  # noqa: BLE001
+        return None, "photo: could not be opened"
+    words = label_words(img)
+    if words is None:
+        return None, "photo: no label reader"
+    if not label_names_it(key, words):
+        return None, "photo: the name could not be read on the label"
+    cut, why = cut_out(img)
+    if cut is None:
+        return None, f"photo: {why}"
+    return app_picture(render_3d(cut)), None
+
+
+# ---------- filling the list a little every hour ----------
+
+STORE_LIMIT = 3000  # pictures are about 100 KB each: keeps the free database well under its size limit
+
+
+def popular():
+    """Bottles worth having in 3D, best known first: the cognac list, then drinks people have photographed most."""
+    seen = set()
+    items = json.load(open(os.path.join(ROOT, "app", "src", "data", "cognacs.json"), encoding="utf-8"))["items"]
+    names = [(i["n"], i["k"], None) for i in items]
+    rows = []
+    with open(os.path.join(ROOT, "app", "assets", "data", "drinks.tsv"), encoding="utf-8") as f:
+        for line in f:
+            c = line.rstrip("\n").split("\t")
+            # A brand, a barcode and a photo: these are the ones the free sources can make.
+            if line.startswith("#") or len(c) < 7 or not (c[1] and c[5] and c[6]):
+                continue
+            # Wine and soft drinks last: many are region names, not one bottle.
+            late = c[2] in ("Wine", "Non-alcoholic", "Other")
+            # The brand belongs in the name: "Cidre doux" alone is no particular bottle.
+            name = c[0] if any(same(x, w) for x in canonical(c[1]).split() for w in canonical(c[0]).split()) else f"{c[1]} {c[0]}"
+            rows.append((late, -len(c[5].split(",")), name, c[2], int(c[3]) if c[3].isdigit() else None))
+    names += [(n, k, s) for _, _, n, k, s in sorted(rows, key=lambda r: r[:3])]
+    for name, kind, size in names:
+        key = canonical(name)
+        if key in seen or not re.match(r"^[a-z0-9]+( [a-z0-9]+){1,11}$", key) or len(key) > 80 or len(name) > 120:
+            continue
+        seen.add(key)
+        yield key, name, kind, size
+
+
+def app_has(key):
+    """True for a bottle whose picture is built into the app."""
+    words = key.split()
+    return any(all(any(same(x, w) for x in words) for w in b.split()) and all(x in NEUTRAL or any(same(x, w) for w in b.split()) for x in words)
+               for b in _brand_names())
+
+
+def _brand_names(cache=[]):  # noqa: B006
+    if not cache:
+        src = open(os.path.join(ROOT, "app", "src", "data", "brand-bottles.ts"), encoding="utf-8").read()
+        cache.extend(k for k in (canonical(n) for n in [n for names in re.findall(r"\bnames: \[([^\]]*)\]", src) for n in re.findall(r"'([^']*)'", names)]) if k)
+    return cache
+
+
+def known_keys():
+    url, key = supabase_settings()
+    out, step = set(), 1000
+    while True:
+        rows = json.loads(get(f"{url}/rest/v1/bottle_art?select=key&order=key&limit={step}&offset={len(out)}",
+                              headers={"apikey": key, "Authorization": f"Bearer {key}"}))
+        out |= {r["key"] for r in rows}
+        if len(rows) < step:
+            return out
+
+
+def fill(n):
+    """Asks for the next popular bottles, only when no person is waiting."""
+    if int(rpc("bottle_art_waiting", {}) or 0):
+        return 0
+    known = known_keys()
+    if len(known) >= STORE_LIMIT:
+        print("the list is full", file=sys.stderr)
+        return 0
+    asked = 0
+    for key, name, kind, size in popular():
+        if asked >= n:
+            break
+        if key in known or app_has(key):
+            continue
+        if rpc("request_bottle_art", {"p_key": key, "p_name": name, "p_category": kind, "p_size_ml": size}) is None:
+            break
+        print(f"  asked for {name}", file=sys.stderr)
+        asked += 1
+    return asked
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--waiting", action="store_true")
+    ap.add_argument("--fill", type=int, metavar="N")
     ap.add_argument("--try", dest="try_name")
     ap.add_argument("--limit", type=int, default=8)
     a = ap.parse_args()
+    if a.fill:
+        print(f"filled={fill(a.fill)}")
+        return
     if a.waiting:
         try:
             n = int(rpc("bottle_art_waiting", {}) or 0)
@@ -373,8 +483,21 @@ def main():
     for row in rpc("bottle_art_claim", {"p_token": token, "p_limit": a.limit}) or []:
         key, name = row["key"], row["name"]
         print(f"{key}: {name}", flush=True)
-        webp, page, why = make(key, name, row.get("category"), row.get("size_ml"))
+        webp, page, why, mine = None, None, None, False
+        try:
+            photo = rpc("bottle_photo_get", {"p_token": token, "p_key": key})
+        except Exception:  # noqa: BLE001  (before the bottle_photo migration)
+            photo = None
+        if photo:
+            webp, photo_why = make_from_photo(key, photo)
+            mine = bool(webp)
+            print(f"  a person's photo -> {photo_why or 'clean'}", flush=True)
+        if not webp:
+            webp, page, why = make(key, name, row.get("category"), row.get("size_ml"))
+            why = photo_why if photo else why
         if webp:
+            if mine:
+                rpc("bottle_art_from_photo", {"p_token": token, "p_key": key})
             rpc("bottle_art_finish", {"p_token": token, "p_key": key, "p_status": "done", "p_image_webp": base64.b64encode(webp).decode(),
                                       "p_h": height_m(row.get("category"), row.get("size_ml")), "p_n": 2, "p_d": 1,
                                       "p_source_page": page, "p_note": None})

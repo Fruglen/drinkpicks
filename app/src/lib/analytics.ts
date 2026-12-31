@@ -22,6 +22,8 @@ export type EventName =
   | 'restock_tapped'
   | 'reorder_tapped'
   | 'restock_got'
+  | 'store_link_opened'
+  | 'bottle_3d_sent'
   | 'level_updated'
   | 'party_created'
   | 'party_planned_ai'

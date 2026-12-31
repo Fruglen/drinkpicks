@@ -33,7 +33,12 @@ Glen, December 30: "All the features for new year should be added." Branch `feat
 - [x] **NY-16 Package audit clean again.** New reports against `node-forge` and `domutils` failed the audit on main. `node-forge` updated; `domutils` pinned to 4.1.2 in `overrides` (`app/package.json`) until `react-native-svg` ships it.
 - [ ] **NY-12 TestFlight build 28** on the Mac (`npm run ios:archive && npm run ios:upload`). Glen, December 30: test the whole build, then submit it to App Store review as an update.
 - [x] **NY-17 More cognacs in search (Glen, December 31).** The bottle list comes from Oregon's sales list, which leaves out Hine, Pierre Ferrand, Branson, Landy and others. `app/src/data/cognacs.json` adds 109 cognacs from 32 houses. Ships in the build after 28.
-- [ ] **NY-18 [Glen] Web image search for 3D bottles.** Lalo Tequila Blanco came back `not_found`: without `BRAVE_SEARCH_KEY` the worker only looks in Open Food Facts and Wikimedia Commons. Add the key (tools/bottle-art/README.md). A bottle marked `not_found` is only looked for again after a week.
+- [x] **NY-18 Web image search for 3D bottles: not doing.** Glen (December 31): no paid search and no card anywhere. Bottles come from free photo sources and people's own photos instead (NY-20, NY-21).
+- [ ] **NY-20 "Make it 3D".** A bottle with no 3D picture can be photographed; the phone cuts it out and the worker renders it for everyone. Built for the next update. Left: apply `20261231130000_bottle_photo.sql`, try it on a real iPhone (the simulator cannot cut out photos).
+- [ ] **NY-21 Add 3D bottles little by little.** The hourly job asks for 8 well-known drinks when nobody is waiting. Starts when this is merged to main.
+- [ ] **NY-22 Instacart.** Each bottle on Restock, and each bottle a guest is bringing, has "Find on Instacart". The whole-list button and the `instacart-list` function are built and stay hidden until Instacart gives a key. **[Glen]** apply when Instacart takes applications again (closed on December 31).
+- [ ] **NY-23 Invites on the main website.** `/i` and `/p` on drinkpicks.vercel.app, redesigned (branch `feat/invites-on-website`). **Publish it before the update goes out**: the app now makes links to it. The GitHub pages stay for older invites.
+- [ ] **NY-24 Privacy, terms and support pages on the main website** must match `docs/` before the update: the app now opens them there.
 
 ## U1: First update after 1.0 (merged into main December 30, 2026)
 

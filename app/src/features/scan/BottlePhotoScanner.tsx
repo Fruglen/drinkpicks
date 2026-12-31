@@ -72,7 +72,7 @@ export async function pickLabelPhoto(onPicked?: () => void): Promise<LabelShot |
 /**
  * Full-screen camera for "Snap the bottle". The person takes one photo of the front label
  * (or picks one they already have). The photo is read on the phone to name the bottle, then
- * deleted. It is never saved or uploaded.
+ * deleted. It is never saved or uploaded, except with purpose "make3d", which says so.
  */
 export function BottlePhotoScanner({
   visible,
@@ -81,15 +81,19 @@ export function BottlePhotoScanner({
   onShot,
   onBarcode,
   onPick,
+  purpose = 'label',
 }: {
   visible: boolean;
+  /** "make3d": the whole bottle is photographed and sent (cut out) to make its 3D bottle. */
+  purpose?: 'label' | 'make3d';
   onClose: () => void;
   /** Runs once the camera screen has fully gone. Open the next screen (photo picker, barcode) here. */
   onClosed?: () => void;
   onShot: (shot: LabelShot | null) => void;
-  onBarcode: () => void;
+  onBarcode?: () => void;
   onPick: () => void;
 }) {
+  const whole = purpose === 'make3d';
   const insets = useSafeAreaInsets();
   const [permission, request] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
@@ -110,7 +114,7 @@ export function BottlePhotoScanner({
     if (busy || !camera.current) return;
     setBusy(true);
     try {
-      const photo = await camera.current.takePictureAsync({ quality: 0.7, shutterSound: false });
+      const photo = await camera.current.takePictureAsync({ quality: whole ? 0.9 : 0.7, shutterSound: false });
       if (!photo?.uri) throw new Error('no photo');
       await finish(photo.uri);
     } catch {
@@ -132,7 +136,7 @@ export function BottlePhotoScanner({
           <View style={styles.ask}>
             <Icon name="camera" size={48} color={colors.brass} />
             <Text variant="h2" style={{ textAlign: 'center' }}>Snap the bottle</Text>
-            <Text variant="secondary" style={{ textAlign: 'center' }}>Take one photo of the front label. Drinkpicks reads it on your phone, then deletes the photo. It is never saved or uploaded.</Text>
+            <Text variant="secondary" style={{ textAlign: 'center' }}>{whole ? 'Take one photo of the whole bottle. Your phone cuts the bottle out and sends only that, so nothing behind it leaves your phone.' : 'Take one photo of the front label. Drinkpicks reads it on your phone, then deletes the photo. It is never saved or uploaded.'}</Text>
             {permission && !permission.canAskAgain ? (
               <Button label="Open Settings" onPress={() => Linking.openSettings()} />
             ) : (
@@ -145,8 +149,9 @@ export function BottlePhotoScanner({
         {permission?.granted ? (
           <>
             <View style={styles.frameWrap} pointerEvents="none">
-              <View style={styles.frame} />
-              <Text style={styles.hint}>{busy ? 'Reading the label…' : 'Fit the front label in the frame'}</Text>
+              <View style={[styles.frame, whole && styles.tall]} />
+              <Text style={styles.hint}>{busy ? 'Reading the label…' : whole ? 'Fit the whole bottle in the frame' : 'Fit the front label in the frame'}</Text>
+              {whole && !busy ? <Text style={[styles.hint, styles.tip]}>Label facing you, in good light, with nothing in front. Only the bottle is sent, and everyone who has it will see it in 3D.</Text> : null}
             </View>
             <View style={[styles.bar, { paddingBottom: insets.bottom + 18 }]}>
               <Press onPress={pick} accessibilityLabel="Choose a photo" accessibilityHint="Pick a photo of a bottle you already took" style={styles.side}>
@@ -156,10 +161,14 @@ export function BottlePhotoScanner({
               <Press onPress={snap} disabled={busy || !ready} accessibilityLabel="Take photo" accessibilityHint="Reads the bottle label" style={[styles.shutter, (busy || !ready) && { opacity: 0.6 }]}>
                 {busy ? <ActivityIndicator color={colors.deepInk} /> : <View style={styles.shutterInner} />}
               </Press>
-              <Press onPress={onBarcode} accessibilityLabel="Scan the barcode instead" style={styles.side}>
-                <Icon name="barcode" size={24} color={colors.cream} />
-                <Text style={styles.sideText}>Barcode</Text>
-              </Press>
+              {onBarcode ? (
+                <Press onPress={onBarcode} accessibilityLabel="Scan the barcode instead" style={styles.side}>
+                  <Icon name="barcode" size={24} color={colors.cream} />
+                  <Text style={styles.sideText}>Barcode</Text>
+                </Press>
+              ) : (
+                <View style={styles.side} />
+              )}
             </View>
           </>
         ) : null}
@@ -178,6 +187,8 @@ const styles = StyleSheet.create({
   ask: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32 },
   frameWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 16, paddingBottom: 120 },
   frame: { width: 240, height: 340, borderRadius: 28, borderWidth: 2, borderColor: colors.brass },
+  tall: { width: 190, height: 430 },
+  tip: { fontSize: 13, textAlign: 'center', maxWidth: 300 },
   hint: { color: colors.cream, fontSize: 15, textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 6 },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingTop: 18, backgroundColor: 'rgba(15,9,10,0.55)' },
   side: { width: 72, alignItems: 'center', gap: 4, paddingVertical: 6 },

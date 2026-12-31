@@ -28,7 +28,7 @@ export function normalize(s: string): string {
     .trim();
 }
 
-const tokens = (s: string) => normalize(s).split(' ').filter(Boolean);
+export const tokens = (s: string) => normalize(s).split(' ').filter(Boolean);
 
 /** True when two words are the same, allowing one wrong letter in longer words (the reader can misread). */
 function near(a: string, b: string): boolean {

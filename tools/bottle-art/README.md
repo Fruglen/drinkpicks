@@ -17,9 +17,19 @@ Glen, December 20: "The picture just identifies the bottle, then now you go and 
 
 ## Where photos come from, in order
 
-1. Web image search, the brand's own site first, then shops: only when the `BRAVE_SEARCH_KEY` secret is set (Brave Search API, free plan).
-2. Open Food Facts (free, no key).
+1. A person's own photo, sent with "Make it 3D" (below).
+2. The app's own drinks library, then Open Food Facts (free, no key).
 3. Wikimedia Commons (free, no key).
+
+No paid image search (Glen, December 31).
+
+## Make it 3D: a person's own photo
+
+A bottle marked `not_found` offers "Make it 3D" on its page (`app/src/features/bottle/MakeIt3D.tsx`). The phone reads the label, lifts the bottle off its background (`BottleCutout.swift`, iOS 17 or later) and sends only the bottle (`send_bottle_photo`). Its own shelf shows the cut-out at once. The worker reads the label again with Tesseract, renders the bottle and stores it for everyone. The photo is deleted when the bottle is finished. A picture made this way can be reported; three different people take it down.
+
+## Adding bottles little by little
+
+When no person is waiting, each hourly run asks for the next 8 well-known drinks (`worker.py --fill 8`): the cognac list, then the drinks library with the most photographed first. That is up to about 190 tries a day. It stops at 3,000 bottles so the free database stays under its size limit.
 
 ## Worker key (once, on the Mac)
 
@@ -33,8 +43,6 @@ HASH=$(printf %s "$KEY" | shasum -a 256 | cut -d' ' -f1)
 #   insert into private.bottle_art_worker (token_hash) values ('<HASH>');
 unset KEY
 ```
-
-Optional: `gh secret set BRAVE_SEARCH_KEY --repo Fruglen/drinkpicks` (Brave Search API, free plan) finds many more bottles.
 
 Until the migration is applied and the key is set, the hourly run finds nothing waiting and stops.
 

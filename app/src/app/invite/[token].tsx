@@ -40,7 +40,8 @@ import {
 import { inviteLink, type Answer, type Bringing } from '@/lib/invites';
 import { cleanPrefs, DRINK_PREFS, type DrinkPref } from '@/lib/drink-prefs';
 import { addPartyToCalendar } from '@/lib/calendar';
-import { NO_SALE_LINE } from '@/lib/links';
+import { FIND_ON_INSTACART, openInstacart } from '@/lib/instacart';
+import { ID_LINE, NO_SALE_LINE } from '@/lib/links';
 import { cancelClaimReminder, cancelRsvpNudge, scheduleClaimReminder, scheduleRsvpNudge } from '@/lib/notifications';
 import { pushPermission } from '@/lib/push';
 import { useStore } from '@/state/store';
@@ -481,6 +482,7 @@ export default function GuestInvite() {
                 {d.mine > 0 ? (
                   <View style={styles.mine}>
                     <Text variant="label" style={{ color: colors.brass }}>{d.mine > 1 ? `You're bringing ${d.mine}` : "You're bringing 1"}</Text>
+                    {view.store ? null : <Button small kind="ghost" label={FIND_ON_INSTACART} onPress={() => openInstacart(d.name, 'invite')} accessibilityLabel={`Find ${d.name} on Instacart`} />}
                     <Button small kind="ghost" label="Give 1 back" loading={busyItem === d.id} onPress={() => onUnclaim(d)} accessibilityLabel={`Give one ${d.name} back`} />
                   </View>
                 ) : null}
@@ -506,7 +508,7 @@ export default function GuestInvite() {
           {!closed ? (
             <DrinkField label="Suggest a drink" value={idea} onChangeText={setIdea} placeholder="Like a rosé or a mezcal" returnKeyType="send" onAdd={onSuggest} />
           ) : null}
-          <Text variant="caption">{`${NO_SALE_LINE} Please drink responsibly.`}</Text>
+          <Text variant="caption">{`${NO_SALE_LINE} ${ID_LINE} Please drink responsibly.`}</Text>
         </>
       ) : null}
 

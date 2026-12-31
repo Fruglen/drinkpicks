@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import type { BarItem, RestockItem } from '@/data/types';
@@ -19,7 +19,8 @@ import { DrinkField } from '@/features/search/DrinkField';
 import { successHaptic, tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
 import { isLow, statusText } from '@/lib/levels';
-import { NO_SALE_LINE } from '@/lib/links';
+import { FIND_ON_INSTACART, instacartListReady, openInstacart, openInstacartList } from '@/lib/instacart';
+import { ID_LINE, NO_SALE_LINE } from '@/lib/links';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
 
@@ -35,6 +36,27 @@ function alreadyHave(item: RestockItem, bar: BarItem[]): BarItem | null {
 export default function Restock() {
   const { bar, restock, mutate } = useStore();
   const [newName, setNewName] = useState('');
+  // The whole list on Instacart: hidden until Instacart gives Drinkpicks a key.
+  const [listReady, setListReady] = useState(false);
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void instacartListReady().then((r) => {
+      if (live) setListReady(r);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const find = async (name: string) => {
+    if (!(await openInstacart(name, 'restock'))) toast("Instacart didn't open. Try again.", 'warn');
+  };
+  const wholeList = async () => {
+    setOpening(true);
+    const ok = await openInstacartList(restock);
+    setOpening(false);
+    if (!ok) toast("Instacart didn't open. Try again.", 'warn');
+  };
 
   async function addItem(name: string, category?: string) {
     await mutate((db) => repo.addRestock(db, { name, category }));
@@ -94,6 +116,9 @@ export default function Restock() {
                         Already in My Bar: {statusText(have.level, have.packSize).toLowerCase()}
                       </Text>
                     ) : null}
+                    <Press onPress={() => find(r.name)} accessibilityRole="link" accessibilityLabel={`Find ${r.name} on Instacart`} accessibilityHint="Opens Instacart" style={styles.find}>
+                      <Text style={styles.findText}>{FIND_ON_INSTACART}</Text>
+                    </Press>
                   </View>
                 </Press>
                 <View style={styles.rowSide}>
@@ -118,9 +143,10 @@ export default function Restock() {
         button={{ label: 'Add', icon: 'plus' }}
       />
 
+      {restock.length && listReady ? <Button label="Shop on Instacart" loading={opening} onPress={wholeList} accessibilityHint="Opens your whole list on Instacart" /> : null}
       {restock.length ? <Button kind="secondary" icon="share" label="Share the list" onPress={shareList} /> : null}
       <Text variant="caption" style={styles.center}>
-        {NO_SALE_LINE}
+        {restock.length ? `${NO_SALE_LINE} ${ID_LINE}` : NO_SALE_LINE}
       </Text>
 
       <Text variant="caption" style={styles.center}>
@@ -136,6 +162,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   rowText: { flex: 1, gap: 2 },
+  find: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  findText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.brass, textDecorationLine: 'underline' },
   rowSide: { alignItems: 'flex-end', gap: 6 },
   remove: { minWidth: 44, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   store: { flexDirection: 'row', alignItems: 'center', gap: 12 },
