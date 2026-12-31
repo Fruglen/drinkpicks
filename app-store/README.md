@@ -2,13 +2,13 @@
 
 Copy these into App Store Connect. Glen does the typing there (I never change App Store Connect).
 
-Public pages (live once GitHub Pages is on):
+Public pages (the Drinkpicks website on Vercel):
 
-- Support URL: https://fruglen.github.io/drinkpicks/support/
+- Support URL: https://drinkpicks.vercel.app/support
 - Support email (required, shown on the support page, privacy policy, terms and in the app under Settings, Help): info@futuremk.com
-- Privacy Policy URL: https://fruglen.github.io/drinkpicks/privacy/
-- Terms of Use (put in the description and in the EULA box, or use Apple's standard EULA): https://fruglen.github.io/drinkpicks/terms/
-- Marketing URL (optional): https://fruglen.github.io/drinkpicks/
+- Privacy Policy URL: https://drinkpicks.vercel.app/privacy
+- Terms of Use (put in the description and in the EULA box, or use Apple's standard EULA): https://drinkpicks.vercel.app/terms
+- Marketing URL (optional): https://drinkpicks.vercel.app/
 
 ## App information
 
@@ -31,7 +31,7 @@ See your home bar in 3D, know what is running low, and plan party drinks with fr
 
 Drinkpicks keeps track of your home bar and helps you plan the drinks for a party.
 
-Drinkpicks does not sell drinks or alcohol. It takes no orders and no payments for drinks. It helps you know what you have and what to get, and you buy drinks yourself at a store near you.
+Drinkpicks does not sell drinks or alcohol. It takes no orders and no payments for drinks. It helps you know what you have and what to get, and you buy drinks yourself from a store you choose.
 
 YOUR BAR
 - Your shelf in 3D. Popular brands stand on it as their real bottles.
@@ -71,7 +71,7 @@ For adults 21 and older. Please drink responsibly and plan your ride home.
 
 Support: info@futuremk.com
 
-Terms of Use: https://fruglen.github.io/drinkpicks/terms/
+Terms of Use: https://drinkpicks.vercel.app/terms
 
 ## What's New in 1.1.0
 
@@ -81,7 +81,13 @@ The New Year update.
 - Party-day countdown on your lock screen.
 - Drinkpicks in Messages: send the drink list to the group chat, and friends tap "I'll bring it".
 - Add a bottle by voice with Siri.
-- Bottle suggestions as you type, on every list. One tap adds it.
+- A much bigger drinks list from around the world. Suggestions show as you type, and one tap adds the drink.
+- Make it 3D: no 3D bottle yet? Take a photo and we make it, for you and everyone who has one.
+- Find on Instacart: open a search for a bottle on your restock list. The store sells it and checks ID.
+- Beer by the pack: add a 6, 12 or 24-pack to what is left.
+- Liked a drink at a party? Save it to your list.
+- Plan a party for today.
+- Alerts when someone asks to come to your public party, and when the host answers you.
 - Store quotes: ask stores near your party to price your drink list. You buy at the store.
 - Your year at the bar: a card to share.
 - Batch calculator: turn one recipe into a pitcher for the group.
@@ -122,7 +128,7 @@ Tracking: **No**. No data is used to track people across other companies' apps o
 | Contact Info: Email Address | Yes (if signed in, or if a guest adds or confirms one) | Yes | No | App Functionality |
 | Contact Info: Physical Address | Yes (the party address on an invite) | Yes | No | App Functionality |
 | Contact Info: Other User Contact Info | Yes (a host's Venmo, Cash App or Zelle details for chip-in) | Yes | No | App Functionality |
-| User Content: Photos or Videos | Yes (invite covers, album photos, guest profile photos) | Yes | No | App Functionality |
+| User Content: Photos or Videos | Yes (invite covers, album photos, guest profile photos, and a cut-out of a bottle when the person taps Make it 3D) | Yes | No | App Functionality |
 | User Content: Other User Content (invites and guest answers, shared party and list names, drink lists, household bar, reports, and the bar backup of signed-in users) | Yes (only when shared or answered, or when signed in with backup on) | Yes | No | App Functionality |
 | User Content: Customer Support (feedback note, optional reply email) | Yes | Yes (saved with the account when signed in) | No | App Functionality |
 | Identifiers: User ID | Yes (the account id) | Yes | No | App Functionality |
@@ -130,7 +136,7 @@ Tracking: **No**. No data is used to track people across other companies' apps o
 | Usage Data: Product Interaction | Yes (user can turn off) | No | No | Analytics |
 | Diagnostics: Crash Data | Yes (user can turn off) | Yes (saved with the account when signed in) | No | App Functionality |
 
-Not collected: device location (city and party address are typed by the user), contacts, bottle label photos (the phone reads the label or barcode itself, then deletes the photo; it is never uploaded), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
+Not collected: device location (city and party address are typed by the user), contacts, bottle label photos (the phone reads the label or barcode itself, then deletes the photo; it is not uploaded, except a cut-out of the bottle when the person taps Make it 3D, which is covered by Photos or Videos above), health, financial info, purchases, identifiers like IDFA, browsing history, search history.
 
 To decide (Glen): the party "crowd" choice (African, Hispanic and so on) describes the guests, not the user. Check whether to declare it as Sensitive Info.
 
@@ -142,7 +148,7 @@ Before Picks AI is turned on (`EXPO_PUBLIC_AI_LIVE=1`): add Google Gemini to the
 
 > Drinkpicks is for adults 21+. On first launch, enter a birth date 21+ years ago (e.g. 01/01/1990).
 >
-> DRINKPICKS DOES NOT SELL DRINKS OR ALCOHOL. The app has no store, no cart, no checkout and no links to buy drinks. A person can type in what they paid for their own bottle, only for their own records. It tracks the bottles a person already owns, keeps a restock list and plans party drink lists. People buy drinks themselves at a store of their choice, outside the app. Nothing can be bought in the app.
+> DRINKPICKS DOES NOT SELL DRINKS OR ALCOHOL. The app has no store, no cart and no checkout. "Find on Instacart" on the restock list and on a claimed bottle opens a plain Instacart search for that bottle, outside the app. Instacart and the local store take the order, take the payment and check ID. Drinkpicks earns nothing from it. A person can type in what they paid for their own bottle, only for their own records. It tracks the bottles a person already owns, keeps a restock list and plans party drink lists. People buy drinks themselves at a store of their choice, outside the app. Nothing can be bought in the app.
 >
 > Guests on a party invite can claim a bottle from the host's drink list. Claiming only says "I'll bring this". The guest picks it up at a store themselves.
 >
@@ -153,6 +159,7 @@ Before Picks AI is turned on (`EXPO_PUBLIC_AI_LIVE=1`): add Google Gemini to the
 > STORE QUOTES (new in 1.1.0, needs the review account): a host can ask licensed stores near the party to quote on the drink list. The host sees each store's quote and picks one, and that store sets the bottles aside for pickup. Nothing is bought or paid for in the app: people go to the store, pay there, and the store checks ID. Drinkpicks never takes a share of a sale; stores may pay Drinkpicks a flat fee for the service. To see it: send an invite that has a street address, open the party, then tap "Get store quotes". If no store near that address has joined yet, no quotes come in.
 >
 > New in 1.1.0:
+> - Make it 3D: open a bottle that has no 3D picture yet and tap Make it 3D. The phone cuts the bottle out of the photo and sends only the bottle. Our server checks that the label matches the name before the picture is shown to anyone. "Wrong picture?" on the bottle page reports it.
 > - Widget: add "My Bar" from the widget gallery.
 > - Party-day countdown: a Live Activity that starts 6 hours before a party on the Parties tab. To see it, make a party for tomorrow, tap Send the invite, set the day to Today and a time within 6 hours, then save.
 > - iMessage app: make a party with drinks, open Messages, tap +, Drinkpicks, pick the party and send. The list travels inside the message, not through our server.

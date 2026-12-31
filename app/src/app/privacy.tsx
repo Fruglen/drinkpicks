@@ -75,7 +75,7 @@ export default function Privacy() {
         <InfoRow label="Wishlist" value={String(wishlist.length)} />
         <InfoRow label="Tried out" value={String(local?.tried ?? 0)} last />
       </Group>
-      <Text variant="caption">Saved on this phone. When cloud backup is on, a copy is in your account too. Label photos are read on the phone and never uploaded.</Text>
+      <Text variant="caption">Saved on this phone. When cloud backup is on, a copy is in your account too. Label photos are read on the phone and not uploaded. Make it 3D sends only the bottle, cut out of your photo.</Text>
 
       <SectionTitle title="In your account" />
       {session ? (

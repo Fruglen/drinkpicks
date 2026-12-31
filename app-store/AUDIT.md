@@ -35,7 +35,7 @@ Legend: FIXED = changed in this pass. OK = already met. GLEN = needs Glen (accou
 | Guideline | Status | Notes |
 | --- | --- | --- |
 | 3.1.1 In-app purchase | OK | No purchases in 1.0 (`PURCHASES_ON = false`). If Pro is turned on later it must use StoreKit (RevenueCat). |
-| 3.1.4 / 3.2.2 Alcohol sales | OK | No sales, prices or checkout. Store links open the store. |
+| 3.1.4 / 3.2.2 Alcohol sales | OK | No sales or checkout in the app. Find on Instacart opens an Instacart search outside the app; the store sells, takes payment and checks ID. |
 | 3.2.1 Person-to-person payments | OK | Chip-in opens Venmo, Cash App or Zelle. No money moves in the app. Food, ice, mixers, cups and venue only (Texas TABC). |
 
 ## 4. Design
@@ -49,7 +49,7 @@ Legend: FIXED = changed in this pass. OK = already met. GLEN = needs Glen (accou
 
 | Guideline | Status | Notes |
 | --- | --- | --- |
-| 5.1.1 Privacy policy link | FIXED | https://fruglen.github.io/drinkpicks/privacy/ (in app: Settings, Help). |
+| 5.1.1 Privacy policy link | FIXED | https://drinkpicks.vercel.app/privacy (in app: Settings, Help). |
 | 5.1.1(v) Account deletion | OK | Settings, Delete all my data: deletes the server account and linked data. |
 | 5.1.2 Data use, App Privacy label | FIXED | Answers in `app-store/README.md`, matched by the privacy manifest. |
 | Privacy manifest (required-reason APIs) | FIXED | `ios.privacyManifests` in `app/app.config.ts`. |
