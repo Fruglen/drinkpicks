@@ -3,7 +3,7 @@
 // one lookup per invite change, credited on the page) for places, and the US National Weather Service.
 import { db, type InviteRow } from './invite.ts';
 
-const UA = 'Drinkpicks/1.0 (https://fruglen.github.io/drinkpicks/support/)';
+const UA = 'Drinkpicks/1.0 (https://drinkpicks.vercel.app/support)';
 
 async function getJson(url: string, ms = 4000): Promise<any> {
   const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(ms) });

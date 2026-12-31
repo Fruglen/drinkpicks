@@ -8,7 +8,7 @@ import { brandBottleFor, canonical } from './brand-bottles';
 import { supabase } from '@/lib/supabase';
 
 export type ArtStatus = 'pending' | 'working' | 'done' | 'not_found';
-export type RemoteArt = { status: ArtStatus; h?: number; n?: number; d?: number; /** data URL of the see-through WebP */ data?: string };
+export type RemoteArt = { status: ArtStatus; h?: number; n?: number; d?: number; /** data URL of the see-through picture */ data?: string; /** made from a person's photo: can be reported */ fromPhoto?: boolean; /** why the last try did not work */ note?: string | null; /** this phone's own cut-out, until the 3D bottle is ready */ mine?: boolean };
 export type ArtAsk = { name: string; category?: string | null; sizeMl?: number | null };
 
 /** The key the worker and every phone use for a bottle name, or null when the name is too odd to ask about. */
@@ -27,7 +27,7 @@ async function fromDisk(key: string): Promise<RemoteArt | null> {
     const f = fileFor(key);
     if (!f.exists) return null;
     const art = JSON.parse(await f.text()) as RemoteArt;
-    return art.status === 'done' && art.data?.startsWith('data:image/webp;base64,') ? art : null;
+    return art.status === 'done' && /^data:image\/(webp|png);base64,/.test(art.data ?? '') ? art : null;
   } catch {
     return null;
   }
@@ -41,7 +41,7 @@ async function toDisk(key: string, art: RemoteArt) {
   }
 }
 
-type Row = { key: string; status: ArtStatus; h: number | null; n: number | null; d: number | null };
+type Row = { key: string; status: ArtStatus; h: number | null; n: number | null; d: number | null; note?: string | null; from_photo?: boolean };
 
 /**
  * The made-on-request 3D bottle for each bottle that has no brand picture in the app, by artKey.
@@ -61,30 +61,34 @@ export async function remoteArtFor(bottles: readonly ArtAsk[]): Promise<Record<s
     if (known?.status === 'done') {
       memory.set(k, known);
       out[k] = known;
-    } else open.push(k);
+    }
+    // Their own cut-out shows at once, and the finished 3D bottle replaces it.
+    if (known?.status !== 'done' || known.mine) open.push(k);
   }
   const sb = supabase();
   if (!sb || !open.length) return out;
   try {
     for (let i = 0; i < open.length; i += 50) {
       const keys = open.slice(i, i + 50);
-      const { data, error } = await sb.from('bottle_art').select('key,status,h,n,d').in('key', keys);
-      if (error) return out;
-      const rows = new Map(((data ?? []) as Row[]).map((r) => [r.key, r]));
+      const { data, error } = await sb.from('bottle_art').select('key,status,h,n,d,note,from_photo').in('key', keys);
+      // Before the bottle_photo migration the last two are not there.
+      const old = error ? await sb.from('bottle_art').select('key,status,h,n,d').in('key', keys) : null;
+      if (old?.error) return out;
+      const rows = new Map(((old?.data ?? data ?? []) as Row[]).map((r) => [r.key, r]));
       const done = keys.filter((k) => rows.get(k)?.status === 'done');
       for (let j = 0; j < done.length; j += 5) {
         const { data: imgs } = await sb.from('bottle_art').select('key,image_webp').in('key', done.slice(j, j + 5));
         for (const r of (imgs ?? []) as { key: string; image_webp: string | null }[]) {
           const row = rows.get(r.key);
           if (!row || !r.image_webp) continue;
-          const art: RemoteArt = { status: 'done', h: row.h ?? 0.3, n: row.n ?? 2, d: row.d ?? 1, data: `data:image/webp;base64,${r.image_webp}` };
+          const art: RemoteArt = { status: 'done', h: row.h ?? 0.3, n: row.n ?? 2, d: row.d ?? 1, data: `data:image/webp;base64,${r.image_webp}`, ...(row.from_photo ? { fromPhoto: true } : {}) };
           memory.set(r.key, art);
           out[r.key] = art;
           void toDisk(r.key, art);
         }
       }
       for (const k of keys) {
-        if (out[k]) continue;
+        if (out[k] && !out[k].mine) continue;
         const row = rows.get(k);
         let status: ArtStatus | null = row?.status ?? null;
         // Ask once a session: for a new bottle, and for one not found before (it is looked for again after a week).
@@ -94,9 +98,10 @@ export async function remoteArtFor(bottles: readonly ArtAsk[]): Promise<Record<s
           const { data: s } = await sb.rpc('request_bottle_art', { p_key: k, p_name: b.name.slice(0, 120), p_category: b.category ?? null, p_size_ml: b.sizeMl ?? null });
           if (typeof s === 'string') status = s as ArtStatus;
         }
+        if (out[k]?.mine) continue;
         if (status) {
-          out[k] = { status };
-          memory.set(k, { status });
+          out[k] = { status, ...(row?.note ? { note: row.note } : {}) };
+          memory.set(k, out[k]);
         }
       }
     }
@@ -108,6 +113,28 @@ export async function remoteArtFor(bottles: readonly ArtAsk[]): Promise<Record<s
 
 /** True while a 3D bottle is being made for this bottle. */
 export const artOnItsWay = (a: RemoteArt | undefined) => a?.status === 'pending' || a?.status === 'working';
+
+/** Keeps this phone's own cut-out as the bottle until the finished 3D bottle arrives. `png` is base64. */
+export async function keepOwnCutout(name: string, png: string, heightM = 0.3) {
+  const k = artKey(name);
+  if (!k) return;
+  const art: RemoteArt = { status: 'done', h: heightM, n: 2, d: 1, data: `data:image/png;base64,${png}`, mine: true };
+  memory.set(k, art);
+  await toDisk(k, art);
+}
+
+/** Takes a wrong picture off this phone. */
+export function forgetArt(name: string) {
+  const k = artKey(name);
+  if (!k) return;
+  memory.delete(k);
+  try {
+    const f = fileFor(k);
+    if (f.exists) f.delete();
+  } catch {
+    // It is replaced on the next download.
+  }
+}
 
 /** For tests. */
 export function resetRemoteArt() {

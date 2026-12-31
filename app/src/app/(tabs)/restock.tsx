@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import * as repo from '@/data/repos';
 import type { BarItem, RestockItem } from '@/data/types';
@@ -19,7 +19,8 @@ import { DrinkField } from '@/features/search/DrinkField';
 import { successHaptic, tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
 import { isLow, statusText } from '@/lib/levels';
-import { NO_SALE_LINE } from '@/lib/links';
+import { FIND_ON_INSTACART, instacartListReady, openInstacart, openInstacartList } from '@/lib/instacart';
+import { ID_LINE, NO_SALE_LINE } from '@/lib/links';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
 
@@ -35,6 +36,27 @@ function alreadyHave(item: RestockItem, bar: BarItem[]): BarItem | null {
 export default function Restock() {
   const { bar, restock, mutate } = useStore();
   const [newName, setNewName] = useState('');
+  // The whole list on Instacart: hidden until Instacart gives Drinkpicks a key.
+  const [listReady, setListReady] = useState(false);
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void instacartListReady().then((r) => {
+      if (live) setListReady(r);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const find = async (name: string) => {
+    if (!(await openInstacart(name, 'restock'))) toast("Instacart didn't open. Try again.", 'warn');
+  };
+  const wholeList = async () => {
+    setOpening(true);
+    const ok = await openInstacartList(restock);
+    setOpening(false);
+    if (!ok) toast("Instacart didn't open. Try again.", 'warn');
+  };
 
   async function addItem(name: string, category?: string) {
     await mutate((db) => repo.addRestock(db, { name, category }));
@@ -76,26 +98,32 @@ export default function Restock() {
             const have = alreadyHave(r, bar);
             return (
               <View key={r.id} style={styles.row}>
-                <Press
-                  onPress={linked ? () => router.push(`/bottle/${linked.id}`) : undefined}
-                  accessibilityLabel={linked ? `Open ${r.name}` : r.name}
-                  style={styles.rowMain}>
-                  <BottleThumb imageUri={linked?.imageUri} name={linked?.name ?? r.name} level={linked?.level ?? 1} w={40} h={54} />
-                  <View style={styles.rowText}>
-                    <Text variant="h3" numberOfLines={2}>
-                      {r.name}
-                    </Text>
-                    {linked ? (
-                      <Text variant="caption" style={{ color: colors.wineRose }}>
-                        {statusText(linked.level, linked.packSize)}
+                <View style={styles.rowWrap}>
+                  <Press
+                    onPress={linked ? () => router.push(`/bottle/${linked.id}`) : undefined}
+                    accessibilityLabel={linked ? `Open ${r.name}` : r.name}
+                    style={styles.rowMain}>
+                    <BottleThumb imageUri={linked?.imageUri} name={linked?.name ?? r.name} level={linked?.level ?? 1} w={40} h={54} />
+                    <View style={styles.rowText}>
+                      <Text variant="h3" numberOfLines={2}>
+                        {r.name}
                       </Text>
-                    ) : have ? (
-                      <Text variant="caption" style={{ color: colors.sage }}>
-                        Already in My Bar: {statusText(have.level, have.packSize).toLowerCase()}
-                      </Text>
-                    ) : null}
-                  </View>
-                </Press>
+                      {linked ? (
+                        <Text variant="caption" style={{ color: colors.wineRose }}>
+                          {statusText(linked.level, linked.packSize)}
+                        </Text>
+                      ) : have ? (
+                        <Text variant="caption" style={{ color: colors.sage }}>
+                          Already in My Bar: {statusText(have.level, have.packSize).toLowerCase()}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Press>
+                  {/* Beside the row's button, not inside it, so VoiceOver can reach it. */}
+                  <Press onPress={() => find(r.name)} accessibilityRole="link" accessibilityLabel={`Find ${r.name} on Instacart`} accessibilityHint="Opens Instacart" style={styles.find}>
+                    <Text style={styles.findText}>{FIND_ON_INSTACART}</Text>
+                  </Press>
+                </View>
                 <View style={styles.rowSide}>
                   <Stepper value={r.qty} min={1} max={24} label={`How many ${r.name}`} onChange={(v) => mutate((db) => repo.setRestockQty(db, r.id, v))} />
                   <Button small kind="secondary" label="Got it" onPress={() => got(r)} accessibilityLabel={`Got ${r.name}. Mark it full in My Bar`} />
@@ -118,9 +146,10 @@ export default function Restock() {
         button={{ label: 'Add', icon: 'plus' }}
       />
 
+      {restock.length && listReady ? <Button label="Shop on Instacart" loading={opening} onPress={wholeList} accessibilityHint="Opens your whole list on Instacart" /> : null}
       {restock.length ? <Button kind="secondary" icon="share" label="Share the list" onPress={shareList} /> : null}
       <Text variant="caption" style={styles.center}>
-        {NO_SALE_LINE}
+        {restock.length ? `${NO_SALE_LINE} ${ID_LINE}` : NO_SALE_LINE}
       </Text>
 
       <Text variant="caption" style={styles.center}>
@@ -134,8 +163,11 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   list: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  rowWrap: { flex: 1 },
+  rowMain: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   rowText: { flex: 1, gap: 2 },
+  find: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginLeft: 52 },
+  findText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.brass, textDecorationLine: 'underline' },
   rowSide: { alignItems: 'flex-end', gap: 6 },
   remove: { minWidth: 44, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   store: { flexDirection: 'row', alignItems: 'center', gap: 12 },

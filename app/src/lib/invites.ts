@@ -120,7 +120,7 @@ export type HostRegistry = { items: HostRegistryItem[]; suggestions: { id: strin
 // ---------------------------------------------------------------- pure helpers (unit tested)
 
 /** The link guests open. One link per party. */
-export const inviteLink = (token: string) => `${SITE}/i/?t=${encodeURIComponent(token)}`;
+export const inviteLink = (token: string) => `${SITE}/i?t=${encodeURIComponent(token)}`;
 
 /** A guest's own link: it skips the email check and opens as that guest. */
 export const personalLink = (token: string, code: string) => `${inviteLink(token)}&g=${encodeURIComponent(code)}`;

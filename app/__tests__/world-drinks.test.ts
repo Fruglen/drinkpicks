@@ -1,7 +1,7 @@
 // The world drinks library that ships in the app (assets/data/drinks.tsv).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { photoUrl, sameBottleKey, searchWorld, setWorldDrinksText, worldByBarcode, worldCandidates, worldDrinkCount, worldPhotoFor } from '@/lib/world-drinks';
+import { parseWorldDrinks, parseWorldDrinksSlowly, photoUrl, sameBottleKey, searchWorld, setWorldDrinksText, worldByBarcode, worldCandidates, worldDrinkCount, worldPhotoFor } from '@/lib/world-drinks';
 
 const text = readFileSync(join(__dirname, '..', 'assets', 'data', 'drinks.tsv'), 'utf8');
 
@@ -13,6 +13,18 @@ describe('world drinks library', () => {
     expect(worldDrinkCount()).toBeGreaterThan(50000);
     const kinds = new Set(text.split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('\t')[2]));
     for (const k of ['Beer', 'Wine', 'Whiskey', 'Vodka', 'Gin', 'Rum', 'Tequila', 'Liqueur', 'Cider', 'Champagne', 'Non-alcoholic']) expect(kinds).toContain(k);
+  });
+
+  it('loads in slices to the same library, and lets other work run in between', async () => {
+    let turns = 0;
+    const tick = setInterval(() => turns++, 0);
+    const slow = await parseWorldDrinksSlowly(text, 4);
+    clearInterval(tick);
+    const fast = parseWorldDrinks(text);
+    expect(slow.keys).toEqual(fast.keys);
+    expect(slow.byCode.size).toBe(fast.byCode.size);
+    expect(slow.photoByKey.size).toBe(fast.photoByKey.size);
+    expect(turns).toBeGreaterThan(5);
   });
 
   it('has no prices', () => {

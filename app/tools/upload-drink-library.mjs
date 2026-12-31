@@ -1,10 +1,11 @@
-// Loads the drinks library (assets/data/drinks.tsv) into the server table public.drink_library,
+// Loads the drinks library (assets/data/drinks.tsv and the online-only tools/data/drinks-online.tsv.gz) into the server table public.drink_library,
 // and adds every barcode to public.barcode_product so scans find it on the server too.
 // Run from app/:  node tools/upload-drink-library.mjs
 // Uses the Supabase CLI sign-in on this Mac (keychain) through the Management API. Prints no keys.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { Buffer } from 'node:buffer';
+import { gunzipSync } from 'node:zlib';
 
 const root = decodeURIComponent(new URL('../../', import.meta.url).pathname);
 const ref = fs.readFileSync(`${root}supabase/.temp/project-ref`, 'utf8').trim();
@@ -23,6 +24,11 @@ async function sql(query) {
     });
     if (r.ok) return r.json();
     const text = (await r.text()).slice(0, 300);
+    // The API limits how many calls it takes per minute. Wait for the next minute, then carry on.
+    if (r.status === 429 && attempt <= 8) {
+      await new Promise((res) => setTimeout(res, 30_000));
+      continue;
+    }
     if (attempt >= 4 || r.status < 500) throw new Error(`SQL failed (${r.status}): ${text}`);
     await new Promise((res) => setTimeout(res, 1500 * attempt));
   }
@@ -37,7 +43,8 @@ const norm = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').re
 
 const rows = [];
 const seen = new Set();
-for (const line of fs.readFileSync(`${root}app/assets/data/drinks.tsv`, 'utf8').split('\n')) {
+const files = [fs.readFileSync(`${root}app/assets/data/drinks.tsv`, 'utf8'), gunzipSync(fs.readFileSync(`${root}app/tools/data/drinks-online.tsv.gz`)).toString('utf8')];
+for (const line of files.flatMap((t) => t.split('\n'))) {
   if (!line || line.startsWith('#')) continue;
   const f = line.split('\t');
   if (f.length < 10 || !f[0]) continue;
@@ -51,19 +58,23 @@ for (const line of fs.readFileSync(`${root}app/assets/data/drinks.tsv`, 'utf8').
 }
 console.log(`drinks to load: ${rows.length}`);
 
-await sql('truncate public.drink_library restart identity;');
+// New rows go in first and the old ones are removed at the end, so search never finds an empty table.
+const [{ started }] = await sql('select now()::text as started;');
 const BATCH = 1200;
 for (let i = 0; i < rows.length; i += BATCH) {
   const part = rows.slice(i, i + BATCH);
   const values = part
     .map((r) => `(${q(r.name)},${q(r.brand)},${q(r.category)},${r.size},${r.abv},${r.codes.length ? `array[${r.codes.map(q).join(',')}]` : "'{}'"}::text[],${q(r.photo)},${q(r.country)},${q(r.key)})`)
     .join(',\n');
-  await sql(`insert into public.drink_library (name, brand, category, size_ml, abv, barcodes, photo, country, search_key) values ${values} on conflict (search_key, size_ml) do nothing;`);
+  await sql(`insert into public.drink_library (name, brand, category, size_ml, abv, barcodes, photo, country, search_key) values ${values} on conflict (search_key, size_ml) do update set name = excluded.name, brand = excluded.brand, category = excluded.category, abv = excluded.abv, barcodes = excluded.barcodes, photo = excluded.photo, country = excluded.country, updated_at = now();`);
   // Barcodes the server did not know yet. Never overwrites a row the server already has.
   const bc = [];
   for (const r of part) for (const c of r.codes) bc.push(`(${q(c)},${q(r.name)},${q(r.brand)},${q(r.category)},${r.size})`);
   if (bc.length) await sql(`insert into public.barcode_product (barcode, name, brand, category, size_ml) values ${bc.join(',')} on conflict (barcode) do nothing;`);
+  await new Promise((res) => setTimeout(res, 500)); // stay under the limit
   process.stdout.write(`\r${Math.min(i + BATCH, rows.length)} / ${rows.length}`);
 }
+await sql(`delete from public.drink_library where updated_at < ${q(started)}::timestamptz;`);
+await sql('analyze public.drink_library;');
 const [c] = await sql('select (select count(*) from public.drink_library) as drinks, (select count(*) from public.barcode_product) as barcodes, pg_size_pretty(pg_database_size(current_database())) as db_size;');
 console.log(`\nserver now has ${c.drinks} drinks, ${c.barcodes} barcodes, database ${c.db_size}`);

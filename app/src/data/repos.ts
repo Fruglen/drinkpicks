@@ -1,6 +1,6 @@
 import { newId, nowIso } from '@/lib/id';
 import { isCrowd, type Crowd } from '@/lib/crowd';
-import { bucketFor, clampLevel, needsRestock } from '@/lib/levels';
+import { bucketFor, clampLevel, leftOf, needsRestock } from '@/lib/levels';
 import { isPartyKind, type PartyKind } from '@/lib/party-kinds';
 import type { Db } from './db';
 import { productPhotoFor } from './product-photos';
@@ -144,6 +144,15 @@ export async function setLevel(db: Db, id: string, level: number, source: Readin
   const l = clampLevel(level);
   await db.run('UPDATE bar_item SET level = ?, status = ?, updated_at = ? WHERE id = ?', [l, bucketFor(l), at, id]);
   await addReading(db, id, l, source, at);
+}
+
+/** More beer, seltzer or cider: what is left plus the new ones is the new full count. 4 left and a 12-pack is 16. */
+export async function addToPack(db: Db, id: string, more: number): Promise<void> {
+  const [row] = await db.all<Row>('SELECT level, pack_size FROM bar_item WHERE id = ?', [id]);
+  if (!row?.pack_size) return;
+  const total = Math.min(999, leftOf(row.level, row.pack_size) + Math.max(1, Math.round(more)));
+  await db.run('UPDATE bar_item SET pack_size = ? WHERE id = ?', [total, id]);
+  await setLevel(db, id, 1, 'tap');
 }
 
 export async function deleteBarItem(db: Db, id: string): Promise<void> {

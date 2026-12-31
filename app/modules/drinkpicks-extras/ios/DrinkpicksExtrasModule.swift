@@ -35,6 +35,12 @@ public class DrinkpicksExtrasModule: Module {
       (UserDefaults(suiteName: appGroup)?.dictionary(forKey: "chat_claims") as? [String: String]) ?? [:]
     }
 
+    /// "Make it 3D": the bottle in a photo on a see-through background. Null when nothing stands out.
+    AsyncFunction("cutOutBottle") { (photo: URL) -> String? in
+      guard #available(iOS 17.0, *) else { return nil }
+      return try? BottleCutout.make(from: photo).absoluteString
+    }
+
     AsyncFunction("setCountdown") { (next: CountdownRecord?) async in
       await Self.sync(next)
     }

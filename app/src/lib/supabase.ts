@@ -54,6 +54,7 @@ export function useSession(): Session | null {
 }
 
 export async function signOut(): Promise<void> {
+  await (await import('./push-device')).forgetPushDevice();
   await supabase()?.auth.signOut();
 }
 
@@ -61,6 +62,7 @@ export async function signOut(): Promise<void> {
 export async function signOutEverywhere(): Promise<void> {
   const sb = supabase();
   if (!sb) return;
+  await (await import('./push-device')).forgetPushDevice();
   const { error } = await sb.auth.signOut({ scope: 'global' });
   if (error) throw error;
 }

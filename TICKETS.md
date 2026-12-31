@@ -32,6 +32,16 @@ Glen, December 30: "All the features for new year should be added." Branch `feat
 - [x] **NY-15 Bottle suggestions while you type, everywhere (Glen, December 30).** On Add a bottle the suggestions loaded behind the button and the keyboard; now the search box moves to the top. Restock, Hunt list, party drinks and both "Suggest a drink" boxes had none; now one tap on a suggestion adds it. Close misspellings work too ("Hennesy"). Shared code: `app/src/features/search`.
 - [x] **NY-16 Package audit clean again.** New reports against `node-forge` and `domutils` failed the audit on main. `node-forge` updated; `domutils` pinned to 4.1.2 in `overrides` (`app/package.json`) until `react-native-svg` ships it.
 - [ ] **NY-12 TestFlight build 28** on the Mac (`npm run ios:archive && npm run ios:upload`). Glen, December 30: test the whole build, then submit it to App Store review as an update.
+- [x] **NY-17 More cognacs in search (Glen, December 31).** The bottle list comes from Oregon's sales list, which leaves out Hine, Pierre Ferrand, Branson, Landy and others. `app/src/data/cognacs.json` adds 109 cognacs from 32 houses. Ships in the build after 28.
+- [x] **NY-18 Web image search for 3D bottles: not doing.** Glen (December 31): no paid search and no card anywhere. Bottles come from free photo sources and people's own photos instead (NY-20, NY-21).
+- [ ] **NY-20 "Make it 3D".** A bottle with no 3D picture can be photographed; the phone cuts it out and the worker renders it for everyone. Built for the next update. Left: apply `20261231130000_bottle_photo.sql`, try it on a real iPhone (the simulator cannot cut out photos).
+- [ ] **NY-21 Add 3D bottles little by little.** The hourly job asks for 8 well-known drinks when nobody is waiting. Starts when this is merged to main.
+- [ ] **NY-22 Instacart.** Each bottle on Restock, and each bottle a guest is bringing, has "Find on Instacart". The whole-list button and the `instacart-list` function are built and stay hidden until Instacart gives a key. **[Glen]** apply when Instacart takes applications again (closed on December 31).
+- [ ] **NY-23 Invites on the main website.** `/i` and `/p` on drinkpicks.vercel.app, redesigned (branch `feat/invites-on-website`). **Publish it before the update goes out**: the app now makes links to it. The GitHub pages stay for older invites.
+- [ ] **NY-24 Privacy, terms and support pages on the main website** must match `docs/` before the update: the app now opens them there.
+- [ ] **NY-25 Public party alerts.** The host is told when someone asks to come or brings a drink; a guest is told when accepted. Built. Left: apply `20261231140000_public_party_alerts.sql`, deploy `public-party-notify`, try it with two signed-in phones. Tapping a store quote alert now opens the quotes too.
+- [x] **NY-26 Beer top-ups.** +1, +6, +12 and +24 add to what is left (4 left and a 12-pack is 16). "New pack" used to throw the 4 away.
+- [x] **NY-27 Save a drink you liked at a party.** On the invite and the shared party after it starts. Goes on the Tried out list.
 
 ## U1: First update after 1.0 (merged into main December 30, 2026)
 

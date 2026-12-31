@@ -21,11 +21,21 @@ test('claim screen never shows money', () => {
   expect(visibleText(screen('party/[id]/claim/[itemId].tsx'))).not.toMatch(/\$\d|chip in/i);
 });
 
-test('restock screen says Drinkpicks does not sell drinks, links no store and shows no price', () => {
+test('restock screen says Drinkpicks does not sell drinks, only links to Instacart and shows no price', () => {
   const src = screen('(tabs)/restock.tsx');
   expect(src).toContain('NO_SALE_LINE');
+  expect(src).toContain('ID_LINE');
   expect(src).not.toMatch(/storeUrl|Linking\.openURL/);
   expect(visibleText(src)).not.toMatch(/\$\d|total|tax|fee/i);
+});
+
+test('Instacart: a plain link that opens Instacart, no partner claim, no price, and the list button waits for a key', () => {
+  const lib = readFileSync(join(__dirname, '..', 'src', 'lib', 'instacart.ts'), 'utf8');
+  const restock = screen('(tabs)/restock.tsx');
+  for (const text of [visibleText(restock), visibleText(screen('invite/[token].tsx')), lib]) expect(text).not.toMatch(/partner|free delivery|Instacart delivers/i);
+  expect(restock).toMatch(/listReady \? <Button label="Shop on Instacart"/);
+  // Hosts' and claim screens stay without store links.
+  for (const f of ['party/[id]/claim/[itemId].tsx', 'party/[id]/invite/guests.tsx', 'party/[id]/index.tsx']) expect(screen(f)).not.toMatch(/instacart/i);
 });
 
 test('extras screen shows the chip-in note and blocks alcohol', () => {
@@ -45,7 +55,7 @@ test('guest invite web page: chip in is for extras only, drinks are 21+, no drin
   expect(js).not.toMatch(/\.innerHTML\s*=/);
 });
 
-test('no buying in this version: no store buttons anywhere, and the app says it does not sell drinks', () => {
+test('no buying in the app: the only store link is a plain Instacart one, and the app says it does not sell drinks', () => {
   const links = readFileSync(join(__dirname, '..', 'src', 'lib', 'links.ts'), 'utf8');
   expect(links).toMatch(/NO_SALE_LINE = 'Drinkpicks does not sell drinks or alcohol\./);
   for (const f of ['(tabs)/restock.tsx', 'invite/[token].tsx', 'party/[id]/claim/[itemId].tsx', 'party/[id]/invite/guests.tsx']) {

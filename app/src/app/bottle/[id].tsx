@@ -35,6 +35,7 @@ import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
 import { goingOff, goingOffLine, openedAt, pairingsFor, shelfLifeDays } from '@/lib/bar-insights';
+import { MakeIt3D, useBottleArt } from '@/features/bottle/MakeIt3D';
 import { cleanShelf, shelfOptions } from '@/lib/shelves';
 
 export default function BottleDetail() {
@@ -43,6 +44,7 @@ export default function BottleDetail() {
   const { bar, parties, readings, mutate } = useStore();
   const item = bar.find((b) => b.id === id);
   const now = useNow();
+  const { art, refresh } = useBottleArt(item);
   const [drag, setDrag] = useState<number | null>(null);
   const level = drag ?? item?.level ?? 0;
   const [notes, setNotes] = useState(item?.notes ?? '');
@@ -78,12 +80,18 @@ export default function BottleDetail() {
   const pack = item.packSize && item.packSize > 0 ? item.packSize : null;
   const left = pack ? leftOf(level, pack) : 0;
   const pct = pack ? `${left}/${pack}` : `${Math.round(clampLevel(level) * 100)}%`;
-  const src = bottlePhoto(item.imageUri, item.name);
+  // A 3D bottle made for it is the real one; else the product photo.
+  const src = art?.status === 'done' && art.data ? { uri: art.data } : bottlePhoto(item.imageUri, item.name);
   const myParties = parties.filter((p) => p.isMine && Date.parse(p.dateTime) > now - 86_400_000);
 
   const saveLevel = (l: number) => {
     track('level_updated', { where: 'bottle' });
     return mutate((db) => repo.setLevel(db, item.id, l, 'tap'));
+  };
+
+  const addMore = (n: number) => {
+    track('level_updated', { where: 'bottle' });
+    return mutate((db) => repo.addToPack(db, item.id, n));
   };
 
   const remove = () =>
@@ -154,14 +162,20 @@ export default function BottleDetail() {
         {fresh ? <Text variant="caption" style={{ color: colors.mist }}>{fresh}</Text> : null}
       </View>
 
+      <MakeIt3D bottle={item} art={art} refresh={refresh} />
+
       {pack ? (
         <View style={{ gap: 10 }}>
           <SectionTitle title="How many are left?" />
           <View style={styles.countRow}>
             <Stepper value={left} onChange={(v) => saveLevel(levelOf(v, pack))} min={0} max={pack} label="Cans or bottles left" suffix={`of ${pack}`} />
-            <Button kind="secondary" label="New pack" onPress={() => saveLevel(1)} />
           </View>
-          <Text variant="caption">Tap minus each time one is gone.</Text>
+          <Text variant="caption">Tap minus each time one is gone. Bought more? Add them to what is left.</Text>
+          <View style={styles.more}>
+            {[1, 6, 12, 24].map((n) => (
+              <Button key={n} small kind="secondary" label={`+${n}`} accessibilityLabel={n === 1 ? 'Add 1 more' : `Add a ${n}-pack`} onPress={() => addMore(n)} />
+            ))}
+          </View>
         </View>
       ) : (
         <View style={{ gap: 10 }}>
@@ -338,6 +352,7 @@ export default function BottleDetail() {
 }
 
 const styles = StyleSheet.create({
+  more: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   stage: { marginHorizontal: -20, height: 300, justifyContent: 'flex-end', borderBottomWidth: 1, borderBottomColor: '#25191B' },
   photo: { height: 260, paddingHorizontal: 80, justifyContent: 'flex-end' },

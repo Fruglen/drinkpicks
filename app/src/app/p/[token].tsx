@@ -11,6 +11,7 @@ import { Text } from '@/design/components/Text';
 import { toast } from '@/design/components/Toast';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
+import { LikedDrinks } from '@/features/party/LikedDrinks';
 import { SafetySheet } from '@/features/safety/SafetySheet';
 import { track } from '@/lib/analytics';
 import { getSharedParty, isPartyOver, rateShared, reportSharedParty, voteShared, type SharedItem, type SharedParty } from '@/lib/community';
@@ -166,6 +167,8 @@ export default function SharedPartyScreen() {
           );
         })}
       </View>
+
+      {over ? <LikedDrinks drinks={[...new Set(party.items.map((it) => it.name))]} party={party.title} date={party.party_date} /> : null}
 
       <Button small kind="ghost" label="Report this party" onPress={() => setMenu(true)} />
       <Text variant="caption" style={{ color: colors.dust }}>{NO_SALE_LINE} Please drink responsibly and plan your ride home.</Text>

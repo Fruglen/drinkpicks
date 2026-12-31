@@ -77,6 +77,8 @@ export default function AddBottle() {
     setShotState(next);
   };
   useEffect(() => () => forgetTempPhoto(shotRef.current?.uri), []);
+  // Get the drinks list ready before the first letter is typed.
+  useEffect(() => void loadWorldDrinks(), []);
 
   // A barcode we could not find. Once they pick or type the bottle, we remember it for the next person.
   const [missedCode, setMissedCode] = useState<string | null>(null);

@@ -266,6 +266,7 @@ async function forgetToken(token: string) {
   await Promise.all([
     db.from('invites').update({ host_push_token: null }).eq('host_push_token', token),
     db.from('invite_rsvps').update({ push_token: null }).eq('push_token', token),
+    db.from('push_device').delete().eq('token', token),
   ]);
 }
 

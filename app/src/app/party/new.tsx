@@ -13,14 +13,12 @@ import { toast } from '@/design/components/Toast';
 import { successHaptic } from '@/lib/feel';
 import { dayDate } from '@/lib/format';
 import { defaultTitle, isPartyKind, PARTY_KINDS, type PartyKind } from '@/lib/party-kinds';
+import { firstDay, hourFor, openHours, partyHourLabel, partyStart } from '@/lib/party-when';
 import { takePendingPlan } from '@/lib/plan-party';
 import { useNow } from '@/lib/useNow';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
 
-const HOURS = [17, 18, 19, 20, 21] as const;
-const hourLabel = (h: number) => `${h % 12 || 12} PM`;
-const DAY_MS = 86_400_000;
 
 export default function NewParty() {
   // ?copy=<partyId> starts the list from a past party ("Use this list for my party").
@@ -37,24 +35,26 @@ export default function NewParty() {
   const [title, setTitle] = useState(params.title ?? '');
   const [place, setPlace] = useState('Your place');
   // Start on the next Saturday, so the button works right away. Tap another day to change it.
-  const [dayOffset, setDayOffset] = useState<number | null>(() => (6 - new Date().getDay() + 7) % 7 || 7);
-  const [hour, setHour] = useState<number>(20);
+  const [pickedDay, setDayOffset] = useState<number | null>(() => (6 - new Date().getDay() + 7) % 7 || 7);
+  const [pickedHour, setHour] = useState<number>(20);
   const [guests, setGuests] = useState(Number(params.guests) || 10);
   const [saving, setSaving] = useState(false);
 
-  const days = Array.from({ length: 21 }, (_, n) => n + 1).map((n) => {
-    const d = new Date(now + n * DAY_MS);
-    return { n, label: n === 1 ? 'Tomorrow' : dayDate(d) };
-  });
+  const today = new Date(now);
+  const first = firstDay(today);
+  const days = Array.from({ length: 22 - first }, (_, i) => i + first).map((n) => ({ n, label: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : dayDate(partyStart(n, 12, today)) }));
+  // Late at night, with the screen left open, Today can run out of hours.
+  const dayOffset = pickedDay === 0 && first === 1 ? null : pickedDay;
+  const hours = openHours(dayOffset, today);
+  const hour = hourFor(dayOffset, pickedHour, today);
   const finalTitle = title.trim() || defaultTitle(kind, customKind);
-  const ready = dayOffset !== null && (kind !== 'other' || customKind.trim().length > 0 || title.trim().length > 0);
+  const ready = dayOffset !== null && hour !== null && (kind !== 'other' || customKind.trim().length > 0 || title.trim().length > 0);
 
   async function create() {
-    if (!ready || dayOffset === null) return;
+    if (!ready || dayOffset === null || hour === null) return;
     setSaving(true);
     try {
-      const when = new Date(Date.now() + dayOffset * DAY_MS);
-      when.setHours(hour, 0, 0, 0);
+      const when = partyStart(dayOffset, hour, new Date());
       const id = await mutate(async (db) => {
         const pid = await repo.createParty(db, {
           title: finalTitle,
@@ -115,8 +115,8 @@ export default function NewParty() {
 
       <SectionTitle title="Time" />
       <View style={styles.wrap}>
-        {HOURS.map((h) => (
-          <Chip key={h} label={hourLabel(h)} selected={hour === h} onPress={() => setHour(h)} />
+        {hours.map((h) => (
+          <Chip key={h} label={partyHourLabel(h)} selected={hour === h} onPress={() => setHour(h)} />
         ))}
       </View>
 

@@ -30,6 +30,8 @@ import { selectHaptic } from '@/lib/feel';
 import { dayDate, plural, time } from '@/lib/format';
 import { NO_SALE_LINE } from '@/lib/links';
 import { kindLabel } from '@/lib/party-kinds';
+import { offerPush } from '@/lib/push';
+import { savePushDevice } from '@/lib/push-device';
 import { useStore } from '@/state/store';
 
 /**
@@ -76,6 +78,7 @@ export default function PublicPartyScreen() {
       track('party_join_asked', {});
       toast('Asked. The host decides who comes.');
       await load();
+      void offerPush('Know when the host answers?', "We'll tell you when the host accepts you.").then(savePushDevice);
     } catch (e) {
       toast(joinProblem(e), 'warn');
     } finally {

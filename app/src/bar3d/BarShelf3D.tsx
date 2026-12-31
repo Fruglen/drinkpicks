@@ -9,12 +9,14 @@
 import { type ComponentType, type MutableRefObject, type Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, PixelRatio, StyleSheet, View } from 'react-native';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
+import { Icon } from '@/design/components/Icon';
 import { Press } from '@/design/components/Press';
 import { Text } from '@/design/components/Text';
 import { colors } from '@/design/tokens';
 import { fonts } from '@/design/typography';
 import { brandBottleFor } from '@/data/brand-bottles';
 import { artKey, artOnItsWay, remoteArtFor, type RemoteArt } from '@/data/remote-bottles';
+import { canMake3D, offersMake3D } from '@/lib/make-3d';
 import { bottleA11yLabel, leftOf } from '@/lib/levels';
 import { brandPictureData } from './photos';
 import { barAspect, perShelf, shelvesFor, showsPercent, slotsFor, type ShelfBottle, type Slot } from './plan';
@@ -219,7 +221,7 @@ function ShelfView({ shelves, per, width, onOpen, onFail, snapshotRef }: { shelv
         const slot = bySlot.get(p.key);
         if (!slot) return null;
         const k = p.kind === 'plate' ? artKey(slot.front.name) : null;
-        return <BottleSpot key={p.key} spot={p} slot={slot} w={(width / per) * 0.86} onOpen={onOpen} coming={!!k && artOnItsWay(remote[k])} />;
+        return <BottleSpot key={p.key} spot={p} slot={slot} w={(width / per) * 0.86} onOpen={onOpen} coming={!!k && artOnItsWay(remote[k])} offer={!!k && canMake3D() && offersMake3D(slot.front.name, remote[k])} />;
       })}
     </View>
   );
@@ -233,12 +235,12 @@ function hitBox(spot: Spot, w: number) {
   return { position: 'absolute' as const, left: spot.x - w / 2, top, width: w, height: Math.max(44, bottom - top) };
 }
 
-function BottleSpot({ spot, slot, w, onOpen, coming }: { spot: Spot; slot: Slot; w: number; onOpen: (id: string) => void; coming?: boolean }) {
+function BottleSpot({ spot, slot, w, onOpen, coming, offer }: { spot: Spot; slot: Slot; w: number; onOpen: (id: string) => void; coming?: boolean; offer?: boolean }) {
   const b = slot.front;
   const chip = [slot.count > 1 && !slot.pack ? `×${slot.count}` : '', slot.pack ? `${leftOf(b.level, b.packSize ?? 0)} left` : '', showsPercent(slot) ? `${Math.round(slot.level * 100)}%` : '']
     .filter(Boolean)
     .join(' · ');
-  const label = `${bottleA11yLabel(b.name, b.category, b.level, b.packSize)}${slot.count > 1 ? `. You have ${slot.count}` : ''}${coming ? '. 3D bottle on its way' : ''}`;
+  const label = `${bottleA11yLabel(b.name, b.category, b.level, b.packSize)}${slot.count > 1 ? `. You have ${slot.count}` : ''}${coming ? '. 3D bottle on its way' : offer ? '. No 3D bottle yet. Open it to make one from a photo' : ''}`;
   return (
     <>
       <Press
@@ -250,10 +252,18 @@ function BottleSpot({ spot, slot, w, onOpen, coming }: { spot: Spot; slot: Slot;
         <View style={{ flex: 1 }} />
       </Press>
       {coming ? (
-        <View pointerEvents="none" style={[styles.coming, { top: Math.max(0, spot.base - 64), left: spot.x - 50 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <View pointerEvents="none" style={[styles.coming, { top: Math.max(0, spot.base - 68), left: spot.x - 50 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <ActivityIndicator size="small" color={colors.brass} />
           <Text style={styles.comingText} numberOfLines={2}>
             3D bottle on its way
+          </Text>
+        </View>
+      ) : null}
+      {offer ? (
+        <View pointerEvents="none" style={[styles.coming, { top: Math.max(0, spot.base - 64), left: spot.x - 50 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Icon name="camera" size={20} color={colors.brass} />
+          <Text style={[styles.comingText, styles.offerText]} numberOfLines={2}>
+            Tap to make it 3D
           </Text>
         </View>
       ) : null}
@@ -272,6 +282,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   chip: { position: 'absolute', width: 100, alignItems: 'center' },
   coming: { position: 'absolute', width: 100, alignItems: 'center', gap: 4 },
+  offerText: { color: colors.cream },
   comingText: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 13, color: colors.dust, textAlign: 'center' },
   chipText: {
     fontFamily: fonts.semibold,

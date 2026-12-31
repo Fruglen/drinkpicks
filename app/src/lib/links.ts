@@ -49,15 +49,20 @@ export function storeUrl(store: Store, items: HandoffItem[], _opts: { totalWineA
 export const needsListNote = (store: Store, items: HandoffItem[]) => store === 'instacart' && items.length > 1;
 export const INSTACART_LIST_NOTE = 'Instacart opens a search for your first item. Add the rest from your list.';
 
-// Public pages (GitHub Pages from /docs in the drinkpicks repo). Also used in App Store Connect.
-export const SITE = 'https://fruglen.github.io/drinkpicks';
-export const PRIVACY_URL = `${SITE}/privacy/`;
-export const TERMS_URL = `${SITE}/terms/`;
-export const SUPPORT_URL = `${SITE}/support/`;
-export const CREDITS_URL = `${SITE}/credits/`;
+/** One bottle on Instacart: a search there, in its app when installed. Prices, checkout and ID are Instacart's. */
+export const instacartUrl = (name: string) => storeUrl('instacart', [{ name, qty: 1, barItemId: null }]);
+
+// The Drinkpicks website (Vercel project "drinkpicks", git branch "website"). Every public link starts here,
+// so moving to a new domain name is this one line. Invites sent before build 29 point to GitHub Pages (/docs),
+// which stays online for them.
+export const SITE = 'https://drinkpicks.vercel.app';
+export const PRIVACY_URL = `${SITE}/privacy`;
+export const TERMS_URL = `${SITE}/terms`;
+export const SUPPORT_URL = `${SITE}/support`;
+export const CREDITS_URL = `${SITE}/credits`;
 export const SUPPORT_EMAIL = 'info@futuremk.com';
 /** The party link guests get. It opens a small page with the party name and a button to get the app. */
-export const partyLink = (token: string) => `${SITE}/p/?t=${encodeURIComponent(token)}`;
+export const partyLink = (token: string) => `${SITE}/p?t=${encodeURIComponent(token)}`;
 /** The app's own link for a shared party. The drink list, votes and stars are only in the app. */
 export const partyAppLink = (token: string) => `drinkpicks://p/${encodeURIComponent(token)}`;
 export const PARTY_TOKEN_RE = /^[0-9a-f]{24}$/;
@@ -74,7 +79,7 @@ export function parsePartyLink(text: string): string | null {
 export const APP_STORE_LIVE = true;
 export const APP_STORE_ID = '6843288485';
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
-export const WEBSITE_URL = 'https://drinkpicks.vercel.app';
+export const WEBSITE_URL = SITE;
 /** Where "get Drinkpicks" goes: the App Store once live, the website before that. */
 export const GET_APP_URL = APP_STORE_LIVE ? APP_STORE_URL : WEBSITE_URL;
 

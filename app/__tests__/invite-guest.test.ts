@@ -12,6 +12,12 @@ test('reads the web link with the bottle and who the guest is', () => {
   expect(parseInviteLink(`https://fruglen.github.io/drinkpicks/i/?t=${T}&claim=${ITEM}&e=${EDIT}`)).toEqual({ token: T, claim: ITEM, edit: EDIT, personal: null });
 });
 
+test('reads the website link and the older GitHub one', () => {
+  for (const base of ['https://drinkpicks.vercel.app/i?t=', 'https://drinkpicks.vercel.app/i/?t=', 'https://fruglen.github.io/drinkpicks/i/?t=']) {
+    expect(parseInviteLink(`${base}${T}&claim=${ITEM}`)).toMatchObject({ token: T, claim: ITEM });
+  }
+});
+
 test('reads the app link, and a link inside a longer message', () => {
   expect(parseInviteLink(`drinkpicks://invite/${T}?claim=${ITEM}`)).toMatchObject({ token: T, claim: ITEM });
   expect(parseInviteLink(`Come to my party! https://fruglen.github.io/drinkpicks/i/?t=${T} see you`)).toMatchObject({ token: T, claim: null, edit: null });
