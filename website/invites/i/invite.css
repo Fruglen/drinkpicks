@@ -169,4 +169,5 @@ output{min-width:28px;text-align:center;font-weight:600;font-variant-numeric:tab
 .steps{margin:28px 0 0;padding:0;list-style:none}
 .steps li{margin-top:24px}
 .steps .btn{margin-top:12px}
+.steps+.small{margin-top:14px}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}.progress span{transition:none}}
