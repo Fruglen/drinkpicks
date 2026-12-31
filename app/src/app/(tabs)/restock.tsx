@@ -19,7 +19,9 @@ import { DrinkField } from '@/features/search/DrinkField';
 import { successHaptic, tapHaptic } from '@/lib/feel';
 import { plural } from '@/lib/format';
 import { isLow, statusText } from '@/lib/levels';
-import { FIND_ON_INSTACART, instacartListReady, openInstacart, openInstacartList } from '@/lib/instacart';
+import { FindAtStoreSheet } from '@/features/store/FindAtStoreSheet';
+import { FIND_AT_A_STORE } from '@/lib/findAtStore';
+import { instacartListReady, openInstacartList } from '@/lib/instacart';
 import { ID_LINE, NO_SALE_LINE } from '@/lib/links';
 import { useStore } from '@/state/store';
 import { track } from '@/lib/analytics';
@@ -48,9 +50,7 @@ export default function Restock() {
       live = false;
     };
   }, []);
-  const find = async (name: string) => {
-    if (!(await openInstacart(name, 'restock'))) toast("Instacart didn't open. Try again.", 'warn');
-  };
+  const [finding, setFinding] = useState<string | null>(null);
   const wholeList = async () => {
     setOpening(true);
     const ok = await openInstacartList(restock);
@@ -120,8 +120,8 @@ export default function Restock() {
                     </View>
                   </Press>
                   {/* Beside the row's button, not inside it, so VoiceOver can reach it. */}
-                  <Press onPress={() => find(r.name)} accessibilityRole="link" accessibilityLabel={`Find ${r.name} on Instacart`} accessibilityHint="Opens Instacart" style={styles.find}>
-                    <Text style={styles.findText}>{FIND_ON_INSTACART}</Text>
+                  <Press onPress={() => setFinding(r.name)} accessibilityLabel={`Find ${r.name} at a store`} accessibilityHint="Shows the stores to search" style={styles.find}>
+                    <Text style={styles.findText}>{FIND_AT_A_STORE}</Text>
                   </Press>
                 </View>
                 <View style={styles.rowSide}>
@@ -155,6 +155,7 @@ export default function Restock() {
       <Text variant="caption" style={styles.center}>
         Please drink responsibly.
       </Text>
+      <FindAtStoreSheet name={finding} where="restock" onClose={() => setFinding(null)} />
     </Screen>
   );
 }

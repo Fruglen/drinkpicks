@@ -83,7 +83,7 @@ The New Year update.
 - Add a bottle by voice with Siri.
 - A much bigger drinks list from around the world. Suggestions show as you type, and one tap adds the drink.
 - Make it 3D: no 3D bottle yet? Take a photo and we make it, for you and everyone who has one.
-- Find on Instacart: open a search for a bottle on your restock list. The store sells it and checks ID.
+- Find at a store: open a search for a bottle at Total Wine, Spec's or Instacart. The store sells it and checks ID.
 - Beer by the pack: add a 6, 12 or 24-pack to what is left.
 - Liked a drink at a party? Save it to your list.
 - Plan a party for today.
@@ -148,7 +148,7 @@ Before Picks AI is turned on (`EXPO_PUBLIC_AI_LIVE=1`): add Google Gemini to the
 
 > Drinkpicks is for adults 21+. On first launch, enter a birth date 21+ years ago (e.g. 01/01/1990).
 >
-> DRINKPICKS DOES NOT SELL DRINKS OR ALCOHOL. The app has no store, no cart and no checkout. "Find on Instacart" on the restock list and on a claimed bottle opens a plain Instacart search for that bottle, outside the app. Instacart and the local store take the order, take the payment and check ID. Drinkpicks earns nothing from it. A person can type in what they paid for their own bottle, only for their own records. It tracks the bottles a person already owns, keeps a restock list and plans party drink lists. People buy drinks themselves at a store of their choice, outside the app. Nothing can be bought in the app.
+> DRINKPICKS DOES NOT SELL DRINKS OR ALCOHOL. The app has no store, no cart and no checkout. "Find at a store" on the restock list and on a claimed bottle opens a plain search for that bottle on Total Wine, Spec's or Instacart, outside the app. The store takes the order, take the payment and check ID. Drinkpicks earns nothing from it. A person can type in what they paid for their own bottle, only for their own records. It tracks the bottles a person already owns, keeps a restock list and plans party drink lists. People buy drinks themselves at a store of their choice, outside the app. Nothing can be bought in the app.
 >
 > Guests on a party invite can claim a bottle from the host's drink list. Claiming only says "I'll bring this". The guest picks it up at a store themselves.
 >

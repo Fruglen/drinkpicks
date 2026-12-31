@@ -1,16 +1,8 @@
-// Opens Instacart for a bottle on someone's list (Glen, December 31). Drinkpicks shows no price, takes no
+// Opens someone's whole restock list on Instacart (Glen, December 31). One bottle at a time is lib/findAtStore.ts. Drinkpicks shows no price, takes no
 // order and gets nothing from it: Instacart and the store sell, check ID and deliver.
 import { Linking } from 'react-native';
-import { instacartUrl } from './links';
 import { track } from './analytics';
 import { supabase } from './supabase';
-
-export const FIND_ON_INSTACART = 'Find on Instacart';
-
-export async function openInstacart(name: string, where: 'restock' | 'invite'): Promise<boolean> {
-  track('store_link_opened', { store: 'instacart', where });
-  return open(instacartUrl(name));
-}
 
 const open = (url: string) =>
   Linking.openURL(url).then(
